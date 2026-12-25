@@ -27,7 +27,7 @@ A row is an `<li>`, so put it in a `TaskList`. It holds sibling targets that nev
 2. An edit button, named "Edit", the title, and the `meta` text. Without `onEdit` the title is plain text.
 3. `actions`, such as one `OverflowMenu`.
 
-`meta` holds text or badges only, because it is inside the edit button. `note` is a line under the row, such as "Not saved" with a Retry button.
+`meta` holds text or badges only, because it is inside the edit button. `note` is a line under the row, such as "Not saved" with a Retry button. `disabled` dims the check and the title, and leaves `actions` and `note` as they are.
 
 ### QuickEntry
 

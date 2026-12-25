@@ -106,6 +106,18 @@ test.describe('tasks', () => {
     await expect(row.getByRole('checkbox')).not.toBeChecked()
   })
 
+  test('a disabled row dims its task and not its note', async ({ page }) => {
+    await open(page, 'stubborn')
+    const opacity = (locator: Locator) => locator.evaluate((element) => {
+      let product = 1
+      for (let node: Element | null = element; node; node = node.parentElement) product *= Number(getComputedStyle(node).opacity)
+      return product
+    })
+    expect(await opacity(page.getByText('Call Sam'))).toBeCloseTo(0.58)
+    expect(await opacity(page.getByText('Not saved'))).toBe(1)
+    expect(await opacity(page.getByRole('button', { name: 'Retry' }))).toBe(1)
+  })
+
   test('fields are at least 16px on a touch screen', async ({ page, isMobile }) => {
     test.skip(!isMobile)
     await open(page)

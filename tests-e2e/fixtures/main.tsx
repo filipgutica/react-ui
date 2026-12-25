@@ -4,7 +4,7 @@ import { StrictMode, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { ComponentType } from 'react'
 
-import { Button, Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle, Field, Input, OverflowMenu } from '@filipgutica/react-ui'
+import { Button, Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle, Field, Input, OverflowMenu, TaskList, TaskRow } from '@filipgutica/react-ui'
 
 declare global {
   interface Window { violations: string[] }
@@ -27,6 +27,7 @@ function Stubborn() {
       <OverflowMenu label="Fixture menu" items={[{ id: 'one', label: 'One' }, { id: 'off', label: 'Off', disabled: true }, { id: 'edit', label: 'Edit' }]} onSelect={id => setOpen(id === 'edit')} />
       <button type="button" ref={after}>After the menu</button>
       <Button hidden>Hidden</Button>
+      <TaskList label="Fixture tasks"><TaskRow title="Call Sam" disabled note={<><span>Not saved</span> <Button size="sm" variant="secondary">Retry</Button></>} /></TaskList>
       <Dialog open={open} onOpenChange={() => setAsked(asked + 1)}>
         <DialogContent showCloseButton={false} initialFocusRef={text ? undefined : title} finalFocusRef={moved ? after : undefined}>
           <DialogHeader start={<Button variant="text" onClick={() => setOpen(false)}>Discard</Button>} end={<Button>Save</Button>}><DialogTitle>Unsaved</DialogTitle></DialogHeader>

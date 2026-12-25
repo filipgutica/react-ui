@@ -68,14 +68,12 @@
   :is(.fg-checkbox, .fg-radio-card):has(:disabled),
   .fg-switch[data-disabled],
   .fg-slider[data-disabled],
-  .fg-task-row[data-disabled] { opacity: 0.58; }
+  .fg-task-row[data-disabled] .fg-task-row__body { opacity: 0.58; }
   :is(.fg-button, .fg-quiet-action, .fg-input, .fg-select, .fg-textarea, .fg-chip, .fg-segmented__item, .fg-toggle-button, .fg-tabs__tab,
   .fg-task-row__body):disabled,
   :is(.fg-checkbox, .fg-radio-card):has(:disabled),
   .fg-switch[data-disabled] :is(.fg-switch__control, .fg-switch__text label),
   .fg-slider[data-disabled] { cursor: not-allowed; }
-  /* The row dims as one, so its check does not dim twice. */
-  .fg-task-row[data-disabled] .fg-checkbox { opacity: 1; }
 
   /* One focus ring for every control but fields. */
   :is(.fg-button, .fg-quiet-action, .fg-chip, .fg-toggle-button, .fg-checkbox__input, .fg-slider__thumb, .fg-breadcrumbs__link,
