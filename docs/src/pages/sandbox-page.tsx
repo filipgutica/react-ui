@@ -2,8 +2,8 @@ import { Button, Card, CardBody, CardHeader, CardTitle, Checkbox, Example, Field
 import { useState } from 'react'
 
 import type { ComponentDoc } from '../component-docs.js'
-import { sandboxes } from '../sandboxes.js'
-import type { Control, Sandbox, Value } from '../sandboxes.js'
+import { drawSandbox, sandboxes, startValues } from '../sandboxes.js'
+import type { Control, Value } from '../sandboxes.js'
 import { toCode } from '../to-code.js'
 import { PageHeader } from './parts.js'
 
@@ -26,11 +26,9 @@ function ControlField({ control: { label, options, range }, value, onChange }: {
 }
 
 export function SandboxPage({ doc }: { doc: ComponentDoc }) {
-  const { controls, draw, prefix }: Sandbox = sandboxes[doc.slug]!
-  const [values, setValues] = useState<Record<string, Value>>(() => Object.fromEntries(Object.entries(controls).map(([key, { start }]) => [key, start])))
-  const given = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value === controls[key]!.omit ? undefined : value]))
-  // Each sandbox's own controls make its values, so the two types always agree.
-  const tree = draw(given as never)
+  const sandbox = sandboxes[doc.slug]!
+  const [values, setValues] = useState(() => startValues(sandbox))
+  const tree = drawSandbox(sandbox, values)
   return (
     <article>
       <PageHeader
@@ -42,12 +40,12 @@ export function SandboxPage({ doc }: { doc: ComponentDoc }) {
         <Card>
           <CardHeader><CardTitle asChild><h2>Controls</h2></CardTitle></CardHeader>
           <CardBody className="sandbox__controls">
-            {Object.entries(controls).map(([key, control]) => (
+            {Object.entries(sandbox.controls).map(([key, control]) => (
               <ControlField key={key} control={control} value={values[key]!} onChange={value => setValues(all => ({ ...all, [key]: value }))} />
             ))}
           </CardBody>
         </Card>
-        <Example language="tsx" code={toCode(tree, { prefix })}>{tree}</Example>
+        <Example language="tsx" code={toCode(tree, { prefix: sandbox.prefix })}>{tree}</Example>
       </div>
     </article>
   )

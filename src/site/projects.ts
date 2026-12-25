@@ -69,9 +69,11 @@ export const loadSiteProjects = (url: string): Promise<SiteProject[] | undefined
   return request
 }
 
-/** The shared list can be older than this package. A site that it lacks keeps its built-in entry, in its place. */
+/** The shared list can be older than this package. A site that it lacks keeps its built-in entry, after the same neighbour. */
 export const withCurrentProject = (projects: readonly SiteProject[], id: string): readonly SiteProject[] => {
   const index = SITE_PROJECTS.findIndex(project => project.id === id)
   const own = SITE_PROJECTS[index]
-  return !own || projects.some(project => project.id === id) ? projects : projects.toSpliced(index, 0, own)
+  if (!own || projects.some(project => project.id === id)) return projects
+  const neighbour = projects.findLastIndex(project => SITE_PROJECTS.slice(0, index).some(before => before.id === project.id))
+  return projects.toSpliced(neighbour + 1, 0, own)
 }

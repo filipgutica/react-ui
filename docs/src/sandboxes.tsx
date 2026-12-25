@@ -26,6 +26,8 @@ const toggle = (label: string, start = false): Control<true | undefined> => ({ l
 /** For a prop that is on by default. */
 const toggleOff = (label: string): Control<false | undefined> => ({ label, omit: true, start: true })
 const text = (label: string, start: string): Control<string | undefined> => ({ label, omit: '', start })
+/** For text that a component requires, so an empty one stays in the code. */
+const needText = (label: string, start: string): Control<string> => ({ label, omit: NaN, start })
 const range = (label: string, min: number, max: number, start: number): Control<number> => ({ label, omit: NaN, start, range: [min, max] })
 
 export interface Sandbox {
@@ -37,6 +39,13 @@ export interface Sandbox {
 
 const sandbox = <C extends Record<string, Control>>(controls: C, draw: (values: { [K in keyof C]: C[K] extends Control<infer T> ? T : never }) => ReactElement, prefix?: string): Sandbox =>
   ({ controls, draw, ...prefix ? { prefix } : {} })
+
+/** What a sandbox shows for the values of its controls. It leaves out a prop that has its default. */
+export const drawSandbox = ({ controls, draw }: Sandbox, values: Readonly<Record<string, Value>>): ReactElement =>
+  // Each sandbox's own controls make its values, so the two types always agree.
+  draw(Object.fromEntries(Object.entries(controls).map(([key, { omit }]) => [key, values[key] === omit ? undefined : values[key]])) as never)
+
+export const startValues = ({ controls }: Sandbox): Record<string, Value> => Object.fromEntries(Object.entries(controls).map(([key, { start }]) => [key, start]))
 
 const size = choose('Size', ['sm', 'md', 'lg'], 'md')
 const disabled = toggle('Disabled')
@@ -62,7 +71,7 @@ export const sandboxes: Readonly<Record<string, Sandbox>> = {
     ({ label = '', disabled }) => <OverflowMenu label={label} disabled={disabled} items={[{ id: 'copy', label: 'Copy' }, { id: 'delete', label: 'Delete', tone: 'danger' }]} onSelect={() => {}} />,
   ),
   'field': sandbox(
-    { label: text('Label', 'Project name'), description: text('Description', 'Up to 40 characters'), error: text('Error', '') },
+    { label: needText('Label', 'Project name'), description: text('Description', 'Up to 40 characters'), error: text('Error', '') },
     ({ label, ...props }) => <Field label={label} {...props}><Input name="project" /></Field>,
   ),
   'input': sandbox(
