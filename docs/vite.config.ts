@@ -2,7 +2,7 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import type { Plugin } from 'vite'
 
-import { siteThemeBootScript } from '../src/site/appearance.js'
+import { siteThemeBootScript } from '../src/site/appearance-boot.js'
 import { alias } from '../vite.shared.js'
 
 // Stricter than GitHub Pages, which sends no policy. The browser tests fail when the site breaks it.

@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 import { SegmentedControl } from '../components/segmented-control.js'
 import type { SegmentedControlProps } from '../components/segmented-control.js'
 import { cx } from '../lib/cx.js'
-import type { SiteAppearanceChoice } from './appearance.js'
+import type { SiteAppearanceChoice } from './appearance-boot.js'
 
 const Icon = ({ children }: { children: ReactNode }) => (
   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">{children}</svg>

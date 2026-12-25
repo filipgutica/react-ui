@@ -59,7 +59,14 @@ The project menu loads the [shared list](https://filipgutica.github.io/ui/projec
 
 ## Not in this package
 
-`@filipgutica/ui` has parts that this package does not have yet: VS Code theme import (`./theme`), the project-site hero, footer, facts, legend, definitions, and terminal capture, and the deprecated `UiSurface`. `SiteNav` has no second list of the page's own sections, and no menu form for a header. It needs JavaScript to open its drawer. `UiDrawer` is `SheetContent` with `side="left"` here. The selected tab does not glide, and a tab strip that scrolls does not fade its edges.
+`@filipgutica/ui` has parts that this package does not have yet:
+
+- VS Code theme import (`./theme`).
+- Terminal captures (`UiCapture`), and the hero, footer, facts, legend, and definitions styles for project sites.
+- In `SiteNav`: a second list of the open page's sections, a menu form for the header, Find that covers a whole page, and a drawer that opens before JavaScript loads.
+- The deprecated `UiSurface`.
+
+Two parts have other names here. `UiDrawer` is `SheetContent` with `side="left"`. `UiRowActions` is part of `ActionTaskRow`, so its swipes work only on a task row. The selected tab does not glide, and a tab strip that scrolls does not fade its edges.
 
 ## Develop
 

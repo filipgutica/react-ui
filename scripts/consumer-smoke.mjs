@@ -79,8 +79,10 @@ createRoot(document.getElementById('root')!).render(<><SiteHeader project={proje
   run('pnpm', ['exec', 'vite', 'build', '--logLevel', 'error'])
   if (!assets().some(name => name.startsWith('highlight'))) throw new Error('The highlighter is not a chunk of its own')
   if (!assets().filter(name => name.endsWith('.css')).some(name => readFileSync(join(app, 'dist/assets', name), 'utf8').includes('.fg-site-header'))) throw new Error('The build lost site.css')
-  const client = readFileSync(join(app, 'node_modules/@filipgutica/react-ui/dist/components/tasks.js'), 'utf8')
-  if (!/^['"]use client['"]/.test(client)) throw new Error('The build lost "use client"')
+  const isClient = file => /^['"]use client['"]/.test(readFileSync(join(app, 'node_modules/@filipgutica/react-ui/dist', file), 'utf8'))
+  for (const file of ['components/tasks.js', 'site/site-nav.js']) if (!isClient(file)) throw new Error(`The build lost "use client" in ${file}`)
+  // In a client module, a server component would get a reference in place of the boot script's text.
+  for (const file of ['index.js', 'site/index.js', 'site/appearance-boot.js', 'site/projects.js']) if (isClient(file)) throw new Error(`${file} must work on a server`)
   console.log(`Consumer smoke passed with ${tarball}`)
 } finally {
   rmSync(app, { recursive: true, force: true })
