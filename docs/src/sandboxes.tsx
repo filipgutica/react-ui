@@ -266,7 +266,7 @@ export const sandboxes: Readonly<Record<string, Sandbox>> = {
     ),
   ),
   'skip-link': sandbox(
-    { targetId: choose('Target id', ['main', 'usage'], 'main'), children: text('Text', '') },
+    { children: text('Text', '') },
     props => <><p>Move focus here with Tab to show the link.</p><SkipLink {...props} /></>,
   ),
   'steps': sandbox(

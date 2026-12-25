@@ -156,6 +156,14 @@ test('a sandbox control changes the preview and the code', async ({ page }) => {
 test.describe('the column', () => {
   test.skip(({ isMobile }) => isMobile)
 
+  test('an example opens a sheet at the edge of the window', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/#/sandbox/sheet')
+    await page.locator('.fg-example__stage').getByRole('button').click()
+    const { x, width } = (await page.getByRole('dialog').boundingBox())!
+    expect(x + width).toBe(page.viewportSize()!.width)
+  })
+
   test('Find opens a page from the keyboard', async ({ page }) => {
     await page.goto('/')
     const find = page.getByRole('searchbox', { name: 'Find a component' })

@@ -17,7 +17,7 @@
 
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 /* Wide parts take a centred row each. Small ones flow beside each other. */
-.fg-example__stage > * { width: min(100%, 30rem); margin-inline: max(0px, (100% - 30rem) / 2); }
+.fg-example__stage > :not(dialog, .fg-site-skip) { width: min(100%, 30rem); margin-inline: max(0px, (100% - 30rem) / 2); }
 .fg-example__stage > :is(.row, .fg-button, .fg-badge, .fg-score, .fg-segmented, .fg-checkbox, .fg-switch, .fg-overflow-menu, .fg-kbd, span:not([class]), p) { width: revert-layer; margin-inline: 0; }
 .fg-example__stage > :is(.fg-site-header, .fg-table, .fg-command-list) { width: 100%; margin-inline: 0; }
 .fg-example__stage .row { justify-content: center; }
