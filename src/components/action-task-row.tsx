@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
-import type { MouseEvent, PointerEvent, SyntheticEvent, TouchEvent } from 'react'
+import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent, PointerEvent, SyntheticEvent, TouchEvent } from 'react'
 import { flushSync } from 'react-dom'
 
 import { cx } from '../lib/cx.js'
@@ -50,7 +50,7 @@ const inside = (event: SyntheticEvent, selector: string) => event.target instanc
 /** A `TaskRow` whose actions are in a menu, on a long press or right click, and, when you opt in, on a swipe. */
 export function ActionTaskRow({
   className, title, items, onAction, menuLabel = `More actions for ${title}`, swipeActions = [], swipeRightAction, disabled = false,
-  ref, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onTouchEnd, onContextMenu, ...props
+  ref, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onTouchEnd, onContextMenu, onKeyDown, ...props
 }: ActionTaskRowProps) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [side, setSide] = useState<Gesture['side']>(null)
@@ -60,9 +60,11 @@ export function ActionTaskRow({
   const gesture = useRef<Gesture>(null)
   const offset = useRef(0)
   const press = useRef<ReturnType<typeof setTimeout>>(undefined)
+  /** Listens to the whole page while a finger is on the row. */
+  const watch = useRef<AbortController>(null)
   const swallowTap = useRef(false)
   const hadSelection = useRef(false)
-  useImperativeHandle(ref, () => row.current as HTMLLIElement)
+  useImperativeHandle(ref, () => row.current as HTMLLIElement, [])
 
   const usable = (id: string | undefined) => items.find(item => item.id === id && !item.disabled)
   const leftItems = swipeActions.slice(0, 2).flatMap(id => usable(id) ?? [])
@@ -90,15 +92,27 @@ export function ActionTaskRow({
     })
   }, [])
 
-  const openMenu = () => {
+  /** Forgets the finger: no long press, no swipe, no page listeners. */
+  const release = useCallback(() => {
     clearTimeout(press.current)
+    watch.current?.abort()
+    gesture.current = null
+  }, [])
+
+  const openMenu = () => {
+    release()
     // The menu is placed from the row, so the row is back at rest before the menu opens.
     if (side) settle(0)
     setSide(null)
     setMenuOpen(true)
   }
 
-  useEffect(() => () => clearTimeout(press.current), [])
+  useEffect(() => release, [release])
+  useEffect(() => {
+    if (!disabled) return
+    release()
+    if (offset.current !== 0) settle(0)
+  }, [disabled, release, settle])
   useEffect(() => {
     const element = row.current
     if (!swipeable || !element) return
@@ -123,16 +137,20 @@ export function ActionTaskRow({
   }, [revealed, settle])
 
   const cancel = () => {
-    clearTimeout(press.current)
-    if (gesture.current?.side) settle(gesture.current.from)
-    gesture.current = null
+    const current = gesture.current
+    release()
+    if (!current?.side) return
+    swallowTap.current = true
+    settle(current.from)
   }
 
   const start = (event: PointerEvent<HTMLLIElement>) => {
     onPointerDown?.(event)
+    // A second finger. The page listeners below have cancelled any swipe.
+    if (!event.isPrimary) return
+    cancel()
     swallowTap.current = false
     hadSelection.current = hasSelection(event.currentTarget)
-    if (gesture.current || !event.isPrimary) return cancel()
     if (disabled || event.pointerType !== 'touch' || inside(event, `.fg-overflow-menu__content, ${NATIVE}`)) return
     gesture.current = {
       pointer: event.pointerId,
@@ -142,10 +160,17 @@ export function ActionTaskRow({
       from: offset.current,
       side: null,
     }
-    if (inside(event, '.fg-task-row__swipe')) return
+    // A second finger can land anywhere on the page, and the row's own events never show it.
+    const { signal } = watch.current = new AbortController()
+    const other = ({ pointerId }: globalThis.PointerEvent) => { if (pointerId !== event.pointerId) cancel() }
+    const lifted = ({ pointerId }: globalThis.PointerEvent) => { if (pointerId === event.pointerId) cancel() }
+    document.addEventListener('pointerdown', other, { capture: true, signal })
+    // The row handles these first. This catches a finger whose target left the page.
+    document.addEventListener('pointerup', lifted, { signal })
+    document.addEventListener('pointercancel', lifted, { signal })
+    if (hadSelection.current || inside(event, '.fg-task-row__swipe')) return
     // Safari on a phone sends no contextmenu event, so the row times a long press itself.
     press.current = setTimeout(() => {
-      gesture.current = null
       swallowTap.current = true
       openMenu()
     }, LONG_PRESS)
@@ -165,7 +190,7 @@ export function ActionTaskRow({
       clearTimeout(press.current)
       const next = x < 0 || current.from < 0 ? 'left' : 'right'
       if (!current.canSwipe || Math.abs(x) < Math.abs(y) * 2 || (next === 'left' ? !leftItems.length : !rightItem)) {
-        gesture.current = null
+        release()
         return
       }
       current.side = next
@@ -187,10 +212,9 @@ export function ActionTaskRow({
 
   const end = (event: PointerEvent<HTMLLIElement>) => {
     onPointerUp?.(event)
-    clearTimeout(press.current)
     const current = gesture.current
     if (!current || current.pointer !== event.pointerId) return
-    gesture.current = null
+    release()
     if (!current.side) {
       // A tap on an open row only closes it, unless it is on one of the row's action buttons.
       if (current.from < 0 && !inside(event, '.fg-task-row__swipe, .fg-overflow-menu')) {
@@ -213,7 +237,7 @@ export function ActionTaskRow({
     onTouchEnd?.(event)
     // Stops the click, and the focus change that would close the menu, after a swipe or a long press.
     if (swallowTap.current && event.cancelable) event.preventDefault()
-    swallowTap.current = false
+    if (event.touches.length === 0) swallowTap.current = false
   }
 
   const context = (event: MouseEvent<HTMLLIElement>) => {
@@ -226,7 +250,15 @@ export function ActionTaskRow({
     if (inside(event, '.fg-overflow-menu__content')) return
     // On Android this is the long press, with the finger still down.
     if (gesture.current) swallowTap.current = true
-    gesture.current = null
+    openMenu()
+  }
+
+  const key = (event: ReactKeyboardEvent<HTMLLIElement>) => {
+    onKeyDown?.(event)
+    // Safari sends no contextmenu event for these keys. Where one does follow, it finds the menu open.
+    if (!(event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey))) return
+    if (event.defaultPrevented || disabled || inside(event, `.fg-overflow-menu__content, ${NATIVE}`) || hasSelection(event.currentTarget)) return
+    event.preventDefault()
     openMenu()
   }
 
@@ -248,6 +280,7 @@ export function ActionTaskRow({
       }}
       onTouchEnd={swallow}
       onContextMenu={context}
+      onKeyDown={key}
       actions={(
         <>
           <OverflowMenu

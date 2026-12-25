@@ -61,6 +61,7 @@ A `TaskRow` with a menu of actions, and optional swipes on a touch screen. `item
 - Give `swipeRightAction` only an action that the reader can undo, such as Complete or Reopen, and show an `UndoBar`. The row refuses an item with `tone: 'danger'`, but it cannot tell what any other id does.
 - A disabled or unknown id does not swipe. Without `swipeActions` and `swipeRightAction` the row never swipes.
 - A swipe that starts within 24px of the screen's edge, or that is mostly vertical, does nothing. The browser keeps its back gesture and its scrolling.
+- A second finger anywhere on the page cancels the swipe or the long press.
 - One row stays open at a time. A tap elsewhere, a scroll, or Escape closes it.
 - After a menu item or a revealed button, focus is on the menu button before `onAction` runs, so a dialog you open returns focus there.
 - `disabled` turns off the menu and the swipes. `note` stays still and keeps its own right click.

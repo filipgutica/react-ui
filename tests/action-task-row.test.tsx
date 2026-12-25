@@ -6,7 +6,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ActionTaskRow, TaskList } from '../src/index.js'
 import type { ActionTaskRowProps } from '../src/index.js'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
 
 const show = (props: Partial<ActionTaskRowProps> = {}) => {
   const onAction = vi.fn()
@@ -41,6 +44,17 @@ describe('ActionTaskRow', () => {
     expect(swipes({ swipeRightAction: 'delete' })).toBe(false)
     expect(swipes({ swipeRightAction: 'off', swipeActions: ['off', 'unknown'] })).toBe(false)
     expect(swipes({ swipeRightAction: 'toggle', disabled: true })).toBe(false)
+  })
+
+  it.each(['leaves the page', 'is disabled'])('drops a long press when the row %s', (change) => {
+    vi.useFakeTimers()
+    const row = (disabled: boolean) => <ActionTaskRow title="Buy milk" items={[{ id: 'edit', label: 'Edit' }]} onAction={() => {}} disabled={disabled} />
+    const { rerender } = render(row(false))
+    fireEvent.pointerDown(screen.getByText('Buy milk'), { pointerId: 1, pointerType: 'touch', isPrimary: true, clientX: 100 })
+    expect(vi.getTimerCount()).toBe(1)
+    if (change === 'is disabled') rerender(row(true))
+    else cleanup()
+    expect(vi.getTimerCount()).toBe(0)
   })
 
   it('leaves the browser menu alone on a note, an editable field, and a disabled row', () => {

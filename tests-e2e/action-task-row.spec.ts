@@ -46,8 +46,8 @@ test('selected text keeps the browser menu', async ({ page, isMobile }) => {
   await expect(page.getByRole('menu')).toBeVisible()
 })
 
-test('Shift+F10 opens the menu, and Escape gives focus to its button', async ({ page, isMobile, browserName }) => {
-  test.skip(isMobile || browserName !== 'chromium', 'Only desktop Chromium sends a menu key from a test')
+test('Shift+F10 opens the menu, and Escape gives focus to its button', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'A phone has no function keys')
   await done(page, 'Call the plumber').focus()
   await page.keyboard.press('Shift+F10')
   await expect(page.getByRole('menu')).toBeVisible()
@@ -126,6 +126,58 @@ test.describe('touch', () => {
     await send('touchStart', [[330, y], [200, y]])
     await send('touchEnd')
     await still('second finger')
+  })
+
+  test('a second tap on a menu button closes its menu', async ({ page }) => {
+    const button = page.getByRole('button', { name: 'More actions for Water the plants' })
+    await button.tap()
+    await expect(page.getByRole('menu')).toBeVisible()
+    await button.tap()
+    await page.waitForTimeout(300)
+    await expect(page.getByRole('menu')).toHaveCount(0)
+    await expect(button).toBeFocused()
+    // A keyboard still opens and cancels it after a touch.
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('menu')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('menu')).toHaveCount(0)
+    await expect(button).toBeFocused()
+  })
+
+  test('a second finger anywhere on the page cancels, and the next tap works', async ({ page }) => {
+    const target = row(page, 'Water the plants')
+    const y = await middle(target)
+    const other = await middle(row(page, 'Call the plumber'))
+    const viewport = page.viewportSize()!
+    for (const [name, second] of [['another row', [120, other]], ['outside the list', [200, viewport.height - 40]]] as const) {
+      await drag([[80, y], [230, y]], false)
+      await send('touchStart', [[230, y], second])
+      // Both keep moving, as a hand does.
+      await send('touchMove', [[300, y], [second[0] + 140, second[1]]])
+      await send('touchEnd', [[300, y]])
+      await send('touchEnd')
+      await expect.poll(() => target.getAttribute('data-swipe'), name).toBeNull()
+      await expect(page.getByRole('checkbox', { checked: true }), name).toHaveCount(1)
+      await expect(page.getByText('Editing'), name).toHaveCount(0)
+
+      // Both land before either moves.
+      await send('touchStart', [[80, y]])
+      await send('touchStart', [[80, y], second])
+      for (let x = 20; x <= 160; x += 20) await send('touchMove', [[80 + x, y], [second[0] + x, second[1]]])
+      await send('touchEnd')
+      await expect(page.getByRole('checkbox', { checked: true }), name).toHaveCount(1)
+
+      // Held still for a long press.
+      await send('touchStart', [[80, y]])
+      await send('touchStart', [[80, y], second])
+      await page.waitForTimeout(700)
+      await send('touchEnd')
+      await expect(page.getByRole('menu'), name).toHaveCount(0)
+    }
+    await page.getByRole('button', { name: 'Edit Water the plants' }).tap()
+    await expect(page.getByText('Editing Water the plants')).toBeVisible()
+    await drag([[80, y], [230, y]])
+    await expect(done(page, 'Water the plants')).toBeChecked()
   })
 
   test('a left swipe only reveals Archive, and a tap runs it', async ({ page }) => {

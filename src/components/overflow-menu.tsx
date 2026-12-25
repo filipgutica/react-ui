@@ -51,7 +51,8 @@ export function OverflowMenu({ className, label, items, onSelect, disabled = fal
           disabled={disabled}
           onPointerDown={(event) => {
             // Radix opens as soon as a finger lands, so a scroll or an edge swipe that starts here would open the menu. Wait for the tap.
-            touched.current = event.pointerType === 'touch'
+            // Radix still closes an open menu itself.
+            touched.current = event.pointerType === 'touch' && !open
             if (touched.current) event.preventDefault()
           }}
           onClick={() => {
