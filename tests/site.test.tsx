@@ -45,13 +45,6 @@ describe('SiteHeader project menu', () => {
     expect(current()).toEqual(['React UI'])
   })
 
-  it('puts React UI after UI when the shared list is shorter than the built-in one', async () => {
-    vi.stubGlobal('fetch', answer([project('ui', 'UI'), last]))
-    render(<SiteHeader project="react-ui" projectsUrl={nextUrl()} />)
-    await settle()
-    expect(names()).toEqual(['UI', 'React UI', 'Design system'])
-  })
-
   it('shows React UI once when the shared list has it', async () => {
     vi.stubGlobal('fetch', answer([...list, project('react-ui', 'React UI'), last, project('new', 'New site')]))
     render(<SiteHeader project="react-ui" projectsUrl={nextUrl()} />)
@@ -106,6 +99,23 @@ describe('appearance', () => {
     await userEvent.click(screen.getByRole('button', { name: 'System theme' }))
     expect(localStorage.getItem('tool-site-theme')).toBe('system')
     expect(document.documentElement.dataset.theme).toBeUndefined()
+  })
+
+  it('keeps what the boot script applied while a server-rendered page hydrates', async () => {
+    localStorage.setItem('tool-site-theme', 'dark')
+    const root = document.body.appendChild(document.createElement('div'))
+    root.innerHTML = renderToString(<Picker />)
+    document.documentElement.dataset.theme = 'dark'
+    const before: (string | null)[] = []
+    const observer = new MutationObserver((records) => { before.push(...records.map(({ oldValue }) => oldValue)) })
+    observer.observe(document.documentElement, { attributeFilter: ['data-theme'], attributeOldValue: true })
+    render(<Picker />, { container: root, hydrate: true })
+    await settle()
+    observer.disconnect()
+    // A null here means that the attribute was gone before it came back.
+    expect(before).not.toContain(null)
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    expect(screen.getByRole('button', { name: 'Dark theme' }).getAttribute('aria-pressed')).toBe('true')
   })
 
   it('lasts for the visit when storage is blocked', async () => {

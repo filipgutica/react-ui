@@ -59,9 +59,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
       for (const [hash, title] of pages.filter((_, index) => index % parts === part)) {
         await page.goto(`/${hash}`)
         await check(title)
-        const sandbox = page.getByRole('main').getByRole('link', { name: 'Open sandbox' })
-        if (!hash.startsWith('#/components/') || await sandbox.count() === 0) continue
-        await sandbox.click()
+        if (!hash.startsWith('#/components/')) continue
+        await page.getByRole('main').getByRole('link', { name: 'Open sandbox' }).click()
         await check(`${title} sandbox`)
       }
     })

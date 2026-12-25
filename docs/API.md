@@ -2,7 +2,7 @@
 
 Every component is a named export of `@filipgutica/react-ui`, or of `@filipgutica/react-ui/site` for [project sites](#project-sites). Importing JavaScript never loads CSS, and no component writes a `<style>` element, so they work under `style-src 'self'`.
 
-- Each component passes `className`, `style`, `ref`, `data-*`, `aria-*`, and its element's other native props to the element it draws. `SearchField`, `Checkbox`, `Switch`, and `RadioCard` draw a wrapper: it takes `className` and `style`, and the control takes the rest.
+- Each component passes `className`, `style`, `ref`, `data-*`, `aria-*`, and its element's other native props to the element it draws. `SearchField`, `Checkbox`, `Switch`, and `RadioCard` draw a wrapper: it takes `className` and `style`, and the control takes the rest. `Table` does the same with the box that scrolls.
 - `sm`, `md` (the default), and `lg` are the control sizes. At 800px and below every size has a 44px target. A small filled button still draws 32px inside it.
 - State props are controlled or uncontrolled, as in React: `value` with `onValueChange`, `checked` with `onCheckedChange`, `open` with `onOpenChange`, or a `default*` prop.
 
@@ -158,7 +158,7 @@ Keep it mounted and set `open`. It announces `message`, calls `onOpenChange(fals
 ### CodeBlock
 
 - It colours `tsx`, `ts`, `jsx`, `js`, `json`, `css`, `html`, `yaml`, and `bash`. Any other language stays plain.
-- [Shiki](https://shiki.style) does the colouring, in the browser and on demand. An app that shows no code block downloads none of it, and a server renders plain code.
+- [Shiki](https://shiki.style) does the colouring, in the browser and on demand. A page that shows no code block downloads none of it, and a server renders plain code. Installing this package installs Shiki too.
 - Copy copies `code` exactly. When it fails, the block says so.
 - Use `compact` for one command.
 

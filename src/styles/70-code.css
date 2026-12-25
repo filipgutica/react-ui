@@ -52,7 +52,7 @@
   .fg-code-block__number { flex: none; min-width: 2.5em; padding-inline-end: 1em; color: var(--color-muted); text-align: end; -webkit-user-select: none; user-select: none; }
   .fg-code-block[data-wrap] .fg-code-block__text { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
   .fg-code-block[data-command] { --color-code: var(--color-command-bg); border-color: var(--color-command-border); }
-  .fg-code-block[data-command] .fg-code-block__line::before { content: "$ " / ""; flex: none; color: var(--color-accent); white-space: pre; -webkit-user-select: none; user-select: none; }
+  .fg-code-block[data-command] .fg-code-block__line::before { content: "$ "; content: "$ " / ""; flex: none; color: var(--color-accent); white-space: pre; -webkit-user-select: none; user-select: none; }
   .fg-code-block__error { display: block; padding: var(--space-2) var(--space-3); font-size: var(--text-sm); overflow-wrap: anywhere; }
 
   /* Compact and embedded blocks put the actions beside the code. */
@@ -71,7 +71,7 @@
   .fg-example__frame { min-width: 0; overflow: hidden; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-panel); background: var(--color-bg); }
   /* safe: a preview wider than the stage starts at its edge, so scrolling reaches both ends. */
   .fg-example__stage { display: flex; flex-wrap: wrap; align-items: safe center; justify-content: safe center; gap: var(--space-4) var(--space-3); min-width: 0; min-height: 8rem; padding: var(--space-8); overflow-x: auto; border-bottom: 1px solid var(--color-border-subtle); }
-  .fg-example__stage > * { min-width: 0; max-width: 100%; }
+  .fg-example__stage > * { flex: none; min-width: 0; max-width: 100%; }
   @media (max-width: 640px) { .fg-example__stage { padding: var(--space-6) var(--space-4); } }
 
   @media (forced-colors: active) {

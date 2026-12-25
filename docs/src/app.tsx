@@ -15,7 +15,6 @@ import { HeadingContext, PageHeader } from './pages/parts.js'
 import { SandboxPage } from './pages/sandbox-page.js'
 import { ThemesPage } from './pages/themes-page.js'
 import { parseRoute, useHash } from './router.js'
-import { sandboxes } from './sandboxes.js'
 import { useDocsTheme } from './theme.js'
 
 const links = [
@@ -48,7 +47,7 @@ export function App() {
   else if (page === 'themes') [href, title, content] = ['#/themes', 'Themes', <ThemesPage key="themes" theme={theme} onThemeChange={chooseTheme} />]
   else if (page === 'examples' && example) [href, title, content] = [`#/examples/${slug}`, example.title, <ExamplePage key={slug} {...example} />]
   else if (page === 'components' && doc) [href, title, content] = [`#/components/${slug}`, doc.title, <ComponentPage key={slug} doc={doc} />]
-  else if (page === 'sandbox' && doc && sandboxes[slug]) [href, title, content] = [`#/components/${slug}`, `${doc.title} sandbox`, <SandboxPage key={`sandbox-${slug}`} doc={doc} />]
+  else if (page === 'sandbox' && doc) [href, title, content] = [`#/components/${slug}`, `${doc.title} sandbox`, <SandboxPage key={`sandbox-${slug}`} doc={doc} />]
 
   useEffect(() => { document.title = `${title} · React UI` }, [title])
   // A new page starts at its top, with focus on its heading. The first page leaves focus alone.

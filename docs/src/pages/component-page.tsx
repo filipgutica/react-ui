@@ -3,7 +3,6 @@ import type { ComponentType } from 'react'
 
 import type { ComponentDoc, PropDoc } from '../component-docs.js'
 import { examples } from '../examples.js'
-import { sandboxes } from '../sandboxes.js'
 import { PageHeader, Section } from './parts.js'
 
 const demos = import.meta.glob<ComponentType>('../demos/*.tsx', { eager: true, import: 'default' })
@@ -41,7 +40,7 @@ export function ComponentPage({ doc }: { doc: ComponentDoc }) {
         title={doc.title}
         summary={doc.summary}
         detail={`import { ${parts[0]![0]} } from '${doc.from}'`}
-        action={sandboxes[doc.slug] ? <Button asChild><a href={`#/sandbox/${doc.slug}`}>Open sandbox</a></Button> : null}
+        action={<Button asChild><a href={`#/sandbox/${doc.slug}`}>Open sandbox</a></Button>}
       />
       <Section id="usage" title="Usage"><ul>{doc.usage.map(rule => <li key={rule}>{rule}</li>)}</ul></Section>
       <Section id="example" title="Example" intro={doc.example}>

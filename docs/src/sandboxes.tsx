@@ -1,11 +1,11 @@
 import {
-  ActionTaskRow, Alert, Badge, Button, Card, CardActions, CardBody, CardFooter, CardHeader, CardTitle, Checkbox, ChipGroup, CodeBlock,
+  ActionTaskRow, Alert, Badge, Breadcrumbs, Button, Card, CardActions, CardBody, CardFooter, CardHeader, CardTitle, Checkbox, ChipGroup, CodeBlock,
   Dialog, DialogBody, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, Example, Field,
   Figure, ImageViewer, Input, Kbd, OverflowMenu, Progress, QuickEntry, RadioCard, RadioCardGroup, Score, SearchField, SegmentedControl, Select,
-  Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle, SheetTrigger, Slider, StatTile, Switch, Tabs, TabsContent, TabsList, TabsTrigger,
-  TaskList, TaskRow, Textarea, ToggleButton,
+  Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle, SheetTrigger, Slider, StatTile, Switch, Table, Tabs, TabsContent, TabsList, TabsTrigger,
+  TaskList, TaskRow, Textarea, ToggleButton, UndoBar,
 } from '@filipgutica/react-ui'
-import { CommandList, SiteHeader } from '@filipgutica/react-ui/site'
+import { CommandList, Prose, SiteAppearancePicker, SiteHeader, SiteNav, SkipLink, Steps } from '@filipgutica/react-ui/site'
 import type { ReactElement } from 'react'
 
 export type Value = string | number | boolean
@@ -22,6 +22,8 @@ export interface Control<T = unknown> {
 }
 
 const choose = <const T extends string>(label: string, options: readonly T[], omit: T, start: T = omit): Control<T | undefined> => ({ label, options, omit, start })
+/** For a choice that a component requires. */
+const needChoice = <const T extends string>(label: string, options: readonly [T, ...T[]]): Control<T> => ({ label, options, omit: NaN, start: options[0] })
 const toggle = (label: string, start = false): Control<true | undefined> => ({ label, omit: false, start })
 /** For a prop that is on by default. */
 const toggleOff = (label: string): Control<false | undefined> => ({ label, omit: true, start: true })
@@ -227,5 +229,48 @@ export const sandboxes: Readonly<Record<string, Sandbox>> = {
   'site-header': sandbox(
     { project: choose('Project', ['react-ui', 'ui', 'design-system'], 'annoterm' as never, 'react-ui'), links: toggle('Links', true) },
     ({ project = 'react-ui', links }) => <SiteHeader project={project} links={links && [{ label: 'Guide', href: '#/sandbox/site-header', current: true }]} />,
+  ),
+  'undo-bar': sandbox(
+    { message: needText('Message', 'Archived the list'), undoLabel: text('Undo label', ''), open: toggle('Open', true) },
+    ({ open = false, ...props }) => <UndoBar open={open} onOpenChange={() => {}} onUndo={() => {}} {...props} />,
+  ),
+  'breadcrumbs': sandbox(
+    { label: needText('Label', 'Example breadcrumb'), page: needText('Current page', 'Breadcrumbs'), deep: toggle('Another level', true) },
+    ({ label, page, deep }) => <Breadcrumbs label={label} items={[{ label: 'React UI', href: '#/' }, ...deep ? [{ label: 'Card', href: '#/components/card' }] : [], { label: page }]} />,
+  ),
+  'table': sandbox(
+    { label: needText('Label', 'Recent runs'), time: toggle('Time column', true) },
+    ({ label, time }) => (
+      <Table label={label}>
+        <thead><tr><th scope="col">Run</th><th scope="col">Result</th>{time && <th scope="col">Time</th>}</tr></thead>
+        <tbody><tr><th scope="row">Build</th><td><Badge tone="success">Passed</Badge></td>{time && <td>42 s</td>}</tr></tbody>
+      </Table>
+    ),
+  ),
+  'appearance-picker': sandbox(
+    { value: needChoice('Value', ['system', 'light', 'dark']), size: choose('Size', ['sm', 'md', 'lg'], 'lg') },
+    props => <SiteAppearancePicker label="Example color theme" onValueChange={() => {}} {...props} />,
+  ),
+  'prose': sandbox(
+    { heading: needText('Heading', 'Before you start'), body: needText('Text', 'Prose keeps lines short enough to read.'), list: toggle('List', true) },
+    ({ heading, body, list }) => <Prose><h3>{heading}</h3><p>{body}</p>{list && <ul><li>Use it around an article.</li><li>Components inside it keep their own type.</li></ul>}</Prose>,
+  ),
+  'site-nav': sandbox(
+    { label: needText('Label', 'Example pages'), group: text('Group', 'Actions'), find: toggle('Find') },
+    ({ label, group, find }) => (
+      <SiteNav
+        label={label}
+        groups={[{ items: [{ label: 'Site navigation', href: '#/sandbox/site-nav', current: true }] }, { label: group, items: [{ label: 'Button', href: '#/components/button' }] }]}
+        find={find && { label: 'Find an example' }}
+      />
+    ),
+  ),
+  'skip-link': sandbox(
+    { targetId: choose('Target id', ['main', 'usage'], 'main'), children: text('Text', '') },
+    props => <><p>Move focus here with Tab to show the link.</p><SkipLink {...props} /></>,
+  ),
+  'steps': sandbox(
+    { first: needText('First step', 'Install the package'), second: needText('Second step', 'Load the styles') },
+    ({ first, second }) => <Prose><Steps><li><h3>{first}</h3><p>Use your package manager.</p></li><li><h3>{second}</h3><p>Import both stylesheets once.</p></li></Steps></Prose>,
   ),
 }

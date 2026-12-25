@@ -98,11 +98,11 @@ describe('the docs', () => {
     expect(problems).toEqual([])
   })
 
-  it('has a demo for each page, and a page for each demo and sandbox', () => {
+  it('has a demo and a sandbox for each page', () => {
     const demos = readdirSync(`${root}docs/src/demos`).map(file => file.replace('.tsx', ''))
     const slugs = componentDocs.map(({ slug }) => slug)
     expect(demos.toSorted()).toEqual(slugs.toSorted())
-    expect(Object.keys(sandboxes).filter(slug => !slugs.includes(slug))).toEqual([])
+    expect(Object.keys(sandboxes).toSorted()).toEqual(slugs.toSorted())
     expect(componentDocs.filter(({ more }) => more && !existsSync(`${root}docs/src/examples/${more.example}.tsx`))).toEqual([])
   })
 

@@ -23,7 +23,7 @@
 
   .fg-site-projects { position: relative; }
   .fg-site-projects__trigger { display: inline-flex; align-items: center; gap: var(--space-1); width: auto; min-height: var(--control-md); padding-inline: var(--space-3); border-radius: var(--radius-field); color: var(--color-text); font-family: var(--font-mono); font-weight: var(--weight-semibold); list-style: none; cursor: pointer; -webkit-user-select: none; user-select: none; }
-  .fg-site-projects__trigger::before { content: "~/" / ""; color: var(--color-accent); }
+  .fg-site-projects__trigger::before { content: "~/"; content: "~/" / ""; color: var(--color-accent); }
   .fg-site-projects__trigger::-webkit-details-marker { display: none; }
   .fg-site-projects__trigger > svg { transition: transform var(--duration-fast) var(--ease-out); }
   .fg-site-projects[open] > .fg-site-projects__trigger:where(:not(:active)) { background: color-mix(in srgb, currentColor 6%, transparent); }

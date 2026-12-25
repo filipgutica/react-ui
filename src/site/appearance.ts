@@ -23,7 +23,8 @@ export const useSiteAppearance = ({ applyToRoot = true }: SiteAppearanceOptions 
   const choice = stored.useChoice()
   const prefersDark = useMediaQuery('(prefers-color-scheme: dark)')
   useLayoutEffect(() => {
-    if (applyToRoot) applySiteAppearance({ root: document.documentElement, choice })
+    // While a server's page hydrates, `choice` is still System. The stored one keeps what the boot script applied.
+    if (applyToRoot) applySiteAppearance({ root: document.documentElement, choice: stored.read() })
   }, [applyToRoot, choice])
   return { choice, appearance: choice === 'system' ? (prefersDark ? 'dark' : 'light') : choice, chooseAppearance: stored.choose }
 }

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { ComponentProps, KeyboardEvent, MouseEvent, RefObject } from 'react'
 
 import { Button } from '../components/button.js'
@@ -93,11 +93,12 @@ export function SiteNav({ className, label, groups, find, destinationRef, ...pro
   const shortcuts = shortcutChoice.useChoice() === 'on'
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
-  /** What takes focus when the drawer closes. The trigger does when it is not set. */
+  /** What takes focus when the drawer closes. The button that opens it does when this is not set. */
   const [arrival, setArrival] = useState<RefObject<HTMLElement | null>>()
   if (open && !phone) setOpen(false)
   const field = useRef<HTMLInputElement>(null)
   const content = useRef<HTMLDivElement>(null)
+  const toggle = useRef<HTMLButtonElement>(null)
   const openedBy = useRef<'pointer' | 'keyboard' | 'find'>('keyboard')
 
   const items = groups.flatMap(group => group.items)
@@ -111,6 +112,9 @@ export function SiteNav({ className, label, groups, find, destinationRef, ...pro
     setArrival(undefined)
     setOpen(true)
   }
+
+  // A router draws the new page after the click or the popstate event. Focus must reach the new heading, not the old one.
+  const closeAfterNavigation = useCallback(() => { setTimeout(() => setOpen(false), 50) }, [])
 
   // A tap leaves focus on the drawer, so no phone keyboard opens. A keyboard goes to the current row.
   useLayoutEffect(() => {
@@ -136,11 +140,11 @@ export function SiteNav({ className, label, groups, find, destinationRef, ...pro
     if (!open) return
     const close = () => {
       setArrival(previous => previous ?? destinationRef)
-      setOpen(false)
+      closeAfterNavigation()
     }
     window.addEventListener('popstate', close)
     return () => window.removeEventListener('popstate', close)
-  }, [destinationRef, open])
+  }, [closeAfterNavigation, destinationRef, open])
 
   const hasFind = find !== undefined
   useEffect(() => {
@@ -168,7 +172,8 @@ export function SiteNav({ className, label, groups, find, destinationRef, ...pro
     const section = sectionOf(href)
     if (!open) return
     setArrival(section ? { current: section } : destinationRef)
-    setOpen(false)
+    if (section) setOpen(false)
+    else closeAfterNavigation()
   }
 
   const onFindKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -262,11 +267,11 @@ export function SiteNav({ className, label, groups, find, destinationRef, ...pro
         ? (
             <Sheet open={open} onOpenChange={setOpen}>
               <SheetTrigger asChild>
-                <Button variant="secondary" size="lg" className="fg-site-rail__toggle" onClick={event => openDrawer(event.detail > 0 ? 'pointer' : 'keyboard')}>
+                <Button ref={toggle} variant="secondary" size="lg" className="fg-site-rail__toggle" onClick={event => openDrawer(event.detail > 0 ? 'pointer' : 'keyboard')}>
                   {current ? `${label}: ${current.label}` : label}
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left" tabIndex={-1} className="fg-site-rail__drawer" finalFocusRef={arrival}>
+              <SheetContent side="left" tabIndex={-1} className="fg-site-rail__drawer" finalFocusRef={arrival ?? toggle}>
                 <SheetHeader><SheetTitle>{label}</SheetTitle></SheetHeader>
                 <SheetBody>{list}</SheetBody>
               </SheetContent>

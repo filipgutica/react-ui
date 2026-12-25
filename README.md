@@ -39,7 +39,7 @@ The [docs site](https://filipgutica.github.io/react-ui/) shows each component li
 - **Your own CSS wins.** Any rule outside a layer, and any Tailwind utility, overrides a component. So keep your element rules, such as `button {}` or `input {}`, in `@layer base`, or they restyle the components too.
 - **Dark mode** follows the system. Set `data-theme="dark"` or `data-theme="light"` on `<html>`, or on part of a page, to choose. That part needs its own background.
 - **Themes and fonts.** Install `@filipgutica/design-system` and import `@filipgutica/design-system/themes/<name>.css` after `tokens.css`, or `@filipgutica/design-system/fonts.css` for Inter and JetBrains Mono.
-- **Strict CSP.** Nothing writes a `<style>` element, so `style-src 'self'` works for components that the browser renders. `Progress`, `Slider`, `Switch`, and `Tabs` write `style` attributes when a server renders them. That policy drops those, and hydration does not restore them, so render these four on the client.
+- **Strict CSP.** Nothing writes a `<style>` element, so `style-src 'self'` works for components that the browser renders. `Progress`, `Slider`, `Switch`, `Tabs`, and `SiteNav` with `find` write `style` attributes when a server renders them. That policy drops those, and hydration does not restore them, so render these on the client.
 - **Browsers.** Safari 16.4 and later, and current Chrome, Edge, and Firefox.
 
 ## Project sites

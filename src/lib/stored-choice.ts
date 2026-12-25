@@ -34,5 +34,5 @@ export const createStoredChoice = <T extends string>({ key, values, fallback }: 
     for (const notify of listeners) notify()
   }
   const useChoice = (): T => useSyncExternalStore(subscribe, read, () => fallback)
-  return { choose, useChoice }
+  return { choose, read, useChoice }
 }
