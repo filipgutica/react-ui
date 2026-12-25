@@ -124,6 +124,21 @@ test('the appearance and the theme stay after a reload', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Dark theme' })).toHaveAttribute('aria-pressed', 'true')
 })
 
+test('the saved appearance applies before the app loads', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.setItem('tool-site-theme', 'dark') })
+  let release = () => {}
+  const held = new Promise<void>((resolve) => { release = resolve })
+  await page.route('**/assets/index-*.js', async (route) => {
+    await held
+    await route.continue()
+  })
+  await page.goto('/', { waitUntil: 'commit' })
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await expect(heading(page)).toHaveCount(0)
+  release()
+  await expect(heading(page)).toHaveText('Component library')
+})
+
 test('Copy gives the demo as it is in the repository', async ({ page }) => {
   await page.goto('/#/components/button')
   await page.getByRole('region', { name: 'Example' }).getByRole('button', { name: 'Copy code' }).click()

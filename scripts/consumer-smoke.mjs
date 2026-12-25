@@ -48,16 +48,37 @@ createRoot(document.getElementById('root')!).render(<App />)
 `)
   write('server.mjs', `import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
-import { TaskList, TaskRow } from '@filipgutica/react-ui'
-const html = renderToString(createElement(TaskList, { label: 'Tasks' }, createElement(TaskRow, { title: 'Buy milk' })))
-if (!html.includes('Buy milk')) throw new Error('Server rendering lost the task')
+import { CodeBlock, TaskList, TaskRow } from '@filipgutica/react-ui'
+import { SiteHeader, SiteNav } from '@filipgutica/react-ui/site'
+const html = [
+  createElement(TaskList, { label: 'Tasks' }, createElement(TaskRow, { title: 'Buy milk' })),
+  createElement(SiteHeader, { project: 'react-ui' }),
+  createElement(SiteNav, { label: 'Pages', groups: [{ items: [{ label: 'First page', href: '/' }] }] }),
+  createElement(CodeBlock, { language: 'sh', code: 'pnpm build' }),
+].map(element => renderToString(element)).join('')
+for (const text of ['Buy milk', 'React UI', 'First page', 'pnpm build']) if (!html.includes(text)) throw new Error(\`Server rendering lost "\${text}"\`)
+`)
+  write('site.tsx', `import '@filipgutica/react-ui/tokens.css'
+import '@filipgutica/react-ui/styles.css'
+import '@filipgutica/react-ui/site.css'
+import { createRoot } from 'react-dom/client'
+import { CodeBlock } from '@filipgutica/react-ui'
+import { SiteHeader, type SiteProjectId } from '@filipgutica/react-ui/site'
+const project: SiteProjectId = 'react-ui'
+createRoot(document.getElementById('root')!).render(<><SiteHeader project={project} /><CodeBlock language="ts" code="const a = 1" /></>)
 `)
   run('pnpm', ['install', '--ignore-workspace', '--no-frozen-lockfile'])
   run('pnpm', ['exec', 'tsc'])
   run('pnpm', ['exec', 'vite', 'build', '--logLevel', 'error'])
   run('node', ['server.mjs'])
+  const assets = () => readdirSync(join(app, 'dist/assets'))
+  if (assets().some(name => name.startsWith('highlight'))) throw new Error('An app without a code block ships the highlighter')
   const css = readdirSync(join(app, 'dist/assets')).filter(name => name.endsWith('.css')).map(name => readFileSync(join(app, 'dist/assets', name), 'utf8')).join('')
   if (!css.includes('.fg-task-row') || !css.includes('--color-accent')) throw new Error('The build lost the stylesheets')
+  write('index.html', readFileSync(join(app, 'index.html'), 'utf8').replace('/main.tsx', '/site.tsx'))
+  run('pnpm', ['exec', 'vite', 'build', '--logLevel', 'error'])
+  if (!assets().some(name => name.startsWith('highlight'))) throw new Error('The highlighter is not a chunk of its own')
+  if (!assets().filter(name => name.endsWith('.css')).some(name => readFileSync(join(app, 'dist/assets', name), 'utf8').includes('.fg-site-header'))) throw new Error('The build lost site.css')
   const client = readFileSync(join(app, 'node_modules/@filipgutica/react-ui/dist/components/tasks.js'), 'utf8')
   if (!/^['"]use client['"]/.test(client)) throw new Error('The build lost "use client"')
   console.log(`Consumer smoke passed with ${tarball}`)

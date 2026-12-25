@@ -26,7 +26,7 @@ import { QuickEntry, TaskList, TaskRow } from '@filipgutica/react-ui'
 </TaskList>
 ```
 
-The [API](docs/API.md) lists every component and its props.
+The [docs site](https://filipgutica.github.io/react-ui/) shows each component live, with its props, code to copy, and a sandbox. The [API](docs/API.md) has the same props in one file, and the longer rules.
 
 ## Styles
 
@@ -34,6 +34,7 @@ The [API](docs/API.md) lists every component and its props.
 | --- | --- |
 | `tokens.css` | The design system's custom properties and colour scheme, and no other rules. Skip it when your app already loads `@filipgutica/design-system/tokens.css`. |
 | `styles.css` | Rules for the package's own `fg-` classes, in `@layer components`. |
+| `site.css` | The same for the parts in `@filipgutica/react-ui/site`. Import it after `styles.css`, and only when you use them. |
 
 - **Your own CSS wins.** Any rule outside a layer, and any Tailwind utility, overrides a component. So keep your element rules, such as `button {}` or `input {}`, in `@layer base`, or they restyle the components too.
 - **Dark mode** follows the system. Set `data-theme="dark"` or `data-theme="light"` on `<html>`, or on part of a page, to choose. That part needs its own background.
@@ -41,9 +42,24 @@ The [API](docs/API.md) lists every component and its props.
 - **Strict CSP.** Nothing writes a `<style>` element, so `style-src 'self'` works for components that the browser renders. `Progress`, `Slider`, `Switch`, and `Tabs` write `style` attributes when a server renders them. That policy drops those, and hydration does not restore them, so render these four on the client.
 - **Browsers.** Safari 16.4 and later, and current Chrome, Edge, and Firefox.
 
+## Project sites
+
+`@filipgutica/react-ui/site` has the shell that Filip Gutica's project sites share: the header with its project menu, the navigation column with Find, the appearance picker, and prose.
+
+```tsx
+import '@filipgutica/react-ui/tokens.css'
+import '@filipgutica/react-ui/styles.css'
+import '@filipgutica/react-ui/site.css'
+import { SiteHeader } from '@filipgutica/react-ui/site'
+
+<SiteHeader project="react-ui" links={[{ label: 'GitHub', href: 'https://github.com/filipgutica/react-ui' }]} />
+```
+
+The project menu loads the [shared list](https://filipgutica.github.io/ui/projects.json), which `@filipgutica/ui` publishes. Change the list there. A strict policy needs `connect-src https://filipgutica.github.io`. Without it the menu keeps the list that this package holds.
+
 ## Not in this package
 
-`@filipgutica/ui` has parts that this package does not have yet: the project-site components (`./site`), VS Code theme import (`./theme`), `UiCodeBlock` and `UiExample`, `useActiveSection`, and the deprecated `UiSurface`. `UiDrawer` is `SheetContent` with `side="left"` here. The selected tab does not glide, and a tab strip that scrolls does not fade its edges.
+`@filipgutica/ui` has parts that this package does not have yet: VS Code theme import (`./theme`), the project-site hero, footer, facts, legend, definitions, and terminal capture, and the deprecated `UiSurface`. `SiteNav` has no second list of the page's own sections, and no menu form for a header. It needs JavaScript to open its drawer. `UiDrawer` is `SheetContent` with `side="left"` here. The selected tab does not glide, and a tab strip that scrolls does not fade its edges.
 
 ## Develop
 
@@ -53,7 +69,7 @@ pnpm build
 pnpm docs:dev
 ```
 
-Run `pnpm build` again after you change `src`, because the playground and the browser tests use the built package. `pnpm verify` is the gate that CI runs. On a machine without WebKit's system libraries, run `pnpm test:e2e --project chromium --project chromium-phone` and let CI run WebKit.
+Run `pnpm build` again after you change `src`, because the docs site and the browser tests use the built package. `pnpm verify` is the gate that CI runs. On a machine without WebKit's system libraries, run `pnpm test:e2e --project chromium --project chromium-phone` and let CI run WebKit.
 
 Merging to `main` publishes to npm through [trusted publishing](https://docs.npmjs.com/trusted-publishers). The commit type sets the version: `fix` is a patch, `feat` is a minor, and a breaking change is a major. If a release fails, run the Release workflow again from the Actions tab. semantic-release tags before it publishes, so first check for a tag without a package: when `v<version>` exists and `npm view @filipgutica/react-ui@<version>` finds nothing, delete the tag with `git push origin :refs/tags/v<version>`. Never delete the tag of a version that npm has.
 
