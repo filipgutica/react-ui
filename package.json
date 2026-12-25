@@ -16,7 +16,12 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./site": {
+      "types": "./dist/site/index.d.ts",
+      "default": "./dist/site/index.js"
+    },
     "./styles.css": "./dist/styles.css",
+    "./site.css": "./dist/site.css",
     "./tokens.css": "./dist/tokens.css",
     "./package.json": "./package.json"
   },
@@ -50,7 +55,8 @@
   },
   "homepage": "https://github.com/filipgutica/react-ui#readme",
   "dependencies": {
-    "radix-ui": "^1.9.1"
+    "radix-ui": "^1.9.1",
+    "shiki": "^4.8.2"
   },
   "peerDependencies": {
     "@filipgutica/design-system": "~1.0.56",

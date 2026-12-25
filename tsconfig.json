@@ -10,7 +10,7 @@
     "noImplicitOverride": true,
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
-    "paths": { "@filipgutica/react-ui": ["./src/index.ts"] },
+    "paths": { "@filipgutica/react-ui": ["./src/index.ts"], "@filipgutica/react-ui/site": ["./src/site/index.ts"] },
     "types": ["node", "vite/client"]
   },
   "include": ["src", "tests", "tests-e2e", "docs", "*.ts"]

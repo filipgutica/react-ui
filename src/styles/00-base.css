@@ -28,7 +28,8 @@
   /* Package-owned type keeps controls the same in every app. */
   .fg-button, .fg-input, .fg-select, .fg-textarea, .fg-checkbox, .fg-field, .fg-radio-card, .fg-badge, .fg-alert, .fg-card,
   .fg-dialog, .fg-toggle-button, .fg-switch, .fg-segmented, .fg-overflow-menu__content, .fg-tabs, .fg-score, .fg-figure,
-  .fg-task-list, .fg-quick-entry, .fg-chip-group, .fg-stat-tiles, .fg-stat-tile, .fg-undo-bar, .fg-breadcrumbs {
+  .fg-task-list, .fg-quick-entry, .fg-chip-group, .fg-stat-tiles, .fg-stat-tile, .fg-undo-bar, .fg-breadcrumbs,
+  .fg-code-block, .fg-example {
     font-family: var(--font-ui);
     font-size: var(--text-md);
     font-weight: var(--weight-regular);
@@ -78,14 +79,15 @@
 
   /* One focus ring for every control but fields. */
   :is(.fg-button, .fg-quiet-action, .fg-chip, .fg-toggle-button, .fg-checkbox__input, .fg-slider__thumb, .fg-breadcrumbs__link,
-  .fg-tabs__panel, .fg-stat-tile, .fg-figure__plate):focus-visible,
+  .fg-tabs__panel, .fg-stat-tile, .fg-figure__plate, .fg-table):focus-visible,
   .fg-radio-card:has(:focus-visible),
   .fg-switch__control:focus-visible .fg-switch__track {
     outline: var(--focus-width) solid var(--color-focus);
     outline-offset: var(--focus-offset);
   }
   /* Inset where a neighbour or a scrolling parent would cut the ring. */
-  :is(.fg-segmented__item, .fg-tabs__tab, .fg-overflow-menu__item, .fg-task-row__body, .fg-task-row__swipe-action, .fg-dialog, .fg-dialog__body):focus-visible {
+  :is(.fg-segmented__item, .fg-tabs__tab, .fg-overflow-menu__item, .fg-task-row__body, .fg-task-row__swipe-action, .fg-dialog, .fg-dialog__body,
+  .fg-code-block__action, .fg-code-block__pre):focus-visible {
     outline: var(--focus-width) solid var(--color-focus);
     outline-offset: calc(var(--focus-width) * -1);
   }

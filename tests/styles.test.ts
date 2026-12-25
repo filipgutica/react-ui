@@ -5,10 +5,10 @@ import { describe, expect, it } from 'vitest'
 
 const parse = (file: string) => postcss.parse(readFileSync(new URL(`../dist/${file}`, import.meta.url), 'utf8'))
 
-describe('styles.css', () => {
+describe.each(['styles.css', 'site.css'])('%s', (sheet) => {
   it('styles only the elements this package draws', () => {
     const outside: string[] = []
-    parse('styles.css').walkRules((rule) => {
+    parse(sheet).walkRules((rule) => {
       if (rule.parent?.type === 'atrule' && (rule.parent as postcss.AtRule).name === 'keyframes') return
       for (const selector of rule.selectors) if (!/\.fg-|\[class\^="fg-"\]|\[class\*=" fg-"\]/.test(selector)) outside.push(selector)
     })
@@ -16,14 +16,14 @@ describe('styles.css', () => {
   })
 
   it('keeps every rule in a layer, so an app can override it', () => {
-    expect(parse('styles.css').nodes.filter(node => node.type !== 'comment' && !(node.type === 'atrule' && node.name === 'layer'))).toEqual([])
+    expect(parse(sheet).nodes.filter(node => node.type !== 'comment' && !(node.type === 'atrule' && node.name === 'layer'))).toEqual([])
   })
 
   it('reads only custom properties that tokens.css or a component sets', () => {
     const known = new Set<string>()
-    for (const file of ['tokens.css', 'styles.css']) parse(file).walkDecls(/^--/, ({ prop }) => { known.add(prop) })
+    for (const file of ['tokens.css', 'styles.css', sheet]) parse(file).walkDecls(/^--/, ({ prop }) => { known.add(prop) })
     const unknown = new Set<string>()
-    parse('styles.css').walkDecls(({ value }) => {
+    parse(sheet).walkDecls(({ value }) => {
       for (const [, name, fallback] of value.matchAll(/var\((--[\w-]+)(,)?/g)) if (!fallback && !known.has(name!)) unknown.add(name!)
     })
     expect([...unknown]).toEqual([])
