@@ -1,0 +1,140 @@
+'use client'
+
+import { useId } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
+import { Progress as ProgressPrimitive, Slot } from 'radix-ui'
+
+import { cx } from '../lib/cx.js'
+import type { Tone } from '../lib/types.js'
+
+export interface AlertProps extends ComponentProps<'div'> {
+  tone?: Tone | undefined
+}
+
+export function Alert({ className, tone = 'neutral', ...props }: AlertProps) {
+  return <div data-slot="alert" role={tone === 'danger' ? 'alert' : 'status'} data-tone={tone} className={cx('fg-alert', className)} {...props} />
+}
+
+export interface BadgeProps extends ComponentProps<'span'> {
+  tone?: Tone | undefined
+}
+
+export function Badge({ className, tone = 'neutral', ...props }: BadgeProps) {
+  return <span data-slot="badge" data-tone={tone} className={cx('fg-badge', className)} {...props} />
+}
+
+export function Card({ className, ...props }: ComponentProps<'div'>) {
+  return <div data-slot="card" className={cx('fg-card', className)} {...props} />
+}
+
+export function CardHeader({ className, ...props }: ComponentProps<'div'>) {
+  return <div data-slot="card-header" className={cx('fg-card__header', className)} {...props} />
+}
+
+export interface CardTitleProps extends ComponentProps<'h3'> {
+  /** Draws the single child, such as an `h2`, as the title. */
+  asChild?: boolean | undefined
+}
+
+export function CardTitle({ className, asChild = false, ...props }: CardTitleProps) {
+  const Comp = asChild ? Slot.Root : 'h3'
+  return <Comp data-slot="card-title" className={cx('fg-card__title', className)} {...props} />
+}
+
+export function CardActions({ className, ...props }: ComponentProps<'div'>) {
+  return <div data-slot="card-actions" className={cx('fg-card__actions', className)} {...props} />
+}
+
+export function CardBody({ className, ...props }: ComponentProps<'div'>) {
+  return <div data-slot="card-body" className={cx('fg-card__body', className)} {...props} />
+}
+
+export function CardFooter({ className, ...props }: ComponentProps<'div'>) {
+  return <div data-slot="card-footer" className={cx('fg-card__footer', className)} {...props} />
+}
+
+export interface BreadcrumbItem {
+  label: string
+  /** The ancestor page's URL. The last item is the current page and needs none. */
+  href?: string | undefined
+}
+
+export interface BreadcrumbsProps extends Omit<ComponentProps<'nav'>, 'children'> {
+  items: readonly BreadcrumbItem[]
+  label?: string | undefined
+}
+
+export function Breadcrumbs({ className, items, label = 'Breadcrumb', ...props }: BreadcrumbsProps) {
+  return (
+    <nav data-slot="breadcrumbs" aria-label={label} className={cx('fg-breadcrumbs', className)} {...props}>
+      <ol className="fg-breadcrumbs__list">
+        {items.map((item, index) => (
+          <li key={index} className="fg-breadcrumbs__item">
+            {index === items.length - 1
+              ? <span className="fg-breadcrumbs__current" aria-current="page">{item.label}</span>
+              : item.href === undefined ? <span>{item.label}</span> : <a className="fg-breadcrumbs__link" href={item.href}>{item.label}</a>}
+          </li>
+        ))}
+      </ol>
+    </nav>
+  )
+}
+
+export interface ProgressProps extends Omit<ComponentProps<typeof ProgressPrimitive.Root>, 'asChild' | 'children' | 'value' | 'max'> {
+  label: string
+  /** Null while the amount is unknown. */
+  value: number | null
+  max?: number | undefined
+}
+
+export function Progress({ className, label, value, max = 100, ...props }: ProgressProps) {
+  const limit = max > 0 ? max : 100
+  const amount = value === null || !Number.isFinite(value) ? null : Math.min(limit, Math.max(0, value))
+  return (
+    <ProgressPrimitive.Root data-slot="progress" aria-label={label} className={cx('fg-progress', className)} value={amount} max={limit} {...props}>
+      <ProgressPrimitive.Indicator className="fg-progress__indicator" style={amount === null ? undefined : { transform: `translateX(-${100 - (amount / limit) * 100}%)` }} />
+    </ProgressPrimitive.Root>
+  )
+}
+
+export interface ScoreProps extends Omit<ComponentProps<'span'>, 'children'> {
+  score: number
+  max?: number | undefined
+}
+
+export function Score({ className, score, max = 3, ...props }: ScoreProps) {
+  const limit = Number.isInteger(max) && max > 0 ? max : 3
+  const amount = Number.isFinite(score) ? Math.min(limit, Math.max(0, score)) : 0
+  return (
+    <span data-slot="score" className={cx('fg-score', className)} {...props}>
+      <span className="fg-score__pips" aria-hidden="true">
+        {Array.from({ length: limit }, (_, index) => <span key={index} className="fg-score__pip" data-filled={index < amount ? '' : undefined} />)}
+      </span>
+      <span className="fg-score__value">{amount}<span className="fg-score__max">/{limit}</span></span>
+    </span>
+  )
+}
+
+export interface FigureProps extends ComponentProps<'figure'> {
+  caption?: ReactNode | undefined
+  number?: number | undefined
+}
+
+export function Figure({ className, caption, number, children, ...props }: FigureProps) {
+  const captionId = useId()
+  const hasCaption = caption !== undefined || number !== undefined
+  return (
+    <figure data-slot="figure" className={cx('fg-figure', className)} {...props}>
+      {/* Focusable, so a keyboard can scroll wide content. */}
+      <div className="fg-figure__plate" role="region" tabIndex={0} aria-labelledby={hasCaption ? captionId : undefined} aria-label={hasCaption ? undefined : 'Figure'}>{children}</div>
+      {hasCaption
+        ? (
+            <figcaption id={captionId} className="fg-figure__caption">
+              {number === undefined ? null : <span className="fg-figure__number">Figure {number}. </span>}
+              {caption}
+            </figcaption>
+          )
+        : null}
+    </figure>
+  )
+}

@@ -1,0 +1,78 @@
+@layer components {
+  .fg-button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: var(--control-md);
+    padding: 0 0.625rem;
+    border-radius: var(--radius-control);
+    color: var(--color-accent-text);
+    background: var(--color-accent);
+    box-shadow: var(--shadow-raise);
+    font-weight: var(--weight-medium);
+    letter-spacing: -0.01em;
+    line-height: var(--leading-tight);
+    text-align: center;
+    transition: background-color var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out);
+  }
+  .fg-button[data-size="sm"] { gap: 0.375rem; min-height: var(--control-sm); padding: 0 var(--space-2); font-size: var(--text-sm); }
+  .fg-button[data-size="lg"] { min-height: var(--control-lg); padding: 0 var(--space-3); font-size: var(--text-lg); }
+
+  .fg-button[data-variant="secondary"] { color: var(--color-text); background: var(--color-control-thumb); }
+  .fg-button[data-variant="ghost"] { color: var(--color-muted); background: transparent; box-shadow: none; }
+  .fg-button[data-variant="danger"] { color: color-mix(in srgb, var(--color-error) 75%, var(--color-status-ink)); background: var(--color-error-surface); }
+  .fg-button[data-variant="text"] {
+    padding-inline: var(--space-1);
+    color: var(--color-link);
+    background: transparent;
+    box-shadow: none;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  @media (hover: hover) {
+    .fg-button:hover:where(:not(:disabled)) { background: var(--color-button-hover); }
+    .fg-button[data-variant="secondary"]:hover:where(:not(:disabled)) { background: color-mix(in srgb, var(--color-text) 8%, var(--color-control-thumb)); }
+    .fg-button[data-variant="ghost"]:hover:where(:not(:disabled)) { color: var(--color-text); background: var(--color-row-hover); }
+    .fg-button[data-variant="danger"]:hover:where(:not(:disabled)) { background: color-mix(in srgb, var(--color-error) 10%, var(--color-error-surface)); }
+    .fg-button[data-variant="text"]:hover:where(:not(:disabled)) { background: transparent; }
+  }
+
+  /* A press sinks the button 1px into the page. */
+  .fg-button:is(:active, [aria-pressed="true"]):not(:disabled, [data-variant="text"]) { box-shadow: var(--shadow-sink); transform: translateY(1px); }
+  .fg-button[data-variant="primary"]:is(:active, [aria-pressed="true"]):not(:disabled) { background: var(--color-button-hover); }
+  .fg-button:is([data-variant="secondary"], [data-variant="ghost"]):is(:active, [aria-pressed="true"]):not(:disabled) { background: var(--color-well); }
+  .fg-button[data-variant="danger"]:is(:active, [aria-pressed="true"]):not(:disabled) { background: color-mix(in srgb, var(--color-error) 16%, var(--color-error-surface)); }
+  .fg-button:disabled { box-shadow: none; }
+
+  /* A lone icon: a circle on its own fill, or an 8px tile when nothing fills it. */
+  .fg-button[data-icon-only] { width: var(--control-md); height: var(--control-md); padding: 0; border-radius: var(--radius-circle); }
+  .fg-button[data-icon-only][data-size="sm"] { width: var(--control-sm); height: var(--control-sm); }
+  .fg-button[data-icon-only][data-size="lg"] { width: var(--control-lg); height: var(--control-lg); }
+  .fg-button[data-icon-only]:is([data-variant="ghost"], [data-variant="text"]) { border-radius: var(--radius-control); }
+
+  /* A small filled button stays 32px tall on touch, inside a tap area of --control-touch that its margin keeps clear. */
+  @media (max-width: 800px) {
+    .fg-button[data-size="sm"]:not([data-variant="ghost"], [data-variant="text"]) { position: relative; min-width: 2.25rem; min-height: 2rem; margin-block: calc((var(--control-touch) - 2rem) / 2); }
+    .fg-button[data-size="sm"]:not([data-variant="ghost"], [data-variant="text"])::after { content: ""; position: absolute; top: 50%; left: 50%; width: max(100%, var(--control-touch)); height: var(--control-touch); transform: translate(-50%, -50%); }
+    .fg-button[data-icon-only][data-size="sm"]:not([data-variant="ghost"], [data-variant="text"]) { width: 2rem; min-width: 0; height: 2rem; margin-inline: calc((var(--control-touch) - 2rem) / 2); }
+  }
+
+  .fg-button[aria-busy="true"] { cursor: wait; }
+  .fg-button[aria-busy="true"]::before {
+    content: "";
+    flex: none;
+    width: 0.875rem;
+    height: 0.875rem;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: fg-spin 700ms linear infinite;
+  }
+  .fg-button[data-icon-only][aria-busy="true"] > * { display: none; }
+  @keyframes fg-spin { to { transform: rotate(360deg); } }
+  /* A spinner slows instead of stopping, so the busy state stays visible. */
+  @media (prefers-reduced-motion: reduce) { .fg-button[aria-busy="true"]::before { animation-duration: 1.4s; } }
+}

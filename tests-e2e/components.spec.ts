@@ -1,0 +1,268 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
+
+const open = async (page: Page, example = '') => {
+  await page.goto(example ? `/?example=${example}` : '/')
+}
+const box = async (locator: Locator) => (await locator.boundingBox())!
+
+test.afterEach(async ({ page }) => {
+  if (page.url() === 'about:blank') return
+  // The page is served with style-src 'self', so this fails when anything writes a <style> element.
+  expect(await page.evaluate(() => window.violations)).toEqual([])
+})
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`has no accessibility violations in ${colorScheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme })
+    await open(page)
+    // The fixture has no styles of its own, so it takes the page colours here.
+    await page.evaluate(() => {
+      document.body.style.background = 'var(--color-bg)'
+      document.body.style.color = 'var(--color-text)'
+    })
+    const results = await new AxeBuilder({ page }).disableRules(['page-has-heading-one', 'heading-order']).analyze()
+    expect(results.violations.map(({ id, nodes }) => [id, nodes.map(node => node.target)])).toEqual([])
+    await page.getByRole('button', { name: 'Edit Buy milk' }).click()
+    const dialog = await new AxeBuilder({ page }).include('dialog[open]').analyze()
+    expect(dialog.violations.map(({ id, nodes }) => [id, nodes.map(node => node.target)])).toEqual([])
+  })
+}
+
+test('does not scroll sideways at 320px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 })
+  await open(page)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+})
+
+test('leaves the page around it alone', async ({ page }) => {
+  await open(page, 'stubborn')
+  // tokens.css sets the custom properties and the colour scheme on the root, so leave those out.
+  const styles = () => page.getByRole('button', { name: 'After the menu' }).evaluate(element => [...getComputedStyle(element)]
+    .filter(name => !name.startsWith('--') && name !== 'color-scheme')
+    .map(name => `${name}: ${getComputedStyle(element).getPropertyValue(name)}`))
+  const loaded = await styles()
+  await page.evaluate(() => { for (const sheet of document.styleSheets) sheet.disabled = true })
+  expect(loaded).toEqual(await styles())
+})
+
+test('honours the hidden attribute', async ({ page }) => {
+  await open(page, 'stubborn')
+  await expect(page.getByText('Hidden', { exact: true })).toBeHidden()
+})
+
+test.describe('tasks', () => {
+  test('adding keeps focus in the field, from Enter, Add, and a due preset', async ({ page, isMobile }) => {
+    await open(page, 'tasks')
+    const field = page.getByRole('textbox', { name: 'New task' })
+    const press = (locator: Locator) => isMobile ? locator.tap() : locator.click()
+    await page.evaluate(() => {
+      (window as unknown as { blurs: number }).blurs = 0
+      document.querySelector('.fg-quick-entry input')!.addEventListener('blur', () => { (window as unknown as { blurs: number }).blurs += 1 })
+    })
+    await press(field)
+    await field.pressSequentially('Bread')
+    await press(page.getByRole('button', { name: 'Tomorrow Fri, 9:00 AM' }))
+    await field.press('Enter')
+    await field.pressSequentially('Eggs')
+    await press(page.getByRole('button', { name: 'Add', exact: true }))
+    await expect(field).toBeFocused()
+    await expect(field).toHaveValue('')
+    // A blur, even one that focus follows straight back, closes a phone's keyboard.
+    expect(await page.evaluate(() => (window as unknown as { blurs: number }).blurs)).toBe(0)
+    await expect(page.getByRole('button', { name: 'Edit Bread Tomorrow, Fri, 9:00 AM' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Edit Eggs', exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'No date' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  test('a row has separate targets, at least 44px on a phone', async ({ page, isMobile }) => {
+    await open(page, 'tasks')
+    const row = page.getByRole('listitem').first()
+    const targets = [row.locator('.fg-task-row__check'), row.getByRole('button', { name: 'Edit Buy milk' }), row.getByRole('button', { name: 'More actions for Buy milk' })]
+    let end = 0
+    for (const target of targets) {
+      const { x, width, height } = await box(target)
+      expect(x).toBeGreaterThanOrEqual(end)
+      end = x + width
+      if (isMobile) {
+        expect(width).toBeGreaterThanOrEqual(44)
+        expect(height).toBeGreaterThanOrEqual(44)
+      }
+    }
+    if (isMobile) {
+      // The small Retry button draws 32px and still takes a tap 5px above its edge.
+      const retry = await box(page.getByRole('button', { name: 'Retry' }))
+      expect(retry.height).toBe(32)
+      await page.touchscreen.tap(retry.x + retry.width / 2, retry.y - 5)
+      await expect(page.getByRole('button', { name: 'Retry' })).toBeHidden()
+    }
+    // The corner of the check's target, away from the mark, still ticks.
+    const check = await box(targets[0]!)
+    await page.mouse.click(check.x + 3, check.y + 3)
+    await expect(row.getByRole('checkbox')).toBeChecked()
+    await expect(page.getByRole('dialog')).toBeHidden()
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(row.getByRole('checkbox')).not.toBeChecked()
+  })
+
+  test('a disabled row dims its task and not its note', async ({ page }) => {
+    await open(page, 'stubborn')
+    const opacity = (locator: Locator) => locator.evaluate((element) => {
+      let product = 1
+      for (let node: Element | null = element; node; node = node.parentElement) product *= Number(getComputedStyle(node).opacity)
+      return product
+    })
+    expect(await opacity(page.getByText('Call Sam'))).toBeCloseTo(0.58)
+    expect(await opacity(page.getByText('Not saved'))).toBe(1)
+    expect(await opacity(page.getByRole('button', { name: 'Retry' }))).toBe(1)
+  })
+
+  test('fields are at least 16px on a touch screen', async ({ page, isMobile }) => {
+    test.skip(!isMobile)
+    await open(page)
+    const sizes = await page.locator('.fg-input, .fg-select, .fg-textarea').evaluateAll(all => all.map(element => parseFloat(getComputedStyle(element).fontSize)))
+    expect(sizes.length).toBeGreaterThan(5)
+    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(16)
+  })
+
+  test('search clears on Escape', async ({ page }) => {
+    await open(page, 'tasks')
+    const search = page.getByRole('searchbox', { name: 'Search tasks' })
+    await search.fill('milk')
+    await expect(page.getByRole('listitem')).toHaveCount(1)
+    await search.press('Escape')
+    await expect(search).toHaveValue('')
+    await expect(page.getByRole('listitem')).toHaveCount(2)
+  })
+})
+
+test.describe('dialog', () => {
+  test('edits a task and gives focus back to its row', async ({ page, isMobile }) => {
+    await open(page, 'tasks')
+    await page.getByRole('button', { name: 'Edit Buy milk' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Edit task' })
+    await expect(dialog.getByRole('textbox', { name: 'Title' })).toBeFocused()
+    if (isMobile) {
+      const { x, y, width, height } = await box(dialog)
+      const view = page.viewportSize()!
+      expect([x, width]).toEqual([0, view.width])
+      expect(Math.round(y + height)).toBe(view.height)
+    }
+    await dialog.getByRole('textbox').fill('Buy oat milk')
+    await dialog.getByRole('button', { name: 'Save' }).click()
+    await expect(dialog).toBeHidden()
+    await expect(page.getByRole('button', { name: 'Edit Buy oat milk' })).toBeFocused()
+  })
+
+  test('closes from the backdrop and Escape, but not from a drag that starts inside', async ({ page, isMobile }) => {
+    await open(page, 'overlays')
+    const trigger = page.getByRole('button', { name: 'Open dialog' })
+    const dialog = page.getByRole('dialog', { name: 'Delete the list?' })
+    await expect(dialog).toBeHidden()
+    await trigger.click()
+    await expect(dialog).toHaveAccessibleDescription('This removes its 12 tasks.')
+    const { x, y, width } = await box(dialog)
+    await page.mouse.move(x + width / 2, y + 20)
+    await page.mouse.down()
+    await page.mouse.move(x + width / 2, 5)
+    await page.mouse.up()
+    await expect(dialog).toBeVisible()
+    if (isMobile) await page.touchscreen.tap(20, 5)
+    else await page.mouse.click(20, 5)
+    await expect(dialog).toBeHidden()
+    await expect(trigger).toBeFocused()
+    await trigger.click()
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+    await expect(trigger).toBeFocused()
+  })
+
+  test('stays open when the app refuses to close it', async ({ page }) => {
+    await open(page, 'stubborn')
+    await page.getByRole('button', { name: 'Fixture menu' }).click()
+    await page.getByRole('menuitem', { name: 'Edit' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Unsaved' })
+    await expect(dialog).toBeVisible()
+    for (const count of ['1', '2', '3']) {
+      await page.keyboard.press('Escape')
+      await expect(dialog.getByRole('textbox', { name: 'Asked' })).toHaveValue(count)
+      await expect(dialog).toBeVisible()
+    }
+    await dialog.getByRole('button', { name: 'Discard' }).click()
+    await expect(page.getByRole('button', { name: 'Fixture menu' })).toBeFocused()
+  })
+
+  test('reads its focus targets when it needs them, and does not reopen when they change', async ({ page }) => {
+    await open(page, 'stubborn')
+    await page.getByRole('button', { name: 'Fixture menu' }).click()
+    await page.getByRole('menuitem', { name: 'Edit' }).click()
+    const title = page.getByRole('textbox', { name: 'Title' })
+    await expect(title).toBeFocused()
+    await page.keyboard.type('abc')
+    await expect(title).toHaveValue('abc')
+    await expect(title).toBeFocused()
+    await page.getByRole('button', { name: 'Move on' }).click()
+    await expect(page.getByRole('button', { name: 'After the menu' })).toBeFocused()
+  })
+
+  test('a sheet slides out before it leaves', async ({ page }) => {
+    await open(page, 'overlays')
+    await page.getByRole('button', { name: 'Open sheet' }).click()
+    const sheet = page.getByRole('dialog', { name: 'Filters' })
+    await expect(sheet).toBeVisible()
+    await expect.poll(async () => { const { x, width } = await box(sheet); return Math.round(x + width) }).toBe(page.viewportSize()!.width)
+    await page.keyboard.press('Escape')
+    await expect(sheet).toBeHidden()
+    await expect(page.getByRole('button', { name: 'Open sheet' })).toBeFocused()
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.getByRole('button', { name: 'Open sheet' }).click()
+    await page.keyboard.press('Escape')
+    await expect(sheet).toBeHidden()
+  })
+
+  test('the image viewer pans on a phone and fits on a wide screen', async ({ page, isMobile }) => {
+    await open(page, 'overlays')
+    await page.getByRole('button', { name: 'Open picture' }).click()
+    const width = async () => (await box(page.getByRole('img'))).width
+    if (isMobile) await expect.poll(width).toBe(800)
+    else await expect.poll(width).toBeLessThanOrEqual(800)
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toBeHidden()
+  })
+})
+
+test('the menu follows the menu button keys', async ({ page, isMobile, browserName }) => {
+  test.skip(isMobile)
+  await open(page, 'stubborn')
+  const trigger = page.getByRole('button', { name: 'Fixture menu' })
+  await trigger.focus()
+  await trigger.press('ArrowUp')
+  await expect(page.getByRole('menuitem', { name: 'Edit' })).toBeFocused()
+  await page.keyboard.press('Home')
+  await expect(page.getByRole('menuitem', { name: 'One' })).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(page.getByRole('menuitem', { name: 'Edit' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(trigger).toBeFocused()
+  await trigger.press('Enter')
+  await expect(page.getByRole('menuitem', { name: 'One' })).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('menu')).toBeHidden()
+  // Safari leaves plain buttons out of the Tab order unless a system setting is on.
+  if (browserName === 'chromium') await expect(page.getByRole('button', { name: 'After the menu' })).toBeFocused()
+})
+
+test('choices work from the keyboard', async ({ page, isMobile }) => {
+  test.skip(isMobile)
+  await open(page, 'choices')
+  await page.getByRole('radio', { name: 'Solo' }).focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(page.getByRole('radio', { name: 'Team' })).toBeChecked()
+  await page.getByRole('slider', { name: 'Volume' }).press('ArrowRight')
+  await expect(page.getByRole('slider', { name: 'Volume' })).toHaveAttribute('aria-valuenow', '41')
+  await page.getByRole('switch', { name: 'Reminders' }).press('Space')
+  await expect(page.getByRole('switch', { name: 'Reminders' })).not.toBeChecked()
+  await page.getByRole('button', { name: 'Board' }).click()
+  await expect(page.getByRole('button', { name: 'Board' })).toHaveAttribute('aria-pressed', 'true')
+})
