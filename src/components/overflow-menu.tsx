@@ -1,11 +1,12 @@
 'use client'
 
-import { Fragment, useRef, useState } from 'react'
+import { Fragment, useRef } from 'react'
 import type { ComponentProps, ReactNode } from 'react'
 import { DropdownMenu } from 'radix-ui'
 
 import { cx } from '../lib/cx.js'
 import { MoreIcon } from '../lib/icons.js'
+import { useControllable } from '../lib/use-controllable.js'
 
 export interface OverflowMenuItem {
   id: string
@@ -23,14 +24,18 @@ export interface OverflowMenuProps extends Omit<ComponentProps<'div'>, 'onSelect
   /** Runs once the menu has closed and focus is back on the trigger, so a dialog it opens returns focus there. */
   onSelect: (id: string) => void
   disabled?: boolean | undefined
+  /** Set it, with `onOpenChange`, to open the menu from somewhere else too, such as a right click on the row. */
+  open?: boolean | undefined
+  onOpenChange?: ((open: boolean) => void) | undefined
 }
 
-export function OverflowMenu({ className, label, items, onSelect, disabled = false, ...props }: OverflowMenuProps) {
-  const [open, setOpen] = useState(false)
+export function OverflowMenu({ className, label, items, onSelect, disabled = false, open: openProp, onOpenChange, ...props }: OverflowMenuProps) {
+  const [open, setOpen] = useControllable({ value: openProp, defaultValue: false, onChange: onOpenChange })
   const trigger = useRef<HTMLButtonElement>(null)
   const content = useRef<HTMLDivElement>(null)
   const selected = useRef<string>(null)
   const leaving = useRef(false)
+  const touched = useRef(false)
 
   const actions = items.filter(item => item.tone !== 'danger')
   const rows = [...actions, ...items.filter(item => item.tone === 'danger')]
@@ -44,6 +49,15 @@ export function OverflowMenu({ className, label, items, onSelect, disabled = fal
           className="fg-overflow-menu__trigger fg-quiet-action"
           aria-label={label}
           disabled={disabled}
+          onPointerDown={(event) => {
+            // Radix opens as soon as a finger lands, so a scroll or an edge swipe that starts here would open the menu. Wait for the tap.
+            touched.current = event.pointerType === 'touch'
+            if (touched.current) event.preventDefault()
+          }}
+          onClick={() => {
+            if (touched.current) setOpen(!open)
+            touched.current = false
+          }}
           onKeyDown={(event) => {
             if (event.key !== 'ArrowUp') return
             event.preventDefault()
@@ -63,6 +77,10 @@ export function OverflowMenu({ className, label, items, onSelect, disabled = fal
           align="end"
           sideOffset={4}
           loop
+          onPointerUpCapture={(event) => {
+            // Radix takes any pointer release on an item as a choice. The one that ends a right click is not.
+            if (event.button !== 0 || event.ctrlKey) event.stopPropagation()
+          }}
           onKeyDownCapture={(event) => {
             if (event.key !== 'Tab') return
             // Radix cancels Tab. Keep it from seeing the key, and close once focus has moved.

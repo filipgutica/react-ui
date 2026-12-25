@@ -6,11 +6,12 @@
   :where([class^="fg-"], [class*=" fg-"])[hidden] { display: none !important; }
   /* Only the parts that hold an icon, so a drawing in a card or a figure keeps its size. */
   :where(.fg-button, .fg-quiet-action, .fg-overflow-menu__item, .fg-segmented__item, .fg-tabs__tab, .fg-chip__label, .fg-stat-tile__label,
+  .fg-task-row__swipe-action, .fg-task-row__swipe-cue,
   .fg-alert, .fg-badge, .fg-checkbox__box, .fg-search) > svg { display: block; flex: none; width: 1rem; height: 1rem; }
 
   /* A native button starts from the page's type and no paint. */
   :where(.fg-button, .fg-quiet-action, .fg-chip, .fg-segmented__item, .fg-switch__control, .fg-toggle-button, .fg-radio-card,
-  .fg-tabs__tab, button.fg-task-row__body, .fg-stat-tile, .fg-overflow-menu__item) {
+  .fg-tabs__tab, button.fg-task-row__body, .fg-task-row__swipe-action, .fg-stat-tile, .fg-overflow-menu__item) {
     appearance: none;
     margin: 0;
     border: 1px solid transparent;
@@ -84,7 +85,7 @@
     outline-offset: var(--focus-offset);
   }
   /* Inset where a neighbour or a scrolling parent would cut the ring. */
-  :is(.fg-segmented__item, .fg-tabs__tab, .fg-overflow-menu__item, .fg-task-row__body, .fg-dialog, .fg-dialog__body):focus-visible {
+  :is(.fg-segmented__item, .fg-tabs__tab, .fg-overflow-menu__item, .fg-task-row__body, .fg-task-row__swipe-action, .fg-dialog, .fg-dialog__body):focus-visible {
     outline: var(--focus-width) solid var(--color-focus);
     outline-offset: calc(var(--focus-width) * -1);
   }

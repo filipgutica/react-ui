@@ -24,6 +24,21 @@
   .fg-task-row__actions { display: flex; flex: none; align-items: center; min-height: var(--fg-task-target); }
   .fg-task-row__note { display: flex; flex: 1 0 100%; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); min-width: 0; padding: 0 var(--space-2) var(--space-1) calc(var(--fg-task-target) + var(--space-2)); font-size: var(--text-sm); }
 
+  /* A swiped row. Nothing here moves or clips a row at rest, because either would misplace its open menu. */
+  .fg-action-task-row .fg-task-row__actions { position: relative; }
+  .fg-action-task-row[data-swipeable] > :not(.fg-task-row__note) { touch-action: pan-y pinch-zoom; }
+  @media (pointer: coarse) { .fg-action-task-row > :not(.fg-task-row__note) { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } }
+  .fg-action-task-row[data-swipe] { overflow-x: clip; }
+  .fg-action-task-row[data-swipe] > :not(.fg-task-row__note) { translate: var(--fg-swipe-x, 0); transition: translate var(--duration-fast) var(--ease-out); }
+  .fg-action-task-row[data-dragging] > :not(.fg-task-row__note) { transition: none; }
+  .fg-task-row__swipe { position: absolute; inset-block: 0; left: 100%; display: flex; }
+  .fg-task-row__swipe-action, .fg-task-row__swipe-cue { display: flex; align-items: center; justify-content: center; gap: var(--space-2); min-width: 5rem; padding: 0 var(--space-4); font-size: var(--text-sm); font-weight: var(--weight-medium); white-space: nowrap; }
+  .fg-task-row__swipe-action { color: var(--color-nav-current-text); background: var(--color-nav-current); }
+  .fg-task-row__swipe-action[data-tone="danger"] { color: color-mix(in srgb, var(--color-error) 75%, var(--color-status-ink)); background: var(--color-error-surface); }
+  /* As wide as the row and just before it, so it fills the space the row leaves. */
+  .fg-task-row__swipe-cue { position: absolute; inset-block: 0; right: var(--fg-swipe-width, 100%); justify-content: flex-end; width: var(--fg-swipe-width, 100%); color: var(--color-text); background: var(--color-row-hover); }
+  .fg-task-row__swipe-cue[data-armed] { color: var(--color-accent-text); background: var(--color-accent); }
+
   .fg-quick-entry { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); min-width: 0; margin: 0; }
   .fg-quick-entry__bar { position: relative; display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
   .fg-quick-entry__bar .fg-input { flex: 1; }
@@ -81,5 +96,7 @@
     .fg-chip[aria-pressed="true"] .fg-chip__detail { color: HighlightText; }
     .fg-chip[aria-pressed="true"]:focus-visible { outline-color: CanvasText; }
     .fg-stat-tile:is([aria-current="page"], [aria-pressed="true"]) { border-color: Highlight; outline: 1px solid Highlight; }
+    .fg-task-row__swipe-action { border-color: ButtonBorder; }
+    .fg-task-row__swipe-cue[data-armed] { forced-color-adjust: none; color: HighlightText; background: Highlight; }
   }
 }
