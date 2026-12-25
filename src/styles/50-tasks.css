@@ -1,0 +1,85 @@
+@layer components {
+  /* Task row: the check and the edit button sit side by side, so neither covers the other. */
+  .fg-task-list { --fg-task-target: max(var(--row), var(--control-sm)); display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; }
+  .fg-task-row { display: flex; flex-wrap: wrap; align-items: stretch; min-width: 0; margin: 0; }
+  .fg-task-row__check { --fg-checkbox-size: 1.375rem; flex: none; justify-content: center; width: var(--fg-task-target); min-height: var(--fg-task-target); }
+  .fg-task-row__check .fg-checkbox__input { border-width: 1.5px; }
+  .fg-task-row__body {
+    display: grid;
+    flex: 1;
+    align-content: center;
+    min-width: 0;
+    min-height: var(--fg-task-target);
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid transparent;
+    border-radius: var(--radius-inline);
+    color: var(--color-text);
+    line-height: 1.35;
+    transition: background-color var(--duration-fast) var(--ease-out);
+  }
+  @media (hover: hover) { button.fg-task-row__body:hover:where(:not(:disabled)) { background: var(--color-row-hover); } }
+  .fg-task-row__title { min-width: 0; overflow-wrap: anywhere; }
+  .fg-task-row__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); min-width: 0; color: var(--color-muted); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
+  .fg-task-row__check:has(:checked) ~ .fg-task-row__body .fg-task-row__title { color: var(--color-muted); text-decoration: line-through; }
+  .fg-task-row__actions { display: flex; flex: none; align-items: center; min-height: var(--fg-task-target); }
+  .fg-task-row__note { display: flex; flex: 1 0 100%; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); min-width: 0; padding: 0 var(--space-2) var(--space-1) calc(var(--fg-task-target) + var(--space-2)); font-size: var(--text-sm); }
+
+  .fg-quick-entry { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); min-width: 0; margin: 0; }
+  .fg-quick-entry__bar { position: relative; display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+  .fg-quick-entry__bar .fg-input { flex: 1; }
+  /* The room for the spinner is always there, so a save does not move the field. */
+  .fg-quick-entry__bar .fg-button[aria-busy="true"]::before { position: absolute; }
+  .fg-quick-entry__bar .fg-button[aria-busy="true"] { color: transparent; }
+  .fg-quick-entry__bar .fg-button[aria-busy="true"]::before { border-color: var(--color-accent-text); border-right-color: transparent; }
+
+  /* The end padding keeps the tick's room at rest, so choosing a chip moves no text. */
+  .fg-chip-group { display: flex; flex-wrap: wrap; gap: var(--space-2); min-width: 0; }
+  .fg-chip-group:has(.fg-chip__detail) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(8.5rem, 100%), 1fr)); }
+  .fg-chip {
+    position: relative;
+    display: grid;
+    align-content: center;
+    min-width: 0;
+    min-height: var(--control-md);
+    padding: var(--space-1) 1.75rem var(--space-1) var(--space-3);
+    border-color: var(--color-border-subtle);
+    border-radius: var(--radius-control);
+    color: var(--color-text);
+    background: var(--color-surface-raised);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+    transition: background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out);
+  }
+  .fg-chip__label > svg { position: absolute; inset-block: 0; inset-inline-end: 0.5rem; margin-block: auto; }
+  .fg-chip__detail { color: var(--color-muted); font-size: var(--text-xs); font-weight: var(--weight-regular); font-variant-numeric: tabular-nums; }
+  @media (hover: hover) { .fg-chip:hover:where(:not(:disabled, [aria-pressed="true"])) { border-color: var(--color-border); } }
+  .fg-chip[aria-pressed="true"] { border-color: transparent; color: var(--color-nav-current-text); background: var(--color-nav-current); box-shadow: var(--shadow-nav-current); }
+  .fg-chip[aria-pressed="true"] .fg-chip__detail { color: var(--color-text); }
+
+  .fg-stat-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr)); gap: var(--space-3); min-width: 0; }
+  @media (min-width: 801px) { .fg-stat-tiles { grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--space-4); } }
+  .fg-stat-tile { display: flex; flex-direction: column; min-width: 0; margin: 0; padding: var(--space-4); border-radius: var(--radius-panel); color: var(--color-text); background: var(--color-surface); cursor: auto; }
+  .fg-stat-tile[data-interactive] { cursor: pointer; transition: background-color var(--duration-fast) var(--ease-out); }
+  .fg-stat-tile__label { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-width: 0; color: var(--color-muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
+  .fg-stat-tile__value { margin: 0; font-size: var(--text-2xl); font-weight: var(--weight-semibold); line-height: var(--leading-tight); font-variant-numeric: tabular-nums; }
+  .fg-stat-tile__unit { color: var(--color-muted); font-size: var(--text-sm); font-weight: var(--weight-regular); }
+  .fg-stat-tile__context { margin: var(--space-1) 0 0; color: var(--color-muted); font-size: var(--text-sm); }
+  @media (max-width: 800px) { .fg-stat-tile { padding: var(--space-3); } }
+  @media (hover: hover) { .fg-stat-tile[data-interactive]:hover { background: var(--color-row-hover); } }
+  .fg-stat-tile:is([aria-current="page"], [aria-pressed="true"]) { color: var(--color-nav-current-text); background: var(--color-nav-current); box-shadow: var(--shadow-nav-current); }
+  .fg-stat-tile:is([aria-current="page"], [aria-pressed="true"]) :is(.fg-stat-tile__label, .fg-stat-tile__unit, .fg-stat-tile__context) { color: inherit; }
+
+  .fg-undo-bar__panel { display: flex; align-items: center; gap: var(--space-3); min-width: 0; padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4); border: 1px solid transparent; border-radius: var(--radius-panel); color: var(--color-text); background: var(--color-surface-raised); box-shadow: var(--shadow-dialog); font-size: var(--text-sm); }
+  .fg-undo-bar__message { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  /* It follows the list and sticks above the window's bottom edge, so it moves no row when it appears. */
+  .fg-undo-bar { position: sticky; bottom: max(var(--space-4), env(safe-area-inset-bottom, 0px)); z-index: 2; width: min(100%, 26rem); min-width: 0; margin-inline: auto; }
+
+  @media (forced-colors: active) {
+    .fg-chip[aria-pressed="true"] { forced-color-adjust: none; border-color: Highlight; color: HighlightText; background: Highlight; }
+    .fg-chip[aria-pressed="true"] .fg-chip__detail { color: HighlightText; }
+    .fg-chip[aria-pressed="true"]:focus-visible { outline-color: CanvasText; }
+    .fg-stat-tile:is([aria-current="page"], [aria-pressed="true"]) { border-color: Highlight; outline: 1px solid Highlight; }
+  }
+}

@@ -1,0 +1,97 @@
+'use client'
+
+import { Fragment, useRef, useState } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
+import { DropdownMenu } from 'radix-ui'
+
+import { cx } from '../lib/cx.js'
+import { MoreIcon } from '../lib/icons.js'
+
+export interface OverflowMenuItem {
+  id: string
+  label: string
+  icon?: ReactNode
+  /** A destructive action. It goes last, after a separator. */
+  tone?: 'danger'
+  disabled?: boolean
+}
+
+export interface OverflowMenuProps extends Omit<ComponentProps<'div'>, 'onSelect' | 'children'> {
+  /** The trigger's accessible name. Name what it acts on, such as "More actions for Buy milk". */
+  label: string
+  items: readonly OverflowMenuItem[]
+  /** Runs once the menu has closed and focus is back on the trigger, so a dialog it opens returns focus there. */
+  onSelect: (id: string) => void
+  disabled?: boolean
+}
+
+export function OverflowMenu({ className, label, items, onSelect, disabled = false, ...props }: OverflowMenuProps) {
+  const [open, setOpen] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const content = useRef<HTMLDivElement>(null)
+  const selected = useRef<string>(null)
+  const leaving = useRef(false)
+
+  const actions = items.filter(item => item.tone !== 'danger')
+  const rows = [...actions, ...items.filter(item => item.tone === 'danger')]
+
+  return (
+    <div data-slot="overflow-menu" className={cx('fg-overflow-menu', className)} {...props}>
+      {/* Not modal and not portalled, so Tab closes the menu and moves on from its place in the page. */}
+      <DropdownMenu.Root modal={false} open={open} onOpenChange={setOpen}>
+        <DropdownMenu.Trigger
+          ref={trigger}
+          className="fg-overflow-menu__trigger fg-quiet-action"
+          aria-label={label}
+          disabled={disabled}
+          onKeyDown={(event) => {
+            if (event.key !== 'ArrowUp') return
+            event.preventDefault()
+            setOpen(true)
+            // The menu button pattern opens on the last item from Up Arrow. Radix focuses the first.
+            requestAnimationFrame(() => {
+              const enabled = content.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([data-disabled])')
+              enabled?.[enabled.length - 1]?.focus()
+            })
+          }}
+        >
+          <MoreIcon />
+        </DropdownMenu.Trigger>
+        <DropdownMenu.Content
+          ref={content}
+          className="fg-overflow-menu__content"
+          align="end"
+          sideOffset={4}
+          loop
+          onKeyDownCapture={(event) => {
+            if (event.key !== 'Tab') return
+            // Radix cancels Tab. Keep it from seeing the key, and close once focus has moved.
+            event.stopPropagation()
+            leaving.current = true
+            setTimeout(() => setOpen(false))
+          }}
+          onCloseAutoFocus={(event) => {
+            if (leaving.current) event.preventDefault()
+            leaving.current = false
+            const id = selected.current
+            selected.current = null
+            if (id === null) return
+            event.preventDefault()
+            trigger.current?.focus()
+            onSelect(id)
+          }}
+        >
+          {rows.map((item, index) => (
+            <Fragment key={item.id}>
+              {index > 0 && index === actions.length ? <DropdownMenu.Separator className="fg-overflow-menu__separator" /> : null}
+              <DropdownMenu.Item className="fg-overflow-menu__item" data-tone={item.tone} disabled={item.disabled} textValue={item.label} onSelect={() => { selected.current = item.id }}>
+                {item.icon}
+                {item.label}
+              </DropdownMenu.Item>
+            </Fragment>
+          ))}
+        </DropdownMenu.Content>
+      </DropdownMenu.Root>
+    </div>
+  )
+}

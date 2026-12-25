@@ -1,0 +1,12 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["github>filipgutica/renovate-config"],
+  "packageRules": [
+    {
+      "description": "design-system restarted its versions at 1.0.x. The 1.1.0 to 2.4.0 releases are deprecated and older. dist/tokens.css is generated from this package, so an update must release.",
+      "matchPackageNames": ["@filipgutica/design-system"],
+      "allowedVersions": "/^1\\.0\\./",
+      "semanticCommitType": "fix"
+    }
+  ]
+}

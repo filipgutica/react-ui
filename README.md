@@ -1,2 +1,62 @@
-# react-ui
-React components for the Filip Gutica design system
+# @filipgutica/react-ui
+
+Accessible React 19 components on the [Filip Gutica design system](https://github.com/filipgutica/design-system). Their structure comes from [shadcn/ui](https://ui.shadcn.com) and [Radix](https://www.radix-ui.com). It is the React counterpart of the Vue library [@filipgutica/ui](https://github.com/filipgutica/ui).
+
+You need no Tailwind and no build step for the styles. The package styles only its own elements.
+
+## Install
+
+```sh
+pnpm add @filipgutica/react-ui
+```
+
+Import the two stylesheets once, in your app's entry file:
+
+```tsx
+import '@filipgutica/react-ui/tokens.css'
+import '@filipgutica/react-ui/styles.css'
+```
+
+```tsx
+import { QuickEntry, TaskList, TaskRow } from '@filipgutica/react-ui'
+
+<QuickEntry label="New task" onAdd={addTask} />
+<TaskList label="Today">
+  <TaskRow title="Buy milk" meta="6:00 PM" checked={done} onCheckedChange={setDone} onEdit={edit} />
+</TaskList>
+```
+
+The [API](docs/API.md) lists every component and its props.
+
+## Styles
+
+| File | What it holds |
+| --- | --- |
+| `tokens.css` | The design system's custom properties and colour scheme, and no other rules. Skip it when your app already loads `@filipgutica/design-system/tokens.css`. |
+| `styles.css` | Rules for the package's own `fg-` classes, in `@layer components`. |
+
+- **Your own CSS wins.** Any rule outside a layer, and any Tailwind utility, overrides a component. So keep your element rules, such as `button {}` or `input {}`, in `@layer base`, or they restyle the components too.
+- **Dark mode** follows the system. Set `data-theme="dark"` or `data-theme="light"` on `<html>`, or on part of a page, to choose. That part needs its own background.
+- **Themes and fonts.** Install `@filipgutica/design-system` and import `@filipgutica/design-system/themes/<name>.css` after `tokens.css`, or `@filipgutica/design-system/fonts.css` for Inter and JetBrains Mono.
+- **Strict CSP.** Nothing writes a `<style>` element, so `style-src 'self'` works in the browser. Server-rendered `Progress` and `Slider` write `style` attributes, which that policy blocks until the page hydrates.
+- **Browsers.** Safari 16.4 and later, and current Chrome, Edge, and Firefox.
+
+## Not in this package
+
+`@filipgutica/ui` has parts that this package does not have yet: the project-site components (`./site`), VS Code theme import (`./theme`), `UiCodeBlock` and `UiExample`, `useActiveSection`, and the deprecated `UiSurface`. `UiDrawer` is `SheetContent` with `side="left"` here. The selected tab does not glide, and a tab strip that scrolls does not fade its edges.
+
+## Develop
+
+```sh
+pnpm install
+pnpm build
+pnpm docs:dev
+```
+
+Run `pnpm build` again after you change `src`, because the playground and the browser tests use the built package. `pnpm verify` is the gate that CI runs. On a machine without WebKit's system libraries, run `pnpm test:e2e --project chromium --project chromium-phone` and let CI run WebKit.
+
+Merging to `main` publishes to npm through [trusted publishing](https://docs.npmjs.com/trusted-publishers). The commit type sets the version: `fix` is a patch, `feat` is a minor, and a breaking change is a major.
+
+## Licence
+
+MIT. Parts of the source come from shadcn/ui under [its MIT licence](THIRD_PARTY_NOTICES.md).

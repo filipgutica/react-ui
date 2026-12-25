@@ -1,0 +1,130 @@
+@layer components {
+  .fg-dialog {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    width: min(32rem, calc(100vw - var(--space-8)));
+    max-width: none;
+    height: fit-content;
+    max-height: min(42rem, calc(100dvh - var(--space-8)));
+    margin: auto;
+    padding: 0;
+    overflow: auto;
+    border: 1px solid transparent;
+    border-radius: var(--radius-panel);
+    color: var(--color-text);
+    background: var(--color-surface-raised);
+    box-shadow: var(--shadow-dialog);
+    text-align: start;
+    white-space: normal;
+    overscroll-behavior: contain;
+  }
+  .fg-dialog:not([open]) { display: none; }
+  /* A backdrop reads its dialog's custom properties only in newer browsers, so the overlay colour has a fallback. */
+  .fg-dialog::backdrop { background: var(--color-overlay, rgb(0 0 0 / 50%)); }
+  /* The page behind an open dialog keeps its place. */
+  :root:has(.fg-dialog[open]) { overflow: hidden; }
+  /* A form around the parts takes no part in the layout. */
+  .fg-dialog > form { display: contents; }
+
+  .fg-dialog__header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--color-border-subtle);
+    background: var(--color-surface-raised);
+  }
+  .fg-dialog__heading { flex: 1; min-width: 0; padding-block: var(--space-1); }
+  .fg-dialog__title { margin: 0; color: inherit; font-family: var(--font-ui); font-size: 1.125rem; font-weight: var(--weight-semibold); line-height: var(--leading-tight); letter-spacing: -0.02em; overflow-wrap: anywhere; }
+  .fg-dialog__description { margin: var(--space-1) 0 0; color: var(--color-muted); }
+  /* Centred on the title's first line: the header's and heading's padding, and half the line. */
+  .fg-dialog__close { position: absolute; top: calc(var(--space-4) + 0.7rem - var(--control-md) / 2); inset-inline-end: var(--space-2); z-index: 2; }
+  .fg-dialog[data-close-button] .fg-dialog__header { padding-inline-end: calc(var(--control-md) + var(--space-4)); }
+  .fg-dialog__body { flex: 1 1 auto; min-height: 3.5rem; overflow: auto; padding: var(--space-4); }
+  .fg-dialog__footer {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    border-top: 1px solid var(--color-border-subtle);
+    background: var(--color-surface);
+  }
+
+  /* Phones: a bottom sheet. The --fg-dialog properties, when set, hold it above the on-screen keyboard. */
+  @media (max-width: 640px) {
+    .fg-dialog {
+      inset: auto 0 var(--fg-dialog-inset, 0px);
+      width: 100%;
+      max-height: calc(var(--fg-dialog-height, 100dvh) - var(--space-4));
+      margin: 0;
+      border-width: 1px 0 0;
+      border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+    }
+    .fg-dialog:not([data-side])::after { content: ""; flex: none; height: env(safe-area-inset-bottom, 0px); background: var(--color-surface); }
+  }
+
+  .fg-dialog[data-variant="viewer"] { max-height: calc(100dvh - var(--space-4)); }
+  @media (min-width: 641px) { .fg-dialog[data-variant="viewer"] { width: max-content; max-width: calc(100vw - var(--space-8)); } }
+  .fg-dialog[data-variant="viewer"] .fg-dialog__body { overscroll-behavior: contain; }
+  .fg-image-viewer__image { display: block; width: 100%; max-width: none; height: auto; border-radius: var(--radius-inline); }
+
+  /* Sheet: a panel fixed to one edge, with square corners. */
+  .fg-sheet { width: min(75%, 24rem); height: 100dvh; max-height: none; margin: 0; border-radius: 0; overflow: hidden; }
+  .fg-sheet[data-side="right"] { --fg-sheet-from: translateX(100%); inset: 0 0 0 auto; }
+  .fg-sheet[data-side="left"] { --fg-sheet-from: translateX(-100%); inset: 0 auto 0 0; width: min(calc(var(--sidebar-width) + 48px), calc(100vw - 48px)); }
+  .fg-sheet:is([data-side="top"], [data-side="bottom"]) { width: 100%; height: fit-content; max-height: 75dvh; }
+  .fg-sheet[data-side="top"] { --fg-sheet-from: translateY(-100%); inset: 0 0 auto; }
+  .fg-sheet[data-side="bottom"] { --fg-sheet-from: translateY(100%); inset: auto 0 var(--fg-dialog-inset, 0px); }
+  .fg-sheet .fg-dialog__title { font-size: var(--text-md); font-weight: var(--weight-medium); letter-spacing: 0; }
+  .fg-sheet .fg-dialog__footer { padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px)); }
+
+  .fg-sheet { animation: fg-sheet-in var(--duration) var(--ease-out); }
+  .fg-sheet::backdrop { animation: fg-fade-in 180ms ease-out; }
+  .fg-sheet[data-closing] { animation: fg-sheet-out var(--duration-fast) var(--ease-out) forwards; }
+  .fg-sheet[data-closing]::backdrop { animation: fg-fade-out 120ms ease-out forwards; }
+  @keyframes fg-sheet-in { from { transform: var(--fg-sheet-from); } }
+  @keyframes fg-sheet-out { to { transform: var(--fg-sheet-from); } }
+  @keyframes fg-fade-in { from { opacity: 0; } }
+  @keyframes fg-fade-out { to { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .fg-sheet, .fg-sheet[data-closing], .fg-sheet::backdrop, .fg-sheet[data-closing]::backdrop { animation: none; }
+  }
+
+  @media (max-width: 640px) {
+    .fg-sheet .fg-dialog__footer { flex-direction: column; }
+  }
+
+  .fg-overflow-menu { display: inline-flex; }
+  .fg-overflow-menu__trigger { width: var(--control-sm); height: var(--control-sm); }
+  .fg-overflow-menu__content {
+    z-index: 3;
+    display: grid;
+    min-width: 180px;
+    padding: var(--space-1);
+    border: 1px solid transparent;
+    border-radius: var(--radius-panel);
+    outline: none;
+    color: var(--color-text);
+    background: var(--color-surface-raised);
+    box-shadow: var(--shadow-dialog);
+  }
+  .fg-overflow-menu__item { display: flex; align-items: center; gap: var(--space-2); min-height: max(var(--row), var(--control-sm)); padding: 0 var(--space-3); border-radius: calc(var(--radius-panel) - var(--space-1)); user-select: none; }
+  .fg-overflow-menu__item[data-tone="danger"] { color: color-mix(in srgb, var(--color-error) 75%, var(--color-status-ink)); }
+  .fg-overflow-menu__item[data-highlighted] { background: var(--color-row-hover); }
+  .fg-overflow-menu__item[data-disabled] { opacity: 0.58; cursor: not-allowed; }
+  .fg-overflow-menu__separator { height: 1px; margin: var(--space-1) calc(var(--space-1) * -1); background: var(--color-border-subtle); }
+
+  @media (forced-colors: active) {
+    .fg-overflow-menu__item[data-highlighted] { forced-color-adjust: none; color: HighlightText; background: Highlight; }
+    .fg-overflow-menu__item[data-highlighted]:focus-visible { outline-color: HighlightText; }
+    .fg-overflow-menu__separator { forced-color-adjust: none; background: CanvasText; }
+  }
+}
