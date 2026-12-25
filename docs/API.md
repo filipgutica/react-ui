@@ -12,6 +12,7 @@ Every component is a named export of `@filipgutica/react-ui`. Importing JavaScri
 | --- | --- |
 | `TaskList` | `label` names the `<ul>`. |
 | `TaskRow` | `title`, `checked`, `defaultChecked`, `onCheckedChange(checked)`, `onEdit()`, `editLabel = 'Edit'`, `meta`, `actions`, `note`, `disabled` |
+| `ActionTaskRow` | `TaskRow`'s props without `actions`, and `items`, `onAction(id)`, `menuLabel`, `swipeActions`, `swipeRightAction` |
 | `QuickEntry` | `label`, `onAdd(text)`, `value`, `defaultValue`, `onValueChange(text)`, `placeholder`, `addLabel = 'Add'`, `busy`, `inputRef`, `inputProps`, `children` |
 | `ChipGroup<T>` | `label`, `items: { value, label, detail?, dateTime?, disabled? }[]`, `value`, `defaultValue`, `onValueChange(value)`, `disabled` |
 | `StatTiles` | A grid for tiles: two to a row on phones. |
@@ -28,6 +29,42 @@ A row is an `<li>`, so put it in a `TaskList`. It holds sibling targets that nev
 3. `actions`, such as one `OverflowMenu`.
 
 `meta` holds text or badges only, because it is inside the edit button. `note` is a line under the row, such as "Not saved" with a Retry button. `disabled` dims the check and the title, and leaves `actions` and `note` as they are.
+
+### ActionTaskRow
+
+A `TaskRow` with a menu of actions, and optional swipes on a touch screen. `items` takes the same objects as `OverflowMenu`. Every way in calls `onAction(id)`:
+
+| Way in | What happens |
+| --- | --- |
+| The menu button | Always there, and works with a keyboard and a screen reader. |
+| A long press, a right click, Shift+F10, or the Menu key | Opens the same menu. Selected text and editable fields keep the browser's own menu. |
+| Swipe left | Reveals the `swipeActions` as buttons, two at most. The reader taps one. The swipe itself runs nothing. |
+| A full swipe right | Runs `swipeRightAction` once, on release past 35% of the row or 120px, whichever is less. Pulling back first cancels it. |
+
+```tsx
+<ActionTaskRow
+  title="Buy milk"
+  checked={done}
+  onCheckedChange={setDone}
+  onEdit={edit}
+  items={[
+    { id: 'edit', label: 'Edit' },
+    { id: 'toggle', label: done ? 'Reopen' : 'Complete' },
+    { id: 'archive', label: 'Archive' },
+  ]}
+  swipeActions={['archive']}
+  swipeRightAction="toggle"
+  onAction={run}
+/>
+```
+
+- Give `swipeRightAction` only an action that the reader can undo, such as Complete or Reopen, and show an `UndoBar`. The row refuses an item with `tone: 'danger'`, but it cannot tell what any other id does.
+- A disabled or unknown id does not swipe. Without `swipeActions` and `swipeRightAction` the row never swipes.
+- A swipe that starts within 24px of the screen's edge, or that is mostly vertical, does nothing. The browser keeps its back gesture and its scrolling.
+- A second finger anywhere on the page cancels the swipe or the long press.
+- One row stays open at a time. A tap elsewhere, a scroll, or Escape closes it.
+- After a menu item or a revealed button, focus is on the menu button before `onAction` runs, so a dialog you open returns focus there.
+- `disabled` turns off the menu and the swipes. `note` stays still and keeps its own right click.
 
 ### QuickEntry
 
@@ -58,7 +95,7 @@ Keep it mounted and set `open`. It announces `message`, calls `onOpenChange(fals
 | Component | Props |
 | --- | --- |
 | `Button` | `variant = 'primary'`: `primary`, `secondary`, `ghost`, `danger`, `text`. `size`, `loading`, `iconOnly`, `asChild`. While `loading` it ignores presses and keeps focus. With `asChild`, put `onClick` on the `Button`. |
-| `OverflowMenu` | `label`, `items: { id, label, icon?, tone?: 'danger', disabled? }[]`, `onSelect(id)`, `disabled` |
+| `OverflowMenu` | `label`, `items: { id, label, icon?, tone?: 'danger', disabled? }[]`, `onSelect(id)`, `disabled`, `open`, `onOpenChange(open)` |
 | `Field` | `label`, `description`, `error`, `id`. It labels the one `Input`, `Textarea`, `Select`, `Checkbox`, or `Switch` inside it, and links the description or error. A group or a `Slider` takes its own `label` instead. |
 | `Input` | Native props, `size`, `invalid`. `type="date"` and `type="time"` work. |
 | `Textarea` | Native props, `invalid` |

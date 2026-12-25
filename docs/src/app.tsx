@@ -9,6 +9,7 @@ const sources = import.meta.glob<string>('./examples/*.tsx', { eager: true, quer
 
 const examples = [
   ['tasks', 'Tasks', 'Add, tick, edit, and undo. Each row has separate targets for the check, the task, and its menu.'],
+  ['task-actions', 'Task actions', 'On a touch screen, swipe left for Archive or fully right to complete. The menu, a long press, and a right click offer the same actions.'],
   ['stat-tiles', 'Stat tiles', 'Headline counts that link to their records or filter the list below.'],
   ['buttons', 'Buttons', 'One primary action for each decision. A busy button keeps focus.'],
   ['fields', 'Fields', 'Native inputs with a label, a description, or an error.'],
