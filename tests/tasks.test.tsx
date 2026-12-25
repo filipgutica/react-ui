@@ -1,11 +1,11 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
-import { useState } from 'react'
+import { createRef, useState } from 'react'
 import { renderToString } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { Button, ChipGroup, Dialog, DialogContent, DialogTitle, Field, Input, QuickEntry, TaskList, TaskRow, UndoBar } from '../src/index.js'
+import { Button, Checkbox, ChipGroup, Dialog, DialogContent, DialogTitle, Field, Input, QuickEntry, TaskList, TaskRow, UndoBar } from '../src/index.js'
 
 afterEach(() => {
   cleanup()
@@ -123,6 +123,19 @@ describe('Field', () => {
     expect(field.getAttribute('aria-describedby')).toBe(`other ${error.id}`)
     expect(field.getAttribute('aria-invalid')).toBe('true')
     expect(screen.queryByText('Work address')).toBeNull()
+  })
+
+  it('names a checkbox', () => {
+    render(<Field label="Done"><Checkbox /></Field>)
+    expect(screen.getByRole('checkbox', { name: 'Done' })).toBeTruthy()
+  })
+})
+
+describe('refs', () => {
+  it('reach the dialog and still let it open', () => {
+    const ref = createRef<HTMLDialogElement>()
+    render(<Dialog defaultOpen><DialogContent ref={ref}><DialogTitle>Title</DialogTitle></DialogContent></Dialog>)
+    expect(ref.current?.open).toBe(true)
   })
 })
 

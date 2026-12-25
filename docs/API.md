@@ -2,8 +2,8 @@
 
 Every component is a named export of `@filipgutica/react-ui`. Importing JavaScript never loads CSS, and no component writes a `<style>` element, so they work under `style-src 'self'`.
 
-- Each component passes `className`, `style`, `ref`, `data-*`, `aria-*`, and its element's other native props to the element it draws. A field or choice that draws a wrapper (`SearchField`, `Checkbox`, `Switch`, `Slider`) puts `className` and `style` on the wrapper and the rest on the control.
-- `sm`, `md` (the default), and `lg` are the control sizes. At 800px and below every size is 44px tall.
+- Each component passes `className`, `style`, `ref`, `data-*`, `aria-*`, and its element's other native props to the element it draws. `SearchField`, `Checkbox`, `Switch`, and `RadioCard` draw a wrapper: it takes `className` and `style`, and the control takes the rest.
+- `sm`, `md` (the default), and `lg` are the control sizes. At 800px and below every size has a 44px target. A small filled button still draws 32px inside it.
 - State props are controlled or uncontrolled, as in React: `value` with `onValueChange`, `checked` with `onCheckedChange`, `open` with `onOpenChange`, or a `default*` prop.
 
 ## Tasks
@@ -57,9 +57,9 @@ Keep it mounted and set `open`. It announces `message`, calls `onOpenChange(fals
 
 | Component | Props |
 | --- | --- |
-| `Button` | `variant = 'primary'`: `primary`, `secondary`, `ghost`, `danger`, `text`. `size`, `loading`, `iconOnly`, `asChild`. While `loading` it ignores presses and keeps focus. |
+| `Button` | `variant = 'primary'`: `primary`, `secondary`, `ghost`, `danger`, `text`. `size`, `loading`, `iconOnly`, `asChild`. While `loading` it ignores presses and keeps focus. With `asChild`, put `onClick` on the `Button`. |
 | `OverflowMenu` | `label`, `items: { id, label, icon?, tone?: 'danger', disabled? }[]`, `onSelect(id)`, `disabled` |
-| `Field` | `label`, `description`, `error`, `id`. It labels the one control inside it and links the description or error. |
+| `Field` | `label`, `description`, `error`, `id`. It labels the one `Input`, `Textarea`, `Select`, `Checkbox`, or `Switch` inside it, and links the description or error. A group or a `Slider` takes its own `label` instead. |
 | `Input` | Native props, `size`, `invalid`. `type="date"` and `type="time"` work. |
 | `Textarea` | Native props, `invalid` |
 | `Select` | A native `<select>`: native props, `size`, `invalid`, `<option>` children |
@@ -80,7 +80,7 @@ Keep it mounted and set `open`. It announces `message`, calls `onOpenChange(fals
 - The content is a native modal `<dialog>`, drawn where you put it. Do not put it inside another `<form>`.
 - Escape, the close button, and a press on the backdrop call `onOpenChange(false)`. Leave `open` as it is to keep the dialog, such as to ask about unsaved changes.
 - `DialogContent` must hold a `DialogTitle`. It draws a close button unless `showCloseButton={false}`. At 640px and below it is a bottom sheet. Set `avoidKeyboard` for a form, so its footer stays above the phone keyboard.
-- Focus goes to the first control, or to `initialFocusRef`. On close it goes to `finalFocusRef`, the trigger, or what had focus before. Safari does not focus a pressed button, so set `finalFocusRef` when you open a dialog without a `DialogTrigger`, a `TaskRow`, or an `OverflowMenu`.
+- Focus goes to the first control, or to `initialFocusRef`. React's `autoFocus` has no effect in a dialog. On close it goes to `finalFocusRef`, the trigger, or what had focus before. Safari does not focus a pressed button, so set `finalFocusRef` when you open a dialog without a `DialogTrigger`, a `TaskRow`, or an `OverflowMenu`.
 - `DialogHeader` stays in view and takes `start` and `end` for actions beside the title, such as Cancel and Save. Set `showCloseButton={false}` with `end`.
 - `SheetContent` slides in from `side = 'right'`, `left`, `top`, or `bottom`. Use `left` for navigation.
 - A `<form>` can wrap the header, body, and footer directly inside the content.

@@ -8,7 +8,7 @@ import { cx } from '../lib/cx.js'
 import type { Tone } from '../lib/types.js'
 
 export interface AlertProps extends ComponentProps<'div'> {
-  tone?: Tone
+  tone?: Tone | undefined
 }
 
 export function Alert({ className, tone = 'neutral', ...props }: AlertProps) {
@@ -16,7 +16,7 @@ export function Alert({ className, tone = 'neutral', ...props }: AlertProps) {
 }
 
 export interface BadgeProps extends ComponentProps<'span'> {
-  tone?: Tone
+  tone?: Tone | undefined
 }
 
 export function Badge({ className, tone = 'neutral', ...props }: BadgeProps) {
@@ -33,7 +33,7 @@ export function CardHeader({ className, ...props }: ComponentProps<'div'>) {
 
 export interface CardTitleProps extends ComponentProps<'h3'> {
   /** Draws the single child, such as an `h2`, as the title. */
-  asChild?: boolean
+  asChild?: boolean | undefined
 }
 
 export function CardTitle({ className, asChild = false, ...props }: CardTitleProps) {
@@ -56,12 +56,12 @@ export function CardFooter({ className, ...props }: ComponentProps<'div'>) {
 export interface BreadcrumbItem {
   label: string
   /** The ancestor page's URL. The last item is the current page and needs none. */
-  href?: string
+  href?: string | undefined
 }
 
 export interface BreadcrumbsProps extends Omit<ComponentProps<'nav'>, 'children'> {
   items: readonly BreadcrumbItem[]
-  label?: string
+  label?: string | undefined
 }
 
 export function Breadcrumbs({ className, items, label = 'Breadcrumb', ...props }: BreadcrumbsProps) {
@@ -84,7 +84,7 @@ export interface ProgressProps extends Omit<ComponentProps<typeof ProgressPrimit
   label: string
   /** Null while the amount is unknown. */
   value: number | null
-  max?: number
+  max?: number | undefined
 }
 
 export function Progress({ className, label, value, max = 100, ...props }: ProgressProps) {
@@ -99,7 +99,7 @@ export function Progress({ className, label, value, max = 100, ...props }: Progr
 
 export interface ScoreProps extends Omit<ComponentProps<'span'>, 'children'> {
   score: number
-  max?: number
+  max?: number | undefined
 }
 
 export function Score({ className, score, max = 3, ...props }: ScoreProps) {
@@ -116,8 +116,8 @@ export function Score({ className, score, max = 3, ...props }: ScoreProps) {
 }
 
 export interface FigureProps extends ComponentProps<'figure'> {
-  caption?: ReactNode
-  number?: number
+  caption?: ReactNode | undefined
+  number?: number | undefined
 }
 
 export function Figure({ className, caption, number, children, ...props }: FigureProps) {

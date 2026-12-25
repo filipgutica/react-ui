@@ -148,7 +148,7 @@
   .fg-radio-card__content { display: grid; flex: 1; gap: var(--space-1); min-width: 0; }
   .fg-radio-card .fg-checkbox__input { border-radius: 50%; }
 
-  .fg-slider { --fg-slider-thumb: 1.125rem; position: relative; display: flex; align-items: center; width: 100%; min-height: var(--control-md); touch-action: none; user-select: none; }
+  .fg-slider { --fg-slider-thumb: 1.125rem; position: relative; display: flex; align-items: center; width: 100%; min-height: var(--control-md); touch-action: none; -webkit-user-select: none; user-select: none; }
   .fg-slider[data-size="sm"] { --fg-slider-thumb: 1rem; min-height: var(--control-sm); }
   .fg-slider[data-size="lg"] { --fg-slider-thumb: 1.25rem; min-height: var(--control-lg); }
   .fg-slider__track { position: relative; flex: 1; height: 0.375rem; overflow: hidden; border-radius: var(--radius-pill); background: var(--color-surface-muted); }

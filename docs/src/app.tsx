@@ -1,3 +1,5 @@
+import interLicence from '@filipgutica/design-system/fonts/OFL-Inter.txt?url&no-inline'
+import monoLicence from '@filipgutica/design-system/fonts/OFL-JetBrains-Mono.txt?url&no-inline'
 import { Button, SegmentedControl } from '@filipgutica/react-ui'
 import type { ComponentType } from 'react'
 import { useEffect, useState } from 'react'
@@ -60,6 +62,7 @@ export function App() {
           )
         })}
       </main>
+      <footer>Fonts: <a href={interLicence}>Inter</a> and <a href={monoLicence}>JetBrains Mono</a>, under the SIL Open Font License.</footer>
     </div>
   )
 }

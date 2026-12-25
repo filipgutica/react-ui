@@ -47,6 +47,11 @@ test('leaves the page around it alone', async ({ page }) => {
   expect(loaded).toEqual(await styles())
 })
 
+test('honours the hidden attribute', async ({ page }) => {
+  await open(page, 'stubborn')
+  await expect(page.getByText('Hidden', { exact: true })).toBeHidden()
+})
+
 test.describe('tasks', () => {
   test('adding keeps focus in the field, from Enter, Add, and a due preset', async ({ page, isMobile }) => {
     await open(page, 'tasks')
@@ -174,6 +179,19 @@ test.describe('dialog', () => {
     }
     await dialog.getByRole('button', { name: 'Discard' }).click()
     await expect(page.getByRole('button', { name: 'Fixture menu' })).toBeFocused()
+  })
+
+  test('reads its focus targets when it needs them, and does not reopen when they change', async ({ page }) => {
+    await open(page, 'stubborn')
+    await page.getByRole('button', { name: 'Fixture menu' }).click()
+    await page.getByRole('menuitem', { name: 'Edit' }).click()
+    const title = page.getByRole('textbox', { name: 'Title' })
+    await expect(title).toBeFocused()
+    await page.keyboard.type('abc')
+    await expect(title).toHaveValue('abc')
+    await expect(title).toBeFocused()
+    await page.getByRole('button', { name: 'Move on' }).click()
+    await expect(page.getByRole('button', { name: 'After the menu' })).toBeFocused()
   })
 
   test('a sheet slides out before it leaves', async ({ page }) => {

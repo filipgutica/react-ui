@@ -11,19 +11,21 @@ import { useControllable } from '../lib/use-controllable.js'
 import { useFieldControl } from './field.js'
 
 export interface CheckboxProps extends Omit<ComponentProps<'input'>, 'size' | 'type'> {
-  onCheckedChange?: (checked: boolean) => void
+  onCheckedChange?: ((checked: boolean) => void) | undefined
   /** Draws a circle, as a task's check has. */
-  round?: boolean
-  size?: ControlSize
+  round?: boolean | undefined
+  size?: ControlSize | undefined
 }
 
 /** A native checkbox. `children` is its label; without them, name it with `aria-label`. */
 export function Checkbox({ className, style, size = 'md', round = false, onCheckedChange, onChange, children, ...props }: CheckboxProps) {
+  const control = useFieldControl(props)
   return (
     <label data-slot="checkbox" className={cx('fg-checkbox', className)} style={style} data-size={size} data-round={round ? '' : undefined}>
       <span className="fg-checkbox__box">
         <input
           {...props}
+          {...control}
           type="checkbox"
           className="fg-checkbox__input"
           onChange={(event) => {
@@ -39,9 +41,9 @@ export function Checkbox({ className, style, size = 'md', round = false, onCheck
 }
 
 export interface SwitchProps extends Omit<ComponentProps<typeof SwitchPrimitive.Root>, 'asChild' | 'children'> {
-  label?: ReactNode
-  description?: ReactNode
-  size?: ControlSize
+  label?: ReactNode | undefined
+  description?: ReactNode | undefined
+  size?: ControlSize | undefined
 }
 
 export function Switch({ className, style, label, description, size = 'md', disabled, id, ...props }: SwitchProps) {
@@ -72,8 +74,8 @@ export function Switch({ className, style, label, description, size = 'md', disa
 }
 
 export interface ToggleButtonProps extends Omit<ComponentProps<typeof Toggle.Root>, 'asChild'> {
-  description?: ReactNode
-  size?: ControlSize
+  description?: ReactNode | undefined
+  size?: ControlSize | undefined
 }
 
 export function ToggleButton({ className, size = 'md', description, children, ...props }: ToggleButtonProps) {
@@ -92,11 +94,11 @@ const RadioCardContext = createContext<{ name: string, value: string | null, sel
 
 export interface RadioCardGroupProps extends Omit<ComponentProps<'div'>, 'defaultValue'> {
   /** The form field's name. */
-  name?: string
-  value?: string | null
-  defaultValue?: string | null
-  onValueChange?: (value: string) => void
-  disabled?: boolean
+  name?: string | undefined
+  value?: string | null | undefined
+  defaultValue?: string | null | undefined
+  onValueChange?: ((value: string) => void) | undefined
+  disabled?: boolean | undefined
 }
 
 /** Native radios, drawn as cards. Name the group with `aria-label` or `aria-labelledby`. */
@@ -146,10 +148,10 @@ export function RadioCard({ className, style, value, disabled = false, onChange,
 
 export interface SliderProps extends Omit<ComponentProps<typeof SliderPrimitive.Root>, 'asChild' | 'children' | 'value' | 'defaultValue' | 'onValueChange' | 'onValueCommit'> {
   label: string
-  value?: number
-  defaultValue?: number
-  onValueChange?: (value: number) => void
-  size?: ControlSize
+  value?: number | undefined
+  defaultValue?: number | undefined
+  onValueChange?: ((value: number) => void) | undefined
+  size?: ControlSize | undefined
 }
 
 export function Slider({ className, label, value, defaultValue, onValueChange, min = 0, size = 'md', ...props }: SliderProps) {

@@ -1,6 +1,6 @@
 'use client'
 
-import { useLayoutEffect, useRef } from 'react'
+import { useImperativeHandle, useLayoutEffect, useRef } from 'react'
 import type { ComponentProps, ReactNode } from 'react'
 
 import { cx } from '../lib/cx.js'
@@ -10,25 +10,25 @@ import { useControllable } from '../lib/use-controllable.js'
 export interface SegmentedItem<T extends string = string> {
   value: T
   label: string
-  icon?: ReactNode
-  disabled?: boolean
+  icon?: ReactNode | undefined
+  disabled?: boolean | undefined
 }
 
-export interface SegmentedControlProps<T extends string = string> extends Omit<ComponentProps<'div'>, 'defaultValue' | 'children' | 'ref'> {
+export interface SegmentedControlProps<T extends string = string> extends Omit<ComponentProps<'div'>, 'defaultValue' | 'children'> {
   /** Names the group. */
   label: string
   items: readonly SegmentedItem<T>[]
-  value?: T
-  defaultValue?: T
-  onValueChange?: (value: T) => void
+  value?: T | undefined
+  defaultValue?: T | undefined
+  onValueChange?: ((value: T) => void) | undefined
   /** Shows only each item's icon. Its label becomes its accessible name and tooltip. */
-  iconOnly?: boolean
-  size?: ControlSize
-  disabled?: boolean
+  iconOnly?: boolean | undefined
+  size?: ControlSize | undefined
+  disabled?: boolean | undefined
 }
 
 export function SegmentedControl<T extends string = string>({
-  className, label, items, value, defaultValue, onValueChange, iconOnly = false, size = 'md', disabled = false, ...props
+  ref, className, label, items, value, defaultValue, onValueChange, iconOnly = false, size = 'md', disabled = false, ...props
 }: SegmentedControlProps<T>) {
   const [selected, setSelected] = useControllable<T | undefined>({
     value,
@@ -37,6 +37,7 @@ export function SegmentedControl<T extends string = string>({
   })
   const root = useRef<HTMLDivElement>(null)
   const previous = useRef(selected)
+  useImperativeHandle(ref, () => root.current as HTMLDivElement, [])
 
   // Glides the thumb from the option that had it. The leading edge settles first.
   useLayoutEffect(() => {

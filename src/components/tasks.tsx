@@ -23,20 +23,20 @@ export function TaskList({ className, label, ...props }: TaskListProps) {
 export interface TaskRowProps extends Omit<ComponentProps<'li'>, 'title' | 'children'> {
   /** The task. It names the check. */
   title: string
-  checked?: boolean
-  defaultChecked?: boolean
-  onCheckedChange?: (checked: boolean) => void
+  checked?: boolean | undefined
+  defaultChecked?: boolean | undefined
+  onCheckedChange?: ((checked: boolean) => void) | undefined
   /** Opens the task's editor. Without it the title is plain text. */
-  onEdit?: () => void
+  onEdit?: (() => void) | undefined
   /** The verb that starts the edit button's name. */
-  editLabel?: string
+  editLabel?: string | undefined
   /** Text or badges under the title. It is part of the edit button, so it holds no controls. */
-  meta?: ReactNode
+  meta?: ReactNode | undefined
   /** One control at the end of the row, such as an `OverflowMenu`. */
-  actions?: ReactNode
+  actions?: ReactNode | undefined
   /** A line under the row that may hold a control, such as "Not saved" with Retry. */
-  note?: ReactNode
-  disabled?: boolean
+  note?: ReactNode | undefined
+  disabled?: boolean | undefined
 }
 
 /** One task: a check, an edit button, and an optional action, as separate targets. Put it in a `TaskList`. */
@@ -88,18 +88,18 @@ export interface QuickEntryProps extends Omit<ComponentProps<'form'>, 'onSubmit'
   label: string
   /** Receives the trimmed text after the field has cleared. */
   onAdd: (text: string) => void
-  value?: string
-  defaultValue?: string
-  onValueChange?: (value: string) => void
-  placeholder?: string
-  addLabel?: string
+  value?: string | undefined
+  defaultValue?: string | undefined
+  onValueChange?: ((value: string) => void) | undefined
+  placeholder?: string | undefined
+  addLabel?: string | undefined
   /** Shows a spinner on Add. The reader can still type and add. */
-  busy?: boolean
-  inputRef?: Ref<HTMLInputElement>
+  busy?: boolean | undefined
+  inputRef?: Ref<HTMLInputElement> | undefined
   /** Other native props for the field, such as `maxLength`. */
-  inputProps?: Omit<ComponentProps<'input'>, 'value' | 'defaultValue' | 'ref'>
+  inputProps?: Omit<ComponentProps<'input'>, 'value' | 'defaultValue' | 'ref'> | undefined
   /** Options under the field, such as a `ChipGroup`. Pressing a button here leaves focus in the field. */
-  children?: ReactNode
+  children?: ReactNode | undefined
 }
 
 /** Adds one item after another. The field never disables and keeps focus, so a phone keyboard stays open. */
@@ -166,10 +166,10 @@ export interface ChipItem<T extends string = string> {
   value: T
   label: string
   /** A second visible line, such as the exact time of a due preset. */
-  detail?: string
+  detail?: string | undefined
   /** The machine-readable form of `detail`. It puts the detail in a `<time>`. */
-  dateTime?: string
-  disabled?: boolean
+  dateTime?: string | undefined
+  disabled?: boolean | undefined
 }
 
 export interface ChipGroupProps<T extends string = string> extends Omit<ComponentProps<'div'>, 'defaultValue' | 'children'> {
@@ -177,10 +177,10 @@ export interface ChipGroupProps<T extends string = string> extends Omit<Componen
   label: string
   items: readonly ChipItem<T>[]
   /** The selected item, or null for none. */
-  value?: T | null
-  defaultValue?: T | null
-  onValueChange?: (value: T) => void
-  disabled?: boolean
+  value?: T | null | undefined
+  defaultValue?: T | null | undefined
+  onValueChange?: ((value: T) => void) | undefined
+  disabled?: boolean | undefined
 }
 
 /** Shortcuts with at most one selected. Give the group an item that resets it, such as "No date". */
@@ -218,20 +218,20 @@ export function StatTiles({ className, ...props }: ComponentProps<'div'>) {
 export interface StatTileProps extends Omit<HTMLAttributes<HTMLElement>, 'onClick' | 'children'> {
   label: string
   value: ReactNode
-  unit?: string
+  unit?: string | undefined
   /** A line that says what the number means. */
-  context?: ReactNode
-  icon?: ReactNode
+  context?: ReactNode | undefined
+  icon?: ReactNode | undefined
   /** Draws a link to the records the tile counts. */
-  href?: string
+  href?: string | undefined
   /** Draws a button, such as a filter for the list below. With `asChild` it goes to the child. */
-  onClick?: MouseEventHandler<HTMLElement>
+  onClick?: MouseEventHandler<HTMLElement> | undefined
   /** Marks the page a link opens, or the filter a button has on. */
-  current?: boolean
+  current?: boolean | undefined
   /** Draws the single childless child, such as a router link, as the tile. */
-  asChild?: boolean
-  children?: ReactElement
-  ref?: Ref<HTMLElement>
+  asChild?: boolean | undefined
+  children?: ReactElement | undefined
+  ref?: Ref<HTMLElement> | undefined
 }
 
 export function StatTile({ className, label, value, unit, context, icon, href, onClick, current, asChild = false, children, ...props }: StatTileProps) {
@@ -270,9 +270,9 @@ export interface UndoBarProps extends Omit<ComponentProps<'div'>, 'children'> {
   /** What happened, such as "Completed Buy milk". A new message restarts the time. */
   message: string
   onUndo: () => void
-  undoLabel?: string
+  undoLabel?: string | undefined
   /** How long the bar stays, in milliseconds. It pauses under the pointer, with focus, and on a hidden page. */
-  duration?: number
+  duration?: number | undefined
 }
 
 function OpenUndoBar({ onOpenChange, message, onUndo, undoLabel, duration }: Required<Pick<UndoBarProps, 'onOpenChange' | 'message' | 'onUndo' | 'undoLabel' | 'duration'>>) {

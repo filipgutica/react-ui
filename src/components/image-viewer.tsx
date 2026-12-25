@@ -18,7 +18,7 @@ export interface ImageViewerProps extends Pick<DialogProps, 'open' | 'defaultOpe
   width: number
   height: number
   /** One button or link that opens the viewer. */
-  trigger?: ReactNode
+  trigger?: ReactNode | undefined
 }
 
 function FittedImage({ src, alt, width, height }: Pick<ImageViewerProps, 'src' | 'alt' | 'width' | 'height'>) {
@@ -46,7 +46,7 @@ export function ImageViewer({ title, trigger, open, defaultOpen, onOpenChange, .
   return (
     <Dialog open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
       {trigger ? <DialogTrigger asChild>{trigger}</DialogTrigger> : null}
-      <DialogContent data-variant="viewer" aria-describedby={undefined}>
+      <DialogContent data-variant="viewer">
         <DialogHeader><DialogTitle>{title}</DialogTitle></DialogHeader>
         {/* The scroll region takes focus so the arrow keys pan it. */}
         <DialogBody role="region" tabIndex={0} aria-label={title}><FittedImage {...image} /></DialogBody>

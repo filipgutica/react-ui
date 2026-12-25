@@ -7,14 +7,14 @@ import { cx } from '../lib/cx.js'
 import type { ControlSize } from '../lib/types.js'
 
 export interface ButtonProps extends ComponentProps<'button'> {
-  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'text'
-  size?: ControlSize
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'text' | undefined
+  size?: ControlSize | undefined
   /** Shows a spinner and ignores presses. The button keeps focus, which `disabled` would drop. */
-  loading?: boolean
+  loading?: boolean | undefined
   /** Holds one icon and no text. Name it with `aria-label`. It is a circle, or a quiet tile when `ghost`. */
-  iconOnly?: boolean
-  /** Draws the single child, such as a link, as the button. */
-  asChild?: boolean
+  iconOnly?: boolean | undefined
+  /** Draws the single child, such as a link, as the button. Put `onClick` here and not on the child, or `loading` cannot stop it. */
+  asChild?: boolean | undefined
 }
 
 export function Button({

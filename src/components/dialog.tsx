@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ComponentProps, CSSProperties, MouseEvent, PointerEvent, ReactNode, RefObject } from 'react'
 import { Slot } from 'radix-ui'
 
@@ -27,10 +27,10 @@ const useDialog = (part: string): DialogState => {
 }
 
 export interface DialogProps {
-  open?: boolean
-  defaultOpen?: boolean
-  onOpenChange?: (open: boolean) => void
-  children?: ReactNode
+  open?: boolean | undefined
+  defaultOpen?: boolean | undefined
+  onOpenChange?: ((open: boolean) => void) | undefined
+  children?: ReactNode | undefined
 }
 
 export function Dialog({ open: openProp, defaultOpen = false, onOpenChange, children }: DialogProps) {
@@ -47,7 +47,7 @@ export function Dialog({ open: openProp, defaultOpen = false, onOpenChange, chil
 
 export interface DialogButtonProps extends ComponentProps<'button'> {
   /** Draws the single child, such as a `Button`, as this button. */
-  asChild?: boolean
+  asChild?: boolean | undefined
 }
 
 export function DialogTrigger({ asChild = false, onClick, ...props }: DialogButtonProps) {
@@ -112,16 +112,16 @@ const useKeyboardRoom = (enabled: boolean): CSSProperties | undefined => {
   return enabled ? room : undefined
 }
 
-export interface DialogContentProps extends Omit<ComponentProps<'dialog'>, 'open' | 'ref'> {
-  showCloseButton?: boolean
+export interface DialogContentProps extends Omit<ComponentProps<'dialog'>, 'open'> {
+  showCloseButton?: boolean | undefined
   /** The close button's accessible name. */
-  closeLabel?: string
+  closeLabel?: string | undefined
   /** Keeps a bottom sheet above the on-screen keyboard. Set it for a form. */
-  avoidKeyboard?: boolean
-  /** What takes focus on open. The default is the first control in the dialog. */
-  initialFocusRef?: RefObject<HTMLElement | null>
+  avoidKeyboard?: boolean | undefined
+  /** What takes focus on open. The default is the first control in the dialog. `autoFocus` has no effect in one. */
+  initialFocusRef?: RefObject<HTMLElement | null> | undefined
   /** What takes focus on close. The default is the trigger, or what had focus before the dialog opened. */
-  finalFocusRef?: RefObject<HTMLElement | null>
+  finalFocusRef?: RefObject<HTMLElement | null> | undefined
 }
 
 /**
@@ -129,30 +129,35 @@ export interface DialogContentProps extends Omit<ComponentProps<'dialog'>, 'open
  * writes a style element, so it works under a strict `style-src`.
  */
 function Modal({
-  children, showCloseButton = true, closeLabel = 'Close', avoidKeyboard = false, initialFocusRef, finalFocusRef, style,
+  ref, children, showCloseButton = true, closeLabel = 'Close', avoidKeyboard = false, initialFocusRef, finalFocusRef, style,
   onCancel, onClose, onKeyDown, onPointerDown, onClick, ...props
 }: DialogContentProps) {
   const { open, setOpen, triggerRef, titleId, descriptionId, described } = useDialog('DialogContent')
   const dialog = useRef<HTMLDialogElement>(null)
   const before = useRef<HTMLElement>(null)
   const pressedOutside = useRef(false)
+  // Read at the moment focus moves, so a changed target never closes and reopens the dialog.
+  const targets = useRef({ initialFocusRef, finalFocusRef })
+  useLayoutEffect(() => { targets.current = { initialFocusRef, finalFocusRef } })
   // Stays true while a sheet slides out, so its content is still there to see.
   const [present, setPresent] = useState(open)
   if (open && !present) setPresent(true)
   const room = useKeyboardRoom(avoidKeyboard && present)
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the element comes and goes with `present`
+  useImperativeHandle(ref, () => dialog.current as HTMLDialogElement, [present])
 
   const focus = useMemo(() => ({
     enter: () => {
       if (document.activeElement instanceof HTMLElement) before.current = document.activeElement
       dialog.current?.showModal()
-      initialFocusRef?.current?.focus()
+      targets.current.initialFocusRef?.current?.focus()
     },
     leave: (element: HTMLDialogElement) => {
       element.close()
-      const target = finalFocusRef?.current ?? triggerRef.current ?? before.current
+      const target = targets.current.finalFocusRef?.current ?? triggerRef.current ?? before.current
       if (target?.isConnected) target.focus({ preventScroll: true })
     },
-  }), [finalFocusRef, initialFocusRef, triggerRef])
+  }), [triggerRef])
 
   useLayoutEffect(() => {
     const element = dialog.current
@@ -243,7 +248,7 @@ export function DialogContent({ className, showCloseButton = true, ...props }: D
 
 export interface SheetContentProps extends DialogContentProps {
   /** The edge it slides in from. Use `left` for navigation. */
-  side?: 'top' | 'right' | 'bottom' | 'left'
+  side?: 'top' | 'right' | 'bottom' | 'left' | undefined
 }
 
 export function SheetContent({ className, side = 'right', ...props }: SheetContentProps) {
@@ -252,9 +257,9 @@ export function SheetContent({ className, side = 'right', ...props }: SheetConte
 
 export interface DialogHeaderProps extends ComponentProps<'div'> {
   /** An action before the title, such as Cancel. */
-  start?: ReactNode
+  start?: ReactNode | undefined
   /** An action after the title, such as Save. Set `showCloseButton={false}` on the content with it. */
-  end?: ReactNode
+  end?: ReactNode | undefined
 }
 
 /** Stays in view while the body scrolls. */

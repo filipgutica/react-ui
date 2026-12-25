@@ -10,10 +10,10 @@ import { MoreIcon } from '../lib/icons.js'
 export interface OverflowMenuItem {
   id: string
   label: string
-  icon?: ReactNode
+  icon?: ReactNode | undefined
   /** A destructive action. It goes last, after a separator. */
-  tone?: 'danger'
-  disabled?: boolean
+  tone?: 'danger' | undefined
+  disabled?: boolean | undefined
 }
 
 export interface OverflowMenuProps extends Omit<ComponentProps<'div'>, 'onSelect' | 'children'> {
@@ -22,7 +22,7 @@ export interface OverflowMenuProps extends Omit<ComponentProps<'div'>, 'onSelect
   items: readonly OverflowMenuItem[]
   /** Runs once the menu has closed and focus is back on the trigger, so a dialog it opens returns focus there. */
   onSelect: (id: string) => void
-  disabled?: boolean
+  disabled?: boolean | undefined
 }
 
 export function OverflowMenu({ className, label, items, onSelect, disabled = false, ...props }: OverflowMenuProps) {

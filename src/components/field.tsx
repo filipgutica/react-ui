@@ -13,7 +13,7 @@ const FieldContext = createContext<{ controlId: string, helpId: string | undefin
 interface ControlAria {
   id?: string | undefined
   'aria-describedby'?: string | undefined
-  'aria-invalid'?: ComponentProps<'input'>['aria-invalid']
+  'aria-invalid'?: ComponentProps<'input'>['aria-invalid'] | undefined
 }
 
 /** The id and ARIA props of a control, joined with those of the `Field` around it. */
@@ -29,11 +29,11 @@ export const useFieldControl = ({ id, invalid, ...aria }: ControlAria & { invali
 export interface FieldProps extends ComponentProps<'div'> {
   label: ReactNode
   /** A format or a limit. The error replaces it. */
-  description?: ReactNode
+  description?: ReactNode | undefined
   /** What to fix. It also marks the control invalid. */
-  error?: ReactNode
+  error?: ReactNode | undefined
   /** The control's id. The field makes one when it is not set. */
-  id?: string
+  id?: string | undefined
 }
 
 /** Labels the one control inside it and links its description or error. */
@@ -54,8 +54,8 @@ export function Field({ className, label, description, error, id, children, ...p
 }
 
 export interface InputProps extends Omit<ComponentProps<'input'>, 'size'> {
-  size?: ControlSize
-  invalid?: boolean
+  size?: ControlSize | undefined
+  invalid?: boolean | undefined
 }
 
 export function Input({ className, size = 'md', invalid, ...props }: InputProps) {
@@ -63,7 +63,7 @@ export function Input({ className, size = 'md', invalid, ...props }: InputProps)
 }
 
 export interface TextareaProps extends ComponentProps<'textarea'> {
-  invalid?: boolean
+  invalid?: boolean | undefined
 }
 
 export function Textarea({ className, invalid, ...props }: TextareaProps) {
@@ -71,8 +71,8 @@ export function Textarea({ className, invalid, ...props }: TextareaProps) {
 }
 
 export interface SelectProps extends Omit<ComponentProps<'select'>, 'size'> {
-  size?: ControlSize
-  invalid?: boolean
+  size?: ControlSize | undefined
+  invalid?: boolean | undefined
 }
 
 /** A native select, so phones show their own picker where the browser cannot style one. */
@@ -83,9 +83,9 @@ export function Select({ className, size = 'md', invalid, ...props }: SelectProp
 export interface SearchFieldProps extends Omit<InputProps, 'type' | 'value' | 'defaultValue'> {
   /** Names the search, such as "Search tasks". The magnifier stands in for a visible label. */
   label: string
-  value?: string
-  defaultValue?: string
-  onValueChange?: (value: string) => void
+  value?: string | undefined
+  defaultValue?: string | undefined
+  onValueChange?: ((value: string) => void) | undefined
 }
 
 export function SearchField({ className, style, label, size = 'md', value, defaultValue = '', onValueChange, onChange, onKeyDown, ...props }: SearchFieldProps) {

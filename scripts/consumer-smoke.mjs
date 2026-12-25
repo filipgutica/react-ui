@@ -28,13 +28,14 @@ try {
   }))
   write('index.html', '<!doctype html><title>Consumer</title><div id="root"></div><script type="module" src="/main.tsx"></script>')
   write('app.tsx', `import { Button, ChipGroup, QuickEntry, StatTile, TaskList, TaskRow } from '@filipgutica/react-ui'
+const editable = false as boolean
 export const App = () => (
   <>
     <QuickEntry label="New task" onAdd={(text: string) => text}>
       <ChipGroup label="Due" value="none" items={[{ value: 'none', label: 'No date' }]} onValueChange={(value: 'none') => value} />
     </QuickEntry>
     <StatTile label="Today" value={3} href="/today" />
-    <TaskList label="Tasks"><TaskRow title="Buy milk" onEdit={() => {}} /></TaskList>
+    <TaskList label="Tasks"><TaskRow title="Buy milk" onEdit={editable ? () => {} : undefined} /></TaskList>
     <Button asChild><a href="/">Home</a></Button>
   </>
 )

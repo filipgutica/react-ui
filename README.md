@@ -38,7 +38,7 @@ The [API](docs/API.md) lists every component and its props.
 - **Your own CSS wins.** Any rule outside a layer, and any Tailwind utility, overrides a component. So keep your element rules, such as `button {}` or `input {}`, in `@layer base`, or they restyle the components too.
 - **Dark mode** follows the system. Set `data-theme="dark"` or `data-theme="light"` on `<html>`, or on part of a page, to choose. That part needs its own background.
 - **Themes and fonts.** Install `@filipgutica/design-system` and import `@filipgutica/design-system/themes/<name>.css` after `tokens.css`, or `@filipgutica/design-system/fonts.css` for Inter and JetBrains Mono.
-- **Strict CSP.** Nothing writes a `<style>` element, so `style-src 'self'` works in the browser. Server-rendered `Progress` and `Slider` write `style` attributes, which that policy blocks until the page hydrates.
+- **Strict CSP.** Nothing writes a `<style>` element, so `style-src 'self'` works for components that the browser renders. `Progress`, `Slider`, `Switch`, and `Tabs` write `style` attributes when a server renders them. That policy drops those, and hydration does not restore them, so render these four on the client.
 - **Browsers.** Safari 16.4 and later, and current Chrome, Edge, and Firefox.
 
 ## Not in this package
@@ -55,7 +55,7 @@ pnpm docs:dev
 
 Run `pnpm build` again after you change `src`, because the playground and the browser tests use the built package. `pnpm verify` is the gate that CI runs. On a machine without WebKit's system libraries, run `pnpm test:e2e --project chromium --project chromium-phone` and let CI run WebKit.
 
-Merging to `main` publishes to npm through [trusted publishing](https://docs.npmjs.com/trusted-publishers). The commit type sets the version: `fix` is a patch, `feat` is a minor, and a breaking change is a major.
+Merging to `main` publishes to npm through [trusted publishing](https://docs.npmjs.com/trusted-publishers). The commit type sets the version: `fix` is a patch, `feat` is a minor, and a breaking change is a major. If a release fails, run the Release workflow again from the Actions tab. semantic-release tags before it publishes, so first check for a tag without a package: when `v<version>` exists and `npm view @filipgutica/react-ui@<version>` finds nothing, delete the tag with `git push origin :refs/tags/v<version>`. Never delete the tag of a version that npm has.
 
 ## Licence
 

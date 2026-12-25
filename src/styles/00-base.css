@@ -1,14 +1,16 @@
 @layer components {
   /* What a page's reset would do, for this package's own elements only. :where keeps it weightless. */
-  :where([class*="fg-"]),
-  :where([class*="fg-"])::before,
-  :where([class*="fg-"])::after { box-sizing: border-box; }
-  :where([class*="fg-"])[hidden] { display: none; }
-  :where([class*="fg-"]) > svg { display: block; flex: none; width: 1rem; height: 1rem; }
+  :where([class^="fg-"], [class*=" fg-"]),
+  :where([class^="fg-"], [class*=" fg-"])::before,
+  :where([class^="fg-"], [class*=" fg-"])::after { box-sizing: border-box; }
+  :where([class^="fg-"], [class*=" fg-"])[hidden] { display: none !important; }
+  /* Only the parts that hold an icon, so a drawing in a card or a figure keeps its size. */
+  :where(.fg-button, .fg-quiet-action, .fg-overflow-menu__item, .fg-segmented__item, .fg-tabs__tab, .fg-chip__label, .fg-stat-tile__label,
+  .fg-alert, .fg-badge, .fg-checkbox__box, .fg-search) > svg { display: block; flex: none; width: 1rem; height: 1rem; }
 
   /* A native button starts from the page's type and no paint. */
   :where(.fg-button, .fg-quiet-action, .fg-chip, .fg-segmented__item, .fg-switch__control, .fg-toggle-button, .fg-radio-card,
-  .fg-tabs__tab, .fg-task-row__body, .fg-stat-tile, .fg-overflow-menu__item) {
+  .fg-tabs__tab, button.fg-task-row__body, .fg-stat-tile, .fg-overflow-menu__item) {
     appearance: none;
     margin: 0;
     border: 1px solid transparent;
@@ -92,8 +94,8 @@
   .fg-radio-card .fg-checkbox__input:focus-visible { outline: none; }
 
   @media (prefers-reduced-motion: reduce) {
-    :where([class*="fg-"]),
-    :where([class*="fg-"])::before,
-    :where([class*="fg-"])::after { transition-duration: 0ms !important; }
+    :where([class^="fg-"], [class*=" fg-"]),
+    :where([class^="fg-"], [class*=" fg-"])::before,
+    :where([class^="fg-"], [class*=" fg-"])::after { transition-duration: 0ms !important; }
   }
 }

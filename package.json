@@ -26,7 +26,6 @@
     "docs:build": "vite build --config docs/vite.config.ts",
     "docs:dev": "vite --config docs/vite.config.ts",
     "lint": "eslint . --max-warnings=0",
-    "prepublishOnly": "pnpm build",
     "release": "semantic-release",
     "test": "vitest run",
     "test:e2e": "playwright test",

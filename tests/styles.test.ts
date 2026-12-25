@@ -10,7 +10,7 @@ describe('styles.css', () => {
     const outside: string[] = []
     parse('styles.css').walkRules((rule) => {
       if (rule.parent?.type === 'atrule' && (rule.parent as postcss.AtRule).name === 'keyframes') return
-      for (const selector of rule.selectors) if (!/\.fg-|\[class\*="fg-"\]/.test(selector)) outside.push(selector)
+      for (const selector of rule.selectors) if (!/\.fg-|\[class\^="fg-"\]|\[class\*=" fg-"\]/.test(selector)) outside.push(selector)
     })
     expect(outside).toEqual([])
   })

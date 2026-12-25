@@ -11,7 +11,7 @@ export function Tabs({ className, ...props }: ComponentProps<typeof TabsPrimitiv
 
 export interface TabsListProps extends ComponentProps<typeof TabsPrimitive.List> {
   label: string
-  size?: 'sm' | 'md'
+  size?: 'sm' | 'md' | undefined
 }
 
 export function TabsList({ className, label, size = 'md', ...props }: TabsListProps) {

@@ -67,7 +67,7 @@
   .fg-stat-tile__unit { color: var(--color-muted); font-size: var(--text-sm); font-weight: var(--weight-regular); }
   .fg-stat-tile__context { margin: var(--space-1) 0 0; color: var(--color-muted); font-size: var(--text-sm); }
   @media (max-width: 800px) { .fg-stat-tile { padding: var(--space-3); } }
-  @media (hover: hover) { .fg-stat-tile[data-interactive]:hover { background: var(--color-row-hover); } }
+  @media (hover: hover) { .fg-stat-tile[data-interactive]:hover:not([aria-current="page"], [aria-pressed="true"]) { background: var(--color-row-hover); } }
   .fg-stat-tile:is([aria-current="page"], [aria-pressed="true"]) { color: var(--color-nav-current-text); background: var(--color-nav-current); box-shadow: var(--shadow-nav-current); }
   .fg-stat-tile:is([aria-current="page"], [aria-pressed="true"]) :is(.fg-stat-tile__label, .fg-stat-tile__unit, .fg-stat-tile__context) { color: inherit; }
 
