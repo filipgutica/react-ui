@@ -266,3 +266,34 @@ test('choices work from the keyboard', async ({ page, isMobile }) => {
   await page.getByRole('button', { name: 'Board' }).click()
   await expect(page.getByRole('button', { name: 'Board' })).toHaveAttribute('aria-pressed', 'true')
 })
+
+test.describe('the navigation drawer', () => {
+  test.skip(({ isMobile }) => !isMobile)
+
+  for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+    test(`gives focus to the new page's heading by itself, with motion ${reducedMotion}`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion })
+      await open(page, 'pages')
+      const drawer = page.getByRole('dialog', { name: 'Pages' })
+      for (const name of ['Second', 'First']) {
+        await page.getByRole('button', { name: /^Pages/ }).tap()
+        await drawer.getByRole('link', { name }).tap()
+        await expect(drawer).toBeHidden()
+        await expect(page.getByRole('heading', { name })).toBeFocused()
+      }
+      await page.getByRole('button', { name: /^Pages/ }).tap()
+      await page.goBack()
+      await expect(drawer).toBeHidden()
+      await expect(page.getByRole('heading', { name: 'Second' })).toBeFocused()
+    })
+  }
+
+  test('gives focus to its button when the / key opened it and Escape closes it', async ({ page }) => {
+    await open(page, 'pages')
+    await page.keyboard.press('/')
+    await expect(page.getByRole('searchbox', { name: 'Find a page' })).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog', { name: 'Pages' })).toBeHidden()
+    await expect(page.getByRole('button', { name: /^Pages/ })).toBeFocused()
+  })
+})

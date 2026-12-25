@@ -1,69 +1,77 @@
 import interLicence from '@filipgutica/design-system/fonts/OFL-Inter.txt?url&no-inline'
 import monoLicence from '@filipgutica/design-system/fonts/OFL-JetBrains-Mono.txt?url&no-inline'
-import { Button, SegmentedControl } from '@filipgutica/react-ui'
-import type { ComponentType } from 'react'
-import { useEffect, useState } from 'react'
+import { Button } from '@filipgutica/react-ui'
+import { Prose, SiteHeader, SiteNav, SkipLink } from '@filipgutica/react-ui/site'
+import type { SiteNavGroup } from '@filipgutica/react-ui/site'
+import { useEffect, useRef } from 'react'
+import type { ReactNode } from 'react'
 
-const components = import.meta.glob<{ default: ComponentType }>('./examples/*.tsx', { eager: true })
-const sources = import.meta.glob<string>('./examples/*.tsx', { eager: true, query: '?raw', import: 'default' })
+import { componentGroups, findComponentDoc } from './component-docs.js'
+import { examplePages } from './examples.js'
+import { ComponentPage } from './pages/component-page.js'
+import { ExamplePage } from './pages/example-page.js'
+import { HomePage } from './pages/home-page.js'
+import { HeadingContext, PageHeader } from './pages/parts.js'
+import { SandboxPage } from './pages/sandbox-page.js'
+import { ThemesPage } from './pages/themes-page.js'
+import { parseRoute, useHash } from './router.js'
+import { useDocsTheme } from './theme.js'
 
-const examples = [
-  ['tasks', 'Tasks', 'Add, tick, edit, and undo. Each row has separate targets for the check, the task, and its menu.'],
-  ['task-actions', 'Task actions', 'On a touch screen, swipe left for Archive or fully right to complete. The menu, a long press, and a right click offer the same actions.'],
-  ['stat-tiles', 'Stat tiles', 'Headline counts that link to their records or filter the list below.'],
-  ['buttons', 'Buttons', 'One primary action for each decision. A busy button keeps focus.'],
-  ['fields', 'Fields', 'Native inputs with a label, a description, or an error.'],
-  ['choices', 'Choices', 'Checkboxes, switches, segmented controls, radio cards, and a slider.'],
-  ['overlays', 'Overlays', 'A dialog is a bottom sheet on phones. A sheet slides in from an edge.'],
-  ['status', 'Status', 'Alerts, badges, progress, and scores.'],
-  ['structure', 'Structure', 'Cards, tabs, breadcrumbs, and figures.'],
+const links = [
+  { label: 'GitHub', href: 'https://github.com/filipgutica/react-ui' },
+  { label: 'npm', href: 'https://www.npmjs.com/package/@filipgutica/react-ui' },
 ] as const
 
-type Appearance = 'system' | 'light' | 'dark'
+const navigation = (currentHref: string): SiteNavGroup[] => [
+  { items: [{ label: 'Introduction', href: '#/' }, { label: 'Themes', href: '#/themes', terms: 'dark light colour' }, ...examplePages.map(({ slug, title, terms }) => ({ label: title, href: `#/examples/${slug}`, terms }))] },
+  ...componentGroups.map(({ label, components }) => ({ label, items: components.map(({ slug, title, terms }) => ({ label: title, href: `#/components/${slug}`, terms })) })),
+].map(group => ({ ...group, items: group.items.map(item => ({ ...item, current: item.href === currentHref })) }))
 
 export function App() {
-  const [appearance, setAppearance] = useState<Appearance>('system')
+  const hash = useHash()
+  const { page, slug } = parseRoute(hash)
+  const [theme, chooseTheme] = useDocsTheme()
+  const heading = useRef<HTMLHeadingElement>(null)
+
+  let href = ''
+  let title = 'Page not found'
+  let content: ReactNode = (
+    <article>
+      <PageHeader title={title} summary="No page has this address." />
+      <Button asChild><a href="#/">Go to the introduction</a></Button>
+    </article>
+  )
+  const doc = findComponentDoc(slug)
+  const example = examplePages.find(item => item.slug === slug)
+  if (page === 'home') [href, title, content] = ['#/', 'Component library', <HomePage key="home" />]
+  else if (page === 'themes') [href, title, content] = ['#/themes', 'Themes', <ThemesPage key="themes" theme={theme} onThemeChange={chooseTheme} />]
+  else if (page === 'examples' && example) [href, title, content] = [`#/examples/${slug}`, example.title, <ExamplePage key={slug} {...example} />]
+  else if (page === 'components' && doc) [href, title, content] = [`#/components/${slug}`, doc.title, <ComponentPage key={slug} doc={doc} />]
+  else if (page === 'sandbox' && doc) [href, title, content] = [`#/components/${slug}`, `${doc.title} sandbox`, <SandboxPage key={`sandbox-${slug}`} doc={doc} />]
+
+  useEffect(() => { document.title = `${title} · React UI` }, [title])
+  // A new page starts at its top, with focus on its heading. The first page leaves focus alone.
+  const shownHash = useRef(hash)
   useEffect(() => {
-    if (appearance === 'system') delete document.documentElement.dataset.theme
-    else document.documentElement.dataset.theme = appearance
-  }, [appearance])
+    if (shownHash.current === hash) return
+    shownHash.current = hash
+    window.scrollTo(0, 0)
+    heading.current?.focus({ preventScroll: true })
+  }, [hash])
 
   return (
-    <div className="page">
-      <header className="top">
-        <h1>react-ui</h1>
-        <SegmentedControl
-          label="Appearance"
-          size="sm"
-          value={appearance}
-          onValueChange={setAppearance}
-          items={[{ value: 'system', label: 'System' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]}
-        />
-      </header>
-      <p className="lede">Accessible React components on the Filip Gutica design system. Built on shadcn/ui and Radix, with no Tailwind step and no global styles.</p>
-      <pre tabIndex={0} aria-label="Install"><code>pnpm add @filipgutica/react-ui</code></pre>
-      <p className="links">
-        <Button asChild><a href="https://github.com/filipgutica/react-ui/blob/main/docs/API.md">Read the API</a></Button>
-        <Button asChild variant="secondary"><a href="https://github.com/filipgutica/react-ui">GitHub</a></Button>
-      </p>
-      <nav aria-label="Examples"><ul className="contents">{examples.map(([id, title]) => <li key={id}><a href={`#${id}`}>{title}</a></li>)}</ul></nav>
-      <main>
-        {examples.map(([id, title, text]) => {
-          const Example = components[`./examples/${id}.tsx`]!.default
-          return (
-            <section key={id} id={id} aria-labelledby={`${id}-title`}>
-              <h2 id={`${id}-title`}>{title}</h2>
-              <p>{text}</p>
-              <div className="stage"><Example /></div>
-              <details>
-                <summary>Source</summary>
-                <pre tabIndex={0} aria-label={`${title} source`}><code>{sources[`./examples/${id}.tsx`]}</code></pre>
-              </details>
-            </section>
-          )
-        })}
-      </main>
-      <footer>Fonts: <a href={interLicence}>Inter</a> and <a href={monoLicence}>JetBrains Mono</a>, under the SIL Open Font License.</footer>
-    </div>
+    <HeadingContext value={heading}>
+      <SkipLink />
+      <SiteHeader className="docs-header" project="react-ui" links={links} />
+      <div className="docs-shell">
+        <SiteNav className="docs-nav" label="Components" groups={navigation(href)} find={{ label: 'Find a component', noun: 'component' }} destinationRef={heading} />
+        <Prose asChild>
+          <main id="main" className="docs-main">
+            {content}
+            <footer>Fonts: <a href={interLicence}>Inter</a> and <a href={monoLicence}>JetBrains Mono</a>, under the SIL Open Font License.</footer>
+          </main>
+        </Prose>
+      </div>
+    </HeadingContext>
   )
 }

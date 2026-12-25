@@ -12,4 +12,13 @@ export default typescriptEslint.config(
     languageOptions: { globals: { ...globals.browser, ...globals.node } },
     rules: { '@typescript-eslint/consistent-type-imports': ['error', { fixStyle: 'separate-type-imports', prefer: 'type-imports' }] },
   },
+  {
+    files: ['docs/src/**/*.tsx'],
+    rules: {
+      'no-restricted-syntax': ['error', {
+        selector: 'JSXOpeningElement[name.name=/^(button|input|select|textarea|details|summary|dialog|table|kbd|pre)$/]',
+        message: 'Use the component from the library. If it has none, add one there first.',
+      }],
+    },
+  },
 )

@@ -1,8 +1,8 @@
 # API
 
-Every component is a named export of `@filipgutica/react-ui`. Importing JavaScript never loads CSS, and no component writes a `<style>` element, so they work under `style-src 'self'`.
+Every component is a named export of `@filipgutica/react-ui`, or of `@filipgutica/react-ui/site` for [project sites](#project-sites). Importing JavaScript never loads CSS, and no component writes a `<style>` element, so they work under `style-src 'self'`.
 
-- Each component passes `className`, `style`, `ref`, `data-*`, `aria-*`, and its element's other native props to the element it draws. `SearchField`, `Checkbox`, `Switch`, and `RadioCard` draw a wrapper: it takes `className` and `style`, and the control takes the rest.
+- Each component passes `className`, `style`, `ref`, `data-*`, `aria-*`, and its element's other native props to the element it draws. `SearchField`, `Checkbox`, `Switch`, and `RadioCard` draw a wrapper: it takes `className` and `style`, and the control takes the rest. `Table` does the same with the box that scrolls.
 - `sm`, `md` (the default), and `lg` are the control sizes. At 800px and below every size has a 44px target. A small filled button still draws 32px inside it.
 - State props are controlled or uncontrolled, as in React: `value` with `onValueChange`, `checked` with `onCheckedChange`, `open` with `onOpenChange`, or a `default*` prop.
 
@@ -18,7 +18,7 @@ Every component is a named export of `@filipgutica/react-ui`. Importing JavaScri
 | `StatTiles` | A grid for tiles: two to a row on phones. |
 | `StatTile` | `label`, `value`, `unit`, `context`, `icon`, `current`, and one of `href`, `onClick`, or `asChild` |
 | `UndoBar` | `open`, `onOpenChange(open)`, `message`, `onUndo()`, `undoLabel = 'Undo'`, `duration = 10000` |
-| `SearchField` | `label`, `value`, `defaultValue`, `onValueChange(text)`, `size`, and native input props |
+| `SearchField` | `label`, `value`, `defaultValue`, `onValueChange(text)`, `size`, `invalid`, `shortcut`, and native input props. `shortcut` shows a key and names it for a screen reader. Your page handles the key. |
 
 ### TaskRow
 
@@ -150,3 +150,37 @@ Keep it mounted and set `open`. It announces `message`, calls `onOpenChange(fals
 | `Progress` | `label`, `value: number \| null`, `max = 100`. `null` is indeterminate. |
 | `Score` | `score`, `max = 3` |
 | `Figure` | `caption`, `number`, `children` |
+| `Table` | `label` names the region that scrolls. Put a native `<thead>` and `<tbody>` inside. |
+| `Kbd` | One key, as its text |
+| `CodeBlock` | `code`, `language = 'text'`, `title`, `copyable = true`, `lineNumbers`, `wrap`, `variant = 'default'`: `default`, `compact`, `embedded`. `actions` |
+| `Example` | `code`, `language = 'text'`, `caption`, and the live preview as `children` |
+
+### CodeBlock
+
+- It colours `tsx`, `ts`, `jsx`, `js`, `json`, `css`, `html`, `yaml`, and `bash`. Any other language stays plain.
+- [Shiki](https://shiki.style) does the colouring, in the browser and on demand. A page that shows no code block downloads none of it, and a server renders plain code. Installing this package installs Shiki too.
+- Copy copies `code` exactly. When it fails, the block says so.
+- Use `compact` for one command.
+
+### useActiveSection
+
+`useActiveSection({ targetIds })` gives the id of the section that the reader is in. It follows scrolling, and the page's `scroll-padding-top`. `SiteNav` uses it for `#id` links.
+
+## Project sites
+
+Import these from `@filipgutica/react-ui/site`, and load `site.css` after `styles.css`.
+
+| Export | Props |
+| --- | --- |
+| `SiteHeader` | `project`, `links = []`: `{ label, href, current? }[]`, `projectsUrl`, `children` in place of the appearance picker |
+| `SiteNav` | `label`, `groups: { label?, items: { label, href, current?, code?, terms? }[] }[]`, `find: { label, noun? }`, `destinationRef` |
+| `SiteAppearancePicker` | `value`, `onValueChange(choice)`, `label`, `size` |
+| `SkipLink` | `targetId = 'main'` |
+| `CommandList` | `items: { command, description? }[]`, `copyable = true`, `commandHeader`, `descriptionHeader` |
+| `Prose` | Type for native headings, paragraphs, and lists. `asChild` |
+| `Steps` | An `<ol>` of steps. Start each `<li>` with a heading. |
+| `useSiteAppearance` | Returns `choice`, `appearance`, and `chooseAppearance(choice)`. `applyToRoot = true` sets `data-theme` on `<html>`. |
+
+- **Project menu.** `project` is the id of your site in the [shared list](https://filipgutica.github.io/ui/projects.json). The menu shows its built-in copy first, then the shared list. When the shared list is older and lacks your site, the menu keeps your entry. `projectsUrl={null}` requests nothing.
+- **Appearance.** Every project site shares one choice, in `localStorage` under `tool-site-theme`. To apply it before the first paint, serve `siteThemeBootScript` as a blocking script in `<head>`. It is a file, not an inline script, when your policy has no inline scripts.
+- **Navigation.** At 800px and below `SiteNav` is a button that opens a drawer. Give `destinationRef` your page's heading with `tabIndex={-1}`, so focus goes there after the reader picks a page. `/` focuses Find. The reader can turn that key off, and every project site keeps the choice, under `tool-site-shortcuts`.

@@ -1,6 +1,8 @@
 import '@filipgutica/react-ui/tokens.css'
 import '@filipgutica/react-ui/styles.css'
-import { StrictMode, useRef, useState } from 'react'
+import '@filipgutica/react-ui/site.css'
+import { SiteNav } from '@filipgutica/react-ui/site'
+import { StrictMode, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { ComponentType } from 'react'
 
@@ -41,11 +43,30 @@ function Stubborn() {
   )
 }
 
+// Pages behind a hash router that moves no focus of its own.
+function Pages() {
+  const [hash, setHash] = useState(location.hash)
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    const follow = () => setHash(location.hash)
+    window.addEventListener('hashchange', follow)
+    return () => window.removeEventListener('hashchange', follow)
+  }, [])
+  const items = ['First', 'Second'].map(label => ({ label, href: `#/${label.toLowerCase()}`, current: hash === `#/${label.toLowerCase()}` }))
+  return (
+    <>
+      <SiteNav label="Pages" groups={[{ items }]} find={{ label: 'Find a page' }} destinationRef={heading} />
+      <h1 key={hash} ref={heading} tabIndex={-1}>{items.find(item => item.current)?.label ?? 'Start'}</h1>
+    </>
+  )
+}
+
 const name = new URLSearchParams(location.search).get('example')
 const shown = Object.entries(examples).filter(([path]) => !name || path.endsWith(`/${name}.tsx`))
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     {shown.map(([path, { default: Example }]) => <Example key={path} />)}
     {name === 'stubborn' ? <Stubborn /> : null}
+    {name === 'pages' ? <Pages /> : null}
   </StrictMode>,
 )

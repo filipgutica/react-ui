@@ -7,6 +7,7 @@ import { cx } from '../lib/cx.js'
 import { SearchIcon } from '../lib/icons.js'
 import type { ControlSize } from '../lib/types.js'
 import { useControllable } from '../lib/use-controllable.js'
+import { Kbd } from './kbd.js'
 
 const FieldContext = createContext<{ controlId: string, helpId: string | undefined, invalid: boolean } | null>(null)
 
@@ -86,15 +87,18 @@ export interface SearchFieldProps extends Omit<InputProps, 'type' | 'value' | 'd
   value?: string | undefined
   defaultValue?: string | undefined
   onValueChange?: ((value: string) => void) | undefined
+  /** The key that focuses the field, such as "/". The field shows it while empty. The page listens for the key. */
+  shortcut?: string | undefined
 }
 
-export function SearchField({ className, style, label, size = 'md', value, defaultValue = '', onValueChange, onChange, onKeyDown, ...props }: SearchFieldProps) {
+export function SearchField({ className, style, label, size = 'md', value, defaultValue = '', onValueChange, shortcut, onChange, onKeyDown, ...props }: SearchFieldProps) {
   const [query, setQuery] = useControllable({ value, defaultValue, onChange: onValueChange })
   return (
     <div data-slot="search-field" className={cx('fg-search', className)} style={style}>
       <SearchIcon />
       <Input
         aria-label={label}
+        aria-keyshortcuts={shortcut}
         enterKeyHint="search"
         autoComplete="off"
         {...props}
@@ -113,6 +117,7 @@ export function SearchField({ className, style, label, size = 'md', value, defau
           setQuery('')
         }}
       />
+      {shortcut && !query ? <Kbd aria-hidden="true">{shortcut}</Kbd> : null}
     </div>
   )
 }

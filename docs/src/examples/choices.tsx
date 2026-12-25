@@ -3,11 +3,9 @@ import { Checkbox, RadioCard, RadioCardGroup, SegmentedControl, Slider, Switch, 
 export default function Choices() {
   return (
     <>
-      <div className="row">
-        <Checkbox defaultChecked>Email me updates</Checkbox>
-        <Checkbox round>Round</Checkbox>
-        <Checkbox disabled>Not available</Checkbox>
-      </div>
+      <Checkbox defaultChecked>Email me updates</Checkbox>
+      <Checkbox round>Round</Checkbox>
+      <Checkbox disabled>Not available</Checkbox>
       <Switch label="Reminders" description="One notice when a task is due" defaultChecked />
       <SegmentedControl label="View" defaultValue="list" items={[{ value: 'list', label: 'List' }, { value: 'board', label: 'Board' }, { value: 'map', label: 'Map' }]} />
       <RadioCardGroup aria-label="Plan" defaultValue="solo">
