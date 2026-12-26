@@ -30,12 +30,14 @@ function Stubborn() {
     <>
       <OverflowMenu label="Fixture menu" items={[{ id: 'one', label: 'One' }, { id: 'off', label: 'Off', disabled: true }, { id: 'edit', label: 'Edit' }]} onSelect={id => setOpen(id === 'edit')} />
       <button type="button" ref={after}>After the menu</button>
+      <Input aria-label="Search" />
       <Button hidden>Hidden</Button>
       <TaskList label="Fixture tasks"><TaskRow title="Call Sam" disabled note={<><span>Not saved</span> <Button size="sm" variant="secondary">Retry</Button></>} /></TaskList>
       <Dialog open={open} onOpenChange={() => setAsked(asked + 1)}>
         <DialogContent showCloseButton={false} initialFocusRef={text ? undefined : title} finalFocusRef={moved ? after : undefined}>
           <DialogHeader start={<Button variant="text" onClick={() => setOpen(false)}>Discard</Button>} end={<Button>Save</Button>}><DialogTitle>Unsaved</DialogTitle></DialogHeader>
-          <DialogBody><Field label="Asked"><Input readOnly value={asked} /></Field>
+          <DialogBody><OverflowMenu label="Dialog menu" items={[{ id: 'one', label: 'Inside' }]} onSelect={() => {}} />
+            <Field label="Asked"><Input readOnly value={asked} /></Field>
             <Field label="Title"><Input ref={title} value={text} onChange={event => setText(event.currentTarget.value)} /></Field>
             <Button onClick={() => { setMoved(true); setOpen(false) }}>Move on</Button>
           </DialogBody>

@@ -27,8 +27,29 @@ try {
     include: ['*.tsx'],
   }))
   write('index.html', '<!doctype html><title>Consumer</title><div id="root"></div><script type="module" src="/main.tsx"></script>')
-  write('app.tsx', `import { Button, ChipGroup, QuickEntry, StatTile, TaskList, TaskRow } from '@filipgutica/react-ui'
+  write('app.tsx', `import { useRef, type ComponentProps } from 'react'
+import { Button, ChipGroup, OverflowMenu, Progress, QuickEntry, Slider, StatTile, Switch, Tabs, TabsContent, TabsList, TabsTrigger, TaskList, TaskRow, ToggleButton } from '@filipgutica/react-ui'
 const editable = false as boolean
+// An app's own wrappers take the props of the part they wrap.
+const Views = ({ onValueChange, ...props }: ComponentProps<typeof Tabs>) => <Tabs activationMode="manual" {...props} onValueChange={(value: string) => onValueChange?.(value)} />
+const Controls = () => {
+  const alerts = useRef<HTMLButtonElement>(null)
+  const volume = useRef<HTMLSpanElement>(null)
+  return (
+    <form>
+      <Views defaultValue="open" dir="ltr">
+        <TabsList label="Tasks" loop={false}><TabsTrigger value="open">Open</TabsTrigger><TabsTrigger value="done" disabled>Done</TabsTrigger></TabsList>
+        <TabsContent value="open">Open tasks</TabsContent>
+        <TabsContent value="done" forceMount asChild><section>Done tasks</section></TabsContent>
+      </Views>
+      <Switch ref={alerts} label="Alerts" name="alerts" value="yes" onCheckedChange={(checked: boolean) => checked} onClick={event => event.currentTarget.form} />
+      <ToggleButton defaultPressed onPressedChange={(pressed: boolean) => pressed}>Focus</ToggleButton>
+      <Slider ref={volume} label="Volume" name="volume" step={5} inverted onValueChange={(value: number) => value.toFixed()} />
+      <Progress label="Upload" value={null} getValueLabel={(value, max) => \`\${value} of \${max}\`} />
+      <OverflowMenu label="More" items={[{ id: 'edit', label: 'Edit' }]} onSelect={(id: string) => id} />
+    </form>
+  )
+}
 export const App = () => (
   <>
     <QuickEntry label="New task" onAdd={(text: string) => text}>
@@ -37,6 +58,7 @@ export const App = () => (
     <StatTile label="Today" value={3} href="/today" />
     <TaskList label="Tasks"><TaskRow title="Buy milk" onEdit={editable ? () => {} : undefined} /></TaskList>
     <Button asChild><a href="/">Home</a></Button>
+    <Controls />
   </>
 )
 `)
@@ -48,15 +70,18 @@ createRoot(document.getElementById('root')!).render(<App />)
 `)
   write('server.mjs', `import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
-import { CodeBlock, TaskList, TaskRow } from '@filipgutica/react-ui'
+import { Button, CodeBlock, Slider, Tabs, TabsContent, TabsList, TabsTrigger, TaskList, TaskRow } from '@filipgutica/react-ui'
 import { SiteHeader, SiteNav } from '@filipgutica/react-ui/site'
 const html = [
   createElement(TaskList, { label: 'Tasks' }, createElement(TaskRow, { title: 'Buy milk' })),
   createElement(SiteHeader, { project: 'react-ui' }),
   createElement(SiteNav, { label: 'Pages', groups: [{ items: [{ label: 'First page', href: '/' }] }] }),
   createElement(CodeBlock, { language: 'sh', code: 'pnpm build' }),
+  createElement(Button, { asChild: true }, createElement('a', { href: '/' }, 'Home page')),
+  createElement(Slider, { label: 'Volume', defaultValue: 40 }),
+  createElement(Tabs, { defaultValue: 'a' }, createElement(TabsList, { label: 'Views' }, createElement(TabsTrigger, { value: 'a' }, 'A')), createElement(TabsContent, { value: 'a' }, 'Panel A')),
 ].map(element => renderToString(element)).join('')
-for (const text of ['Buy milk', 'React UI', 'First page', 'pnpm build']) if (!html.includes(text)) throw new Error(\`Server rendering lost "\${text}"\`)
+for (const text of ['Buy milk', 'React UI', 'First page', 'pnpm build', '>Home page</a>', 'value="40"', 'Panel A']) if (!html.includes(text)) throw new Error(\`Server rendering lost "\${text}"\`)
 `)
   write('site.tsx', `import '@filipgutica/react-ui/tokens.css'
 import '@filipgutica/react-ui/styles.css'

@@ -101,11 +101,11 @@ Keep it mounted and set `open`. It announces `message`, calls `onOpenChange(fals
 | `Textarea` | Native props, `invalid` |
 | `Select` | A native `<select>`: native props, `size`, `invalid`, `<option>` children |
 | `Checkbox` | A native checkbox: native props, `onCheckedChange(checked)`, `round`, `size`, `children` as the label |
-| `Switch` | `checked`, `defaultChecked`, `onCheckedChange(checked)`, `label`, `description`, `size`, `disabled` |
+| `Switch` | `checked`, `defaultChecked`, `onCheckedChange(checked)`, `label`, `description`, `size`, `disabled`. In a form: `name`, `value = 'on'`, `required` |
 | `ToggleButton` | `pressed`, `defaultPressed`, `onPressedChange(pressed)`, `description`, `size`, `children` |
 | `SegmentedControl<T>` | `label`, `items: { value, label, icon?, disabled? }[]`, `value`, `defaultValue`, `onValueChange(value)`, `iconOnly`, `size`, `disabled` |
 | `RadioCardGroup`, `RadioCard` | Native radios: `name`, `value`, `defaultValue`, `onValueChange(value)`, `disabled`; each card has `value` and `disabled` |
-| `Slider` | `label`, `value: number`, `defaultValue`, `onValueChange(value)`, `min`, `max`, `step`, `size`, `disabled` |
+| `Slider` | `label`, `value: number`, `defaultValue`, `onValueChange(value)`, `min`, `max`, `step`, `inverted`, `size`, `disabled`, `name`, `form` |
 
 `Input`, `Textarea`, and `Select` keep React's own `value` and `onChange`.
 
@@ -145,9 +145,9 @@ Keep it mounted and set `open`. It announces `message`, calls `onOpenChange(fals
 | `Alert` | `tone = 'neutral'`: `neutral`, `info`, `success`, `warning`, `danger`. `danger` is `role="alert"`; the others are `role="status"`. |
 | `Badge` | `tone`, as for `Alert` |
 | `Card` | Parts: `Card`, `CardHeader`, `CardTitle` (an `h3`; `asChild` for another level), `CardActions`, `CardBody`, `CardFooter` |
-| `Tabs` | Parts: `Tabs` (`value`, `defaultValue`, `onValueChange`), `TabsList` (`label`, `size`), `TabsTrigger` (`value`), `TabsContent` (`value`). A list that does not fit scrolls sideways, fades the edges that hide tabs, and keeps the selected tab in view. |
+| `Tabs` | Parts: `Tabs` (`value`, `defaultValue`, `onValueChange`, `activationMode`, `orientation`), `TabsList` (`label`, `size`, `loop`), `TabsTrigger` (`value`), `TabsContent` (`value`, `forceMount`). Each takes `asChild`. The arrow keys pass disabled tabs and follow the page's direction. A list that does not fit scrolls sideways, fades the edges that hide tabs, and keeps the selected tab in view. |
 | `Breadcrumbs` | `items: { label, href? }[]`; the last item is the current page. `label = 'Breadcrumb'` |
-| `Progress` | `label`, `value: number \| null`, `max = 100`. `null` is indeterminate. |
+| `Progress` | `label`, `value: number \| null`, `max = 100`, `getValueLabel(value, max)`. `null` is indeterminate. |
 | `Score` | `score`, `max = 3` |
 | `Figure` | `caption`, `number`, `children` |
 | `Table` | `label` names the region that scrolls. Put a native `<thead>` and `<tbody>` inside. |

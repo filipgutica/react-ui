@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react'
-import { Slot } from 'radix-ui'
 
 import { cx } from '../lib/cx.js'
+import { Slot } from '../lib/slot.js'
 
 export interface ProseProps extends ComponentProps<'div'> {
   /** Draws the single child, such as `main` or `article`, as the column. */
@@ -10,7 +10,7 @@ export interface ProseProps extends ComponentProps<'div'> {
 
 /** Sets the type of the native headings, paragraphs, and lists inside it, for a page that people read. */
 export function Prose({ className, asChild = false, ...props }: ProseProps) {
-  const Comp = asChild ? Slot.Root : 'div'
+  const Comp = asChild ? Slot : 'div'
   return <Comp data-slot="prose" className={cx('fg-site-prose', className)} {...props} />
 }
 

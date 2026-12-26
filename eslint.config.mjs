@@ -4,7 +4,7 @@ import globals from 'globals'
 import typescriptEslint from 'typescript-eslint'
 
 export default typescriptEslint.config(
-  { ignores: ['dist/**', 'docs-dist/**', 'test-results/**', 'playwright-report/**', '.pnpm-store/**'] },
+  { ignores: ['dist/**', 'docs-dist/**', 'test-results/**', 'playwright-report/**', '.pnpm-store/**', 'shadcn/**'] },
   eslint.configs.recommended,
   ...typescriptEslint.configs.recommended,
   reactHooks.configs.flat.recommended,

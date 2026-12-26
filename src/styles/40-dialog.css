@@ -104,8 +104,8 @@
 
   .fg-overflow-menu { display: inline-flex; }
   .fg-overflow-menu__trigger { width: var(--control-sm); height: var(--control-sm); }
+  .fg-overflow-menu__positioner { z-index: 3; }
   .fg-overflow-menu__content {
-    z-index: 3;
     display: grid;
     min-width: 180px;
     padding: var(--space-1);
@@ -118,13 +118,13 @@
   }
   .fg-overflow-menu__item { display: flex; align-items: center; gap: var(--space-2); min-height: max(var(--row), var(--control-sm)); padding: 0 var(--space-3); border-radius: calc(var(--radius-panel) - var(--space-1)); -webkit-user-select: none; user-select: none; }
   .fg-overflow-menu__item[data-tone="danger"] { color: color-mix(in srgb, var(--color-error) 75%, var(--color-status-ink)); }
-  .fg-overflow-menu__item[data-highlighted] { background: var(--color-row-hover); }
+  .fg-overflow-menu__item[data-highlighted]:not([data-disabled]) { background: var(--color-row-hover); }
   .fg-overflow-menu__item[data-disabled] { opacity: 0.58; cursor: not-allowed; }
   .fg-overflow-menu__separator { height: 1px; margin: var(--space-1) calc(var(--space-1) * -1); background: var(--color-border-subtle); }
 
   @media (forced-colors: active) {
-    .fg-overflow-menu__item[data-highlighted] { forced-color-adjust: none; color: HighlightText; background: Highlight; }
-    .fg-overflow-menu__item[data-highlighted]:focus-visible { outline-color: HighlightText; }
+    .fg-overflow-menu__item[data-highlighted]:not([data-disabled]) { forced-color-adjust: none; color: HighlightText; background: Highlight; }
+    .fg-overflow-menu__item[data-highlighted]:not([data-disabled]):focus-visible { outline-color: HighlightText; }
     .fg-overflow-menu__separator { forced-color-adjust: none; background: CanvasText; }
   }
 }

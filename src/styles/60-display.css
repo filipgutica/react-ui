@@ -59,7 +59,7 @@
   .fg-tabs__tab { --fg-tabs-pad: 0.625rem; position: relative; display: inline-flex; flex: none; align-items: center; min-height: var(--control-md); padding: 0 var(--fg-tabs-pad); border: 0; border-radius: var(--radius-inline); color: var(--color-muted); font-weight: var(--weight-medium); line-height: 1; white-space: nowrap; transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out); }
   .fg-tabs__list[data-size="sm"] .fg-tabs__tab { --fg-tabs-pad: var(--space-2); min-height: var(--control-sm); font-size: var(--text-sm); }
   .fg-tabs__list[data-glide] .fg-tabs__tab { transition: color 260ms ease; }
-  @media (hover: hover) { .fg-tabs__tab:hover:where(:not(:disabled)) { color: var(--color-text); background: var(--color-row-hover); } }
+  @media (hover: hover) { .fg-tabs__tab:hover:where(:not([aria-disabled="true"])) { color: var(--color-text); background: var(--color-row-hover); } }
   /* Every tab has the layer, so a glide can read the one it leaves. */
   .fg-tabs__tab::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; }
   .fg-tabs__tab[aria-selected="true"] { color: var(--color-nav-current-text); background: transparent; }

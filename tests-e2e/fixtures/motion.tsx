@@ -11,12 +11,12 @@ const useRestored = (value: string | undefined, set: (value: string) => void) =>
   useEffect(() => { if (value) set(value) }, [value, set])
 }
 
-function Strip({ label, start = 'Up', restored, dir, count = names.length }: { label: string, start?: string, restored?: string, dir?: 'rtl', count?: number }) {
+function Strip({ label, start = 'Up', restored, count = names.length }: { label: string, start?: string, restored?: string, count?: number }) {
   const [value, setValue] = useState(start)
   useRestored(restored, setValue)
   const shown = names.slice(0, count)
   return (
-    <Tabs value={value} onValueChange={setValue} dir={dir}>
+    <Tabs value={value} onValueChange={setValue}>
       <TabsList label={label}>{shown.map(name => <TabsTrigger key={name} value={name}>{name}</TabsTrigger>)}</TabsList>
       {shown.map(name => <TabsContent key={name} value={name}>{`${name} panel`}</TabsContent>)}
     </Tabs>
@@ -40,7 +40,7 @@ export function Motion() {
       <Switch label="Motion switch" />
       <ToggleButton>Motion toggle</ToggleButton>
       <div className="narrow"><Strip label="Narrow tabs" /></div>
-      <div className="narrow" dir="rtl"><Strip label="Right-to-left tabs" dir="rtl" /></div>
+      <div className="narrow" dir="rtl"><Strip label="Right-to-left tabs" /></div>
       <div className="narrow"><Strip label="Growing tabs" count={count} /></div>
       <button type="button" onClick={() => setCount(names.length)}>Add tabs</button>
     </>

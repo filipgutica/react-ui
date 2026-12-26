@@ -2,9 +2,9 @@
 
 import { useId } from 'react'
 import type { ComponentProps, ReactNode } from 'react'
-import { Progress as ProgressPrimitive, Slot } from 'radix-ui'
 
 import { cx } from '../lib/cx.js'
+import { Slot } from '../lib/slot.js'
 import type { Tone } from '../lib/types.js'
 
 export interface AlertProps extends ComponentProps<'div'> {
@@ -37,7 +37,7 @@ export interface CardTitleProps extends ComponentProps<'h3'> {
 }
 
 export function CardTitle({ className, asChild = false, ...props }: CardTitleProps) {
-  const Comp = asChild ? Slot.Root : 'h3'
+  const Comp = asChild ? Slot : 'h3'
   return <Comp data-slot="card-title" className={cx('fg-card__title', className)} {...props} />
 }
 
@@ -80,20 +80,36 @@ export function Breadcrumbs({ className, items, label = 'Breadcrumb', ...props }
   )
 }
 
-export interface ProgressProps extends Omit<ComponentProps<typeof ProgressPrimitive.Root>, 'asChild' | 'children' | 'value' | 'max'> {
+export interface ProgressProps extends Omit<ComponentProps<'div'>, 'children'> {
   label: string
   /** Null while the amount is unknown. */
   value: number | null
   max?: number | undefined
+  /** The amount as a screen reader says it. Left out, it is a percentage. */
+  getValueLabel?: ((value: number, max: number) => string) | undefined
 }
 
-export function Progress({ className, label, value, max = 100, ...props }: ProgressProps) {
+const percentage = (value: number, max: number): string => `${Math.round((value / max) * 100)}%`
+
+export function Progress({ className, label, value, max = 100, getValueLabel = percentage, ...props }: ProgressProps) {
   const limit = max > 0 ? max : 100
   const amount = value === null || !Number.isFinite(value) ? null : Math.min(limit, Math.max(0, value))
+  const state = amount === null ? 'indeterminate' : amount === limit ? 'complete' : 'loading'
   return (
-    <ProgressPrimitive.Root data-slot="progress" aria-label={label} className={cx('fg-progress', className)} value={amount} max={limit} {...props}>
-      <ProgressPrimitive.Indicator className="fg-progress__indicator" style={amount === null ? undefined : { transform: `translateX(-${100 - (amount / limit) * 100}%)` }} />
-    </ProgressPrimitive.Root>
+    <div
+      data-slot="progress"
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={limit}
+      aria-valuenow={amount ?? undefined}
+      aria-valuetext={amount === null ? undefined : getValueLabel(amount, limit)}
+      data-state={state}
+      className={cx('fg-progress', className)}
+      {...props}
+    >
+      <div className="fg-progress__indicator" data-state={state} style={amount === null ? undefined : { transform: `translateX(-${100 - (amount / limit) * 100}%)` }} />
+    </div>
   )
 }
 

@@ -5,3 +5,5 @@ node_modules
 playwright-report
 test-results
 *.tgz
+shadcn/*
+!shadcn/tailwind.css
