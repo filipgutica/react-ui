@@ -18,7 +18,8 @@ export function Tabs({ className, value, defaultValue, onValueChange, ...props }
     defaultValue,
     onChange: (next) => { if (next !== undefined) onValueChange?.(next) },
   })
-  // Radix reports one click twice, on the press and on the focus that follows, until the new value renders.
+  // Radix reports one click twice, on the press and on the focus that follows, until the new value renders. An app that owns the
+  // value may keep the old one, so it hears every attempt.
   const asked = useRef(selected)
   useLayoutEffect(() => { asked.current = selected })
   return (
@@ -29,7 +30,7 @@ export function Tabs({ className, value, defaultValue, onValueChange, ...props }
         {...props}
         value={selected ?? ''}
         onValueChange={(next) => {
-          if (next === asked.current) return
+          if (value === undefined && next === asked.current) return
           asked.current = next
           setSelected(next)
         }}

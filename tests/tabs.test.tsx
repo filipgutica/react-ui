@@ -22,6 +22,19 @@ describe('Tabs', () => {
     expect(screen.getByText('Panel B')).toBeTruthy()
   })
 
+  it('asks again each time, when the app owns the value and keeps it', async () => {
+    const change = vi.fn()
+    render(
+      <Tabs value="a" activationMode="manual" onValueChange={change}>
+        <TabsList label="Views"><TabsTrigger value="a">A</TabsTrigger><TabsTrigger value="b">B</TabsTrigger></TabsList>
+      </Tabs>,
+    )
+    await userEvent.click(screen.getByRole('tab', { name: 'B' }))
+    await userEvent.keyboard('{Enter}')
+    expect(change.mock.calls).toEqual([['b'], ['b']])
+    expect(screen.getByRole('tab', { name: 'A' }).getAttribute('aria-selected')).toBe('true')
+  })
+
   it('keeps the list\'s ref on its element when the element changes', () => {
     const ref = createRef<HTMLDivElement>()
     const view = (host: React.ReactElement) => <Tabs><TabsList asChild label="Views" ref={ref}>{host}</TabsList></Tabs>
