@@ -11,6 +11,7 @@ import { useControllable } from '../lib/use-controllable.js'
 import { useGlide } from '../lib/use-glide.js'
 import { useMergedRef } from '../lib/use-merged-ref.js'
 import { useScrollStrip } from '../lib/use-scroll-strip.js'
+import { withVeto } from '../lib/with-veto.js'
 
 const SelectedTab = createContext<string | undefined>(undefined)
 
@@ -55,7 +56,7 @@ export interface TabsListProps extends ComponentProps<'div'> {
 
 const selectedTab = '[role="tab"][aria-selected="true"]'
 
-export function TabsList({ ref, className, label, size = 'md', loop = true, asChild = false, children, onKeyDown, ...props }: TabsListProps) {
+export function TabsList({ ref, className, label, size = 'md', loop = true, asChild = false, children, onFocus, onKeyDown, ...props }: TabsListProps) {
   const value = useContext(SelectedTab)
   const list = useRef<HTMLDivElement>(null)
   useGlide({ container: list, value, selected: selectedTab })
@@ -71,6 +72,11 @@ export function TabsList({ ref, className, label, size = 'md', loop = true, asCh
       ref={useMergedRef(ref, list)}
       activateOnFocus={useContext(TabsActivation) !== 'manual'}
       loopFocus={loop}
+      onFocus={(event) => {
+        onFocus?.(event)
+        // With no tab selected, Base UI starts at the first one even when it is disabled.
+        if (event.target.matches('[aria-disabled="true"]')) event.currentTarget.querySelector<HTMLElement>('[role="tab"]:not([aria-disabled="true"])')?.focus()
+      }}
       onKeyDown={(event) => {
         onKeyDown?.(event)
         moveFocus(event, { items: '[role="tab"]', vertical: event.currentTarget.getAttribute('aria-orientation') === 'vertical', loop })
@@ -85,8 +91,9 @@ export interface TabsTriggerProps extends Omit<ComponentProps<'button'>, 'value'
   asChild?: boolean | undefined
 }
 
-export function TabsTrigger({ className, value, asChild = false, children, ...props }: TabsTriggerProps) {
+export function TabsTrigger({ className, value, asChild = false, children, onMouseDown, onClick, onFocus, onKeyDown, ...props }: TabsTriggerProps) {
   const child = renderChild(asChild, children)
+  const refused = useRef(false)
   return (
     <BaseTabs.Tab
       data-slot="tabs-trigger"
@@ -96,6 +103,18 @@ export function TabsTrigger({ className, value, asChild = false, children, ...pr
       {...props}
       {...child}
       value={value}
+      // A press selects on its focus or its click. An app that prevents the press refuses both.
+      onMouseDown={(event) => {
+        onMouseDown?.(event)
+        refused.current = event.defaultPrevented
+      }}
+      onClick={(event) => {
+        onClick?.(event)
+        if (refused.current) event.preventBaseUIHandler()
+        refused.current = false
+      }}
+      onFocus={withVeto(onFocus)}
+      onKeyDown={withVeto(onKeyDown)}
     />
   )
 }

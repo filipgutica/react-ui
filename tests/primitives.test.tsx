@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
-import { createRef, StrictMode } from 'react'
+import { createRef, StrictMode, useState } from 'react'
 import { renderToString } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -85,6 +85,40 @@ describe('Tabs', () => {
     expect(selected()).toEqual(['C'])
   })
 
+  it('gives the tab stop to the first tab that is on when none is selected', async () => {
+    render(<Tabs><TabsList label="Views"><TabsTrigger value="a" disabled>A</TabsTrigger><TabsTrigger value="b">B</TabsTrigger></TabsList></Tabs>)
+    await userEvent.tab()
+    expect(document.activeElement?.textContent).toBe('B')
+  })
+
+  it('leaves the tab as it is when the app prevents a press, a focus, or a key', async () => {
+    const change = vi.fn()
+    const stop = (event: { preventDefault: () => void }) => event.preventDefault()
+    render(
+      <Tabs defaultValue="a" onValueChange={change}>
+        <TabsList label="Views">
+          <TabsTrigger value="a">A</TabsTrigger>
+          <TabsTrigger value="b" onMouseDown={stop} onFocus={stop}>B</TabsTrigger>
+          <TabsTrigger value="c" asChild><button onMouseDown={stop} onFocus={stop} onKeyDown={stop}>C</button></TabsTrigger>
+        </TabsList>
+      </Tabs>,
+    )
+    await userEvent.click(screen.getByRole('tab', { name: 'B' }))
+    await userEvent.click(screen.getByRole('tab', { name: 'C' }))
+    screen.getByRole('tab', { name: 'A' }).focus()
+    await userEvent.keyboard('{ArrowRight}{ArrowRight} ')
+    expect(document.activeElement?.textContent).toBe('C')
+    expect(change).not.toHaveBeenCalled()
+  })
+
+  it('selects a tab drawn as a link whose click the app prevents', () => {
+    render(<Tabs defaultValue="a"><TabsList label="Views"><TabsTrigger value="a">A</TabsTrigger><TabsTrigger value="b" asChild><a href="#b" onClick={event => event.preventDefault()}>B</a></TabsTrigger></TabsList></Tabs>)
+    // Safari does not focus a pressed link, so only the click arrives.
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'B' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'B' }))
+    expect(selected()).toEqual(['B'])
+  })
+
   it('waits for Enter with manual activation', async () => {
     render(<Example defaultValue="a" activationMode="manual" />)
     await userEvent.tab()
@@ -161,6 +195,27 @@ describe('Switch and ToggleButton', () => {
     expect(change.mock.calls).toEqual([[true], [false]])
   })
 
+  it('a toggle button keeps the native props of a button', () => {
+    render(<><form id="settings" /><ToggleButton type="submit" form="settings" name="action" value="save">Save</ToggleButton></>)
+    const { type, name, value } = screen.getByRole<HTMLButtonElement>('button')
+    expect([type, name, value, screen.getByRole('button').getAttribute('form')]).toEqual(['submit', 'action', 'save', 'settings'])
+  })
+
+  it('a switch and a slider go back with their form, whoever owns the value', async () => {
+    const Owned = () => {
+      const [on, setOn] = useState(false)
+      return <Switch label="Owned" checked={on} onCheckedChange={setOn} />
+    }
+    render(<form><Switch label="Alerts" name="alerts" defaultChecked /><Owned /><Slider label="Volume" name="volume" defaultValue={40} /><button type="reset">Reset</button></form>)
+    const shown = () => [...screen.getAllByRole('switch').map(control => control.getAttribute('aria-checked')), screen.getByRole('slider').getAttribute('aria-valuenow')]
+    for (const control of screen.getAllByRole('switch')) await userEvent.click(control)
+    fireEvent.keyDown(screen.getByRole('slider'), { key: 'ArrowRight' })
+    expect(shown()).toEqual(['false', 'true', '41'])
+    await userEvent.click(screen.getByRole('button', { name: 'Reset' }))
+    expect(shown()).toEqual(['true', 'false', '40'])
+    expect([...new FormData(document.querySelector('form')!)]).toEqual([['alerts', 'on'], ['volume', '40']])
+  })
+
   it('a switch submits its value with a form, and nothing while it is off or disabled', async () => {
     render(<form><Switch label="A" name="a" defaultChecked /><Switch label="B" name="b" value="yes" defaultChecked /><Switch label="C" name="c" /><Switch label="D" name="d" defaultChecked disabled /></form>)
     const data = () => [...new FormData(document.querySelector('form')!)]
@@ -181,6 +236,22 @@ describe('Slider', () => {
     fireEvent.keyDown(slider, { key: 'End' })
     fireEvent.keyDown(slider, { key: 'ArrowRight' })
     expect(change.mock.calls).toEqual([[45], [50]])
+  })
+
+  it('stops at the last whole step, as the form sends it', () => {
+    render(<><Slider label="Thirds" max={10} step={3} /><Slider label="Tenths" max={0.7} step={0.1} /></>)
+    const end = (name: string) => {
+      fireEvent.keyDown(screen.getByRole('slider', { name }), { key: 'End' })
+      return screen.getByRole('slider', { name }).getAttribute('aria-valuenow')
+    }
+    expect([end('Thirds'), end('Tenths')]).toEqual(['9', '0.7'])
+  })
+
+  it('stays where it is when the app prevents a key', () => {
+    const change = vi.fn()
+    render(<Slider label="Volume" defaultValue={40} onKeyDown={event => event.preventDefault()} onValueChange={change} />)
+    fireEvent.keyDown(screen.getByRole('slider'), { key: 'ArrowLeft' })
+    expect(change).not.toHaveBeenCalled()
   })
 
   it('moves ten steps with Page Down, and turns the arrow keys around when inverted', () => {

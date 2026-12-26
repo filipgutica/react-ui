@@ -1,17 +1,18 @@
 'use client'
 
-import { createContext, useContext, useId } from 'react'
-import type { ComponentProps, MouseEvent, MouseEventHandler, ReactNode } from 'react'
+import { createContext, useContext, useId, useRef, useState } from 'react'
+import type { ComponentProps, KeyboardEventHandler, PointerEventHandler, ReactNode } from 'react'
 import { DirectionProvider } from '@base-ui/react/direction-provider'
 import { Slider as BaseSlider } from '@base-ui/react/slider'
 import { Switch as BaseSwitch } from '@base-ui/react/switch'
 import { Toggle } from '@base-ui/react/toggle'
-import type { BaseUIEvent } from '@base-ui/react/types'
 
 import { cx } from '../lib/cx.js'
 import { CheckIcon } from '../lib/icons.js'
 import type { ControlSize } from '../lib/types.js'
 import { useControllable } from '../lib/use-controllable.js'
+import { useFormReset } from '../lib/use-form-reset.js'
+import { withVeto } from '../lib/with-veto.js'
 import { useFieldControl } from './field.js'
 
 export interface CheckboxProps extends Omit<ComponentProps<'input'>, 'size' | 'type'> {
@@ -44,18 +45,10 @@ export function Checkbox({ className, style, size = 'md', round = false, onCheck
   )
 }
 
-/** The caller's own click handler, which keeps the control as it is when it calls `preventDefault`. */
-const withVeto = (onClick: MouseEventHandler<HTMLButtonElement> | undefined) => (event: MouseEvent<HTMLButtonElement>) => {
-  onClick?.(event)
-  if (event.defaultPrevented) (event as BaseUIEvent<typeof event>).preventBaseUIHandler()
-}
-
-export interface SwitchProps extends Omit<ComponentProps<'button'>, 'children' | 'value'> {
+export interface SwitchProps extends Omit<ComponentProps<'button'>, 'children'> {
   checked?: boolean | undefined
   defaultChecked?: boolean | undefined
   onCheckedChange?: ((checked: boolean) => void) | undefined
-  /** What a form sends while the switch is on. Left out, it is "on". */
-  value?: string | undefined
   required?: boolean | undefined
   label?: ReactNode | undefined
   description?: ReactNode | undefined
@@ -65,6 +58,9 @@ export interface SwitchProps extends Omit<ComponentProps<'button'>, 'children' |
 export function Switch({ className, style, label, description, size = 'md', checked, defaultChecked, onCheckedChange, name, value, form, required, disabled, id, onClick, ...props }: SwitchProps) {
   const generatedId = useId()
   const [on, setOn] = useControllable({ value: checked, defaultValue: defaultChecked ?? false, onChange: onCheckedChange })
+  const [initial] = useState(on)
+  const input = useRef<HTMLInputElement>(null)
+  useFormReset(input, () => { if (on !== initial) setOn(initial) })
   const control = useFieldControl({ ...props, id: id ?? generatedId })
   const descriptionId = `${control.id}-switch-description`
   return (
@@ -83,9 +79,10 @@ export function Switch({ className, style, label, description, size = 'md', chec
         checked={on}
         onCheckedChange={next => setOn(next)}
         name={name}
-        value={value}
+        value={value === undefined ? undefined : String(value)}
         form={form}
         required={required}
+        inputRef={input}
         data-state={on ? 'checked' : 'unchecked'}
         className="fg-switch__control"
         disabled={disabled}
@@ -104,7 +101,7 @@ export function Switch({ className, style, label, description, size = 'md', chec
   )
 }
 
-export interface ToggleButtonProps extends Omit<ComponentProps<'button'>, 'value'> {
+export interface ToggleButtonProps extends ComponentProps<'button'> {
   pressed?: boolean | undefined
   defaultPressed?: boolean | undefined
   onPressedChange?: ((pressed: boolean) => void) | undefined
@@ -112,7 +109,7 @@ export interface ToggleButtonProps extends Omit<ComponentProps<'button'>, 'value
   size?: ControlSize | undefined
 }
 
-export function ToggleButton({ className, size = 'md', pressed, defaultPressed = false, onPressedChange, onClick, description, children, ...props }: ToggleButtonProps) {
+export function ToggleButton({ className, size = 'md', pressed, defaultPressed = false, onPressedChange, onClick, disabled, description, children, ...props }: ToggleButtonProps) {
   const [on, setOn] = useControllable({ value: pressed, defaultValue: defaultPressed, onChange: onPressedChange })
   return (
     <Toggle
@@ -120,10 +117,11 @@ export function ToggleButton({ className, size = 'md', pressed, defaultPressed =
       className={cx('fg-toggle-button', className)}
       data-size={size}
       data-state={on ? 'on' : 'off'}
-      {...props}
+      // Base UI drops a button's form props, so they go on the button.
+      render={<button {...props} onClick={withVeto(onClick)} />}
+      disabled={disabled}
       pressed={on}
       onPressedChange={next => setOn(next)}
-      onClick={withVeto(onClick)}
     >
       <span className="fg-switch__track" aria-hidden="true" />
       <span className="fg-toggle-button__text">
@@ -209,8 +207,18 @@ export interface SliderProps extends Omit<ComponentProps<'span'>, 'children' | '
   inverted?: boolean | undefined
 }
 
-export function Slider({ ref, className, label, value, defaultValue, onValueChange, min = 0, step = 1, size = 'md', dir = 'ltr', inverted = false, ...props }: SliderProps) {
+/** The highest value that a whole number of steps reaches, which is as far as a native range input goes. */
+const lastStep = (min: number, max: number, step: number): number => {
+  const steps = (max - min) / step
+  return Math.abs(steps - Math.round(steps)) < 1e-9 ? max : min + Math.floor(steps) * step
+}
+
+export function Slider({ ref, className, label, value, defaultValue, onValueChange, min = 0, max = 100, step = 1, size = 'md', dir = 'ltr', inverted = false, onKeyDown, onPointerDown, ...props }: SliderProps) {
   const { 'aria-describedby': describedBy } = useFieldControl(props)
+  const [current, setCurrent] = useControllable({ value, defaultValue: defaultValue ?? min, onChange: onValueChange })
+  const [initial] = useState(current)
+  const input = useRef<HTMLInputElement>(null)
+  useFormReset(input, () => { if (current !== initial) setCurrent(initial) })
   const direction = (dir === 'rtl') === inverted ? 'ltr' : 'rtl'
   return (
     <DirectionProvider direction={direction}>
@@ -223,17 +231,21 @@ export function Slider({ ref, className, label, value, defaultValue, onValueChan
         className={cx('fg-slider', className)}
         data-size={size}
         min={min}
+        max={max}
         step={step}
         largeStep={step * 10}
-        value={value}
-        defaultValue={defaultValue ?? min}
-        onValueChange={next => onValueChange?.(next)}
+        value={current}
+        onValueChange={(next) => {
+          const allowed = Math.min(next, lastStep(min, max, step))
+          if (allowed !== current) setCurrent(allowed)
+        }}
       >
-        <BaseSlider.Control render={<span />} className="fg-slider__control" dir={direction}>
+        {/* The parts that act on a key and a press take the app's handlers, so that it can prevent them. */}
+        <BaseSlider.Control render={<span />} className="fg-slider__control" dir={direction} onPointerDown={onPointerDown as PointerEventHandler}>
           {/* The rail is as long as the thumb's centre travels, so the thumb needs no measuring and stands in place before scripts run. */}
           <span className="fg-slider__rail">
             <BaseSlider.Track render={<span />} className="fg-slider__track"><BaseSlider.Indicator render={<span />} className="fg-slider__range" /></BaseSlider.Track>
-            <BaseSlider.Thumb render={<span />} className="fg-slider__thumb" aria-label={label} aria-describedby={describedBy} />
+            <BaseSlider.Thumb render={<span />} className="fg-slider__thumb" inputRef={input} aria-label={label} aria-describedby={describedBy} onKeyDown={onKeyDown as KeyboardEventHandler} />
           </span>
         </BaseSlider.Control>
       </BaseSlider.Root>
