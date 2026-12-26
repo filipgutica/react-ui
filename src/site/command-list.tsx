@@ -41,7 +41,7 @@ export interface CommandListProps extends Omit<ComponentProps<'div'>, 'children'
 export function CommandList({ className, items, copyable = true, commandHeader = 'Command', descriptionHeader = 'What it does', ...props }: CommandListProps) {
   const [result, setResult] = useState({ text: '', failed: false })
   return (
-    <div data-slot="command-list" className={cx('fg-command-list', className)} {...props}>
+    <div data-slot="command-list" className={cx('fg-command-list fg-scroll-slim', className)} {...props}>
       <table className="fg-command-list__table">
         <thead>
           <tr>

@@ -243,7 +243,7 @@ function Modal({
 
 /** The dialog: centred on wide screens, and a bottom sheet on phones. It must hold a `DialogTitle`. */
 export function DialogContent({ className, showCloseButton = true, ...props }: DialogContentProps) {
-  return <Modal data-slot="dialog-content" data-close-button={showCloseButton ? '' : undefined} className={cx('fg-dialog', className)} showCloseButton={showCloseButton} {...props} />
+  return <Modal data-slot="dialog-content" data-close-button={showCloseButton ? '' : undefined} className={cx('fg-dialog fg-scroll-slim', className)} showCloseButton={showCloseButton} {...props} />
 }
 
 export interface SheetContentProps extends DialogContentProps {
@@ -288,7 +288,7 @@ export function DialogDescription({ className, ...props }: ComponentProps<'p'>) 
 }
 
 export function DialogBody({ className, ...props }: ComponentProps<'div'>) {
-  return <div data-slot="dialog-body" className={cx('fg-dialog__body', className)} {...props} />
+  return <div data-slot="dialog-body" className={cx('fg-dialog__body fg-scroll-slim', className)} {...props} />
 }
 
 export function DialogFooter({ className, ...props }: ComponentProps<'div'>) {

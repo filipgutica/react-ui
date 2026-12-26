@@ -120,7 +120,7 @@ export function CodeBlock({
           )
         : null}
       {/* Focusable, so a keyboard can scroll long code. */}
-      <pre className="fg-code-block__pre" tabIndex={0} aria-label={title || `${language} code`}>
+      <pre className="fg-code-block__pre fg-scroll-slim" tabIndex={0} aria-label={title || `${language} code`}>
         <code>
           {lines.map((line, index) => (
             <span key={index} className="fg-code-block__line">

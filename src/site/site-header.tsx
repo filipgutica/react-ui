@@ -5,6 +5,7 @@ import type { ComponentProps, ReactNode } from 'react'
 
 import { cx } from '../lib/cx.js'
 import { ChevronIcon } from '../lib/icons.js'
+import { useScrollStrip } from '../lib/use-scroll-strip.js'
 import { SiteAppearancePicker } from './appearance-picker.js'
 import { useSiteAppearance } from './appearance.js'
 import { loadSiteProjects, SITE_PROJECTS, SITE_PROJECTS_URL, withCurrentProject } from './projects.js'
@@ -81,6 +82,8 @@ function ProjectMenu({ project, projectsUrl }: { project: string, projectsUrl: s
 
 /** The header that every site in the family shares: the project menu, the site's links, and the appearance picker. */
 export function SiteHeader({ className, project, links = [], projectsUrl = SITE_PROJECTS_URL, children, ...props }: SiteHeaderProps) {
+  const strip = useRef<HTMLElement>(null)
+  useScrollStrip({ strip, current: '[aria-current]', value: links.find(({ current }) => current)?.href, slack: 12 })
   return (
     <header data-slot="site-header" className={cx('fg-site-header', className)} {...props}>
       <div className="fg-site-header__inner">
@@ -88,7 +91,7 @@ export function SiteHeader({ className, project, links = [], projectsUrl = SITE_
         <div className="fg-site-header__end">
           {links.length > 0
             ? (
-                <nav className="fg-site-header__links fg-site-links" aria-label="Site links">
+                <nav ref={strip} className="fg-site-header__links fg-site-links" aria-label="Site links">
                   {links.map(({ label, href, current }) => <a key={href} href={href} aria-current={current ? 'page' : undefined} data-label={label}>{label}</a>)}
                 </nav>
               )

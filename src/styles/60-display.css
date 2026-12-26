@@ -53,16 +53,24 @@
   }
 
   .fg-tabs { width: 100%; min-width: 0; }
-  .fg-tabs__list { display: flex; width: max-content; max-width: 100%; margin-block-end: var(--space-3); padding: var(--space-1); overflow-x: auto; }
-  .fg-tabs__tab { display: inline-flex; flex: none; align-items: center; min-height: var(--control-md); padding: 0 0.625rem; border-radius: var(--radius-inline); color: var(--color-muted); font-weight: var(--weight-medium); line-height: 1; white-space: nowrap; transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out); }
-  .fg-tabs__list[data-size="sm"] .fg-tabs__tab { min-height: var(--control-sm); padding: 0 var(--space-2); font-size: var(--text-sm); }
+  /* It scrolls, so it clips on every side: the padding keeps the selected tab's shadow whole. Fills stack under every label, so a
+   * gliding fill never covers a neighbour's. */
+  .fg-tabs__list { display: flex; width: max-content; max-width: 100%; margin-block-end: var(--space-3); padding: var(--space-1); overflow-x: auto; scroll-padding-inline: var(--space-6); isolation: isolate; }
+  .fg-tabs__tab { --fg-tabs-pad: 0.625rem; position: relative; display: inline-flex; flex: none; align-items: center; min-height: var(--control-md); padding: 0 var(--fg-tabs-pad); border: 0; border-radius: var(--radius-inline); color: var(--color-muted); font-weight: var(--weight-medium); line-height: 1; white-space: nowrap; transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out); }
+  .fg-tabs__list[data-size="sm"] .fg-tabs__tab { --fg-tabs-pad: var(--space-2); min-height: var(--control-sm); font-size: var(--text-sm); }
+  .fg-tabs__list[data-glide] .fg-tabs__tab { transition: color 260ms ease; }
   @media (hover: hover) { .fg-tabs__tab:hover:where(:not(:disabled)) { color: var(--color-text); background: var(--color-row-hover); } }
-  .fg-tabs__tab[aria-selected="true"] { color: var(--color-nav-current-text); background: var(--color-nav-current); box-shadow: var(--shadow-nav-current); }
+  /* Every tab has the layer, so a glide can read the one it leaves. */
+  .fg-tabs__tab::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; }
+  .fg-tabs__tab[aria-selected="true"] { color: var(--color-nav-current-text); background: transparent; }
+  .fg-tabs__tab[aria-selected="true"]::before { background: var(--color-nav-current); box-shadow: var(--shadow-nav-current); }
   .fg-tabs__panel { min-width: 0; }
 
   @media (forced-colors: active) {
     .fg-badge:not([data-tone="neutral"])::before { forced-color-adjust: none; background: CanvasText; }
     .fg-progress__indicator, .fg-score__pip[data-filled] { forced-color-adjust: none; border-color: Highlight; background: Highlight; }
-    .fg-tabs__tab[aria-selected="true"] { border-color: Highlight; }
+    /* The border marks the selected tab, so there is no fill to glide. The padding gives up the border's width. */
+    .fg-tabs__tab::before { content: none; }
+    .fg-tabs__tab[aria-selected="true"] { padding-inline: calc(var(--fg-tabs-pad) - 2px); border: 2px solid Highlight; }
   }
 }

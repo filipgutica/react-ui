@@ -211,7 +211,7 @@ export function SiteNav({ className, label, groups, find, destinationRef, ...pro
             </div>
           )
         : null}
-      <nav className="fg-site-rail__nav fg-site-links" aria-label={label}>
+      <nav className="fg-site-rail__nav fg-site-links fg-scroll-slim" aria-label={label}>
         {shown.map((group, index) => {
           const labelId = `${id}-group-${index}`
           return (

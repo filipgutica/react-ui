@@ -12,7 +12,7 @@
     padding: var(--space-2) var(--site-gutter, var(--space-6));
   }
   .fg-site-header__end { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-8); margin-inline-start: auto; }
-  .fg-site-header__links { display: flex; gap: 0.125rem; min-width: 0; max-width: 100%; padding: 0.125rem; overflow-x: auto; }
+  .fg-site-header__links { display: flex; gap: 0.125rem; min-width: 0; max-width: 100%; padding: 0.125rem; overflow-x: auto; scroll-padding-inline: var(--space-6); scrollbar-width: none; }
   .fg-site-header__links a { flex: none; min-height: var(--control-md); white-space: nowrap; }
   /* A hidden copy of the label in the current link's weight sets the width, so becoming current moves nothing. */
   @supports (margin-top: -1lh) {

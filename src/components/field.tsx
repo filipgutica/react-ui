@@ -68,7 +68,7 @@ export interface TextareaProps extends ComponentProps<'textarea'> {
 }
 
 export function Textarea({ className, invalid, ...props }: TextareaProps) {
-  return <textarea data-slot="textarea" {...props} {...useFieldControl({ ...props, invalid })} className={cx('fg-textarea', className)} />
+  return <textarea data-slot="textarea" {...props} {...useFieldControl({ ...props, invalid })} className={cx('fg-textarea fg-scroll-slim', className)} />
 }
 
 export interface SelectProps extends Omit<ComponentProps<'select'>, 'size'> {
