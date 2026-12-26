@@ -209,7 +209,7 @@ test.describe('on a narrow screen', () => {
   })
 
   test('one card action stays beside a title or a description that wraps', async ({ page }) => {
-    for (const [id, text] of [['one-action', 'h3'], ['one-action-described', 'p']] as const) {
+    for (const [id, text] of [['compact', 'h3'], ['one-action', 'h3'], ['one-action-described', 'p']] as const) {
       const card = page.getByTestId(id)
       const words = await box(card.locator(text))
       const button = await box(card.getByRole('button'))
@@ -217,6 +217,11 @@ test.describe('on a narrow screen', () => {
       expect(button.x).toBeGreaterThanOrEqual(words.x + words.width)
       expect(button.y).toBeLessThan(words.y + words.height)
     }
+  })
+
+  test('an icon action stays square when actions wrap', async ({ page }) => {
+    const icon = await box(page.getByTestId('mixed').getByRole('button', { name: 'Refresh' }))
+    expect(icon.width).toBe(icon.height)
   })
 
   test('the header shows the current link and fades the edge that hides links', async ({ page }) => {

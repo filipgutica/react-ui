@@ -201,6 +201,15 @@ test('the example skip link shows over the page\'s own header', async ({ page })
 test.describe('sandbox controls on a phone', () => {
   test.skip(({ isMobile }) => !isMobile)
 
+  test('stack when a pair would clip the selected variant', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 })
+    await page.goto('/#/sandbox/button')
+    const variant = page.getByLabel('Variant')
+    await variant.selectOption('secondary')
+    const box = (await variant.boundingBox())!
+    expect((await page.getByLabel('Size').boundingBox())!.y).toBeGreaterThanOrEqual(box.y + box.height)
+  })
+
   test('pair up, so the preview is in view from the start', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/#/sandbox/button')

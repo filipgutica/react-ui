@@ -32,6 +32,18 @@ export function Narrow() {
           <CardActions><Button variant="ghost" size="sm">View</Button></CardActions>
         </CardHeader>
       </Card>
+      <Card data-testid="compact" style={{ width: 200 }}>
+        <CardHeader>
+          <CardTitle>Release notes for March</CardTitle>
+          <CardActions><Button size="sm">View</Button></CardActions>
+        </CardHeader>
+      </Card>
+      <Card data-testid="mixed" style={{ width: 190 }}>
+        <CardHeader>
+          <CardTitle>Reports</CardTitle>
+          <CardActions><Button>Download PDF</Button><Button iconOnly aria-label="Refresh">↻</Button></CardActions>
+        </CardHeader>
+      </Card>
     </>
   )
 }

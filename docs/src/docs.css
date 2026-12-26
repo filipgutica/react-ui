@@ -52,7 +52,7 @@
   .docs-main { padding-inline: var(--space-6); }
   .sandbox { grid-template-columns: minmax(0, 1fr); }
   /* Neighbours of one kind pair up, so the preview starts higher. Everything else takes a full row. */
-  .sandbox__controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sandbox__controls { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(9rem, 40%)), 1fr)); }
   .sandbox__controls > * { grid-column: 1 / -1; }
   .sandbox__controls > :is(.sandbox__choice:has(+ .sandbox__choice), .sandbox__choice + .sandbox__choice, .sandbox__toggle:has(+ .sandbox__toggle), .sandbox__toggle + .sandbox__toggle) { grid-column: auto; }
 }
