@@ -34,18 +34,19 @@ const range = (label: string, min: number, max: number, start: number): Control<
 
 export interface Sandbox {
   controls: Readonly<Record<string, Control>>
-  draw: (values: never) => ReactElement
+  /** `set` changes a control from inside the preview. */
+  draw: (values: never, set: (key: string, value: Value) => void) => ReactElement
   /** Which name to print for parts that Dialog and Sheet share. */
   prefix?: string
 }
 
-const sandbox = <C extends Record<string, Control>>(controls: C, draw: (values: { [K in keyof C]: C[K] extends Control<infer T> ? T : never }) => ReactElement, prefix?: string): Sandbox =>
+const sandbox = <C extends Record<string, Control>>(controls: C, draw: (values: { [K in keyof C]: C[K] extends Control<infer T> ? T : never }, set: (key: keyof C & string, value: Value) => void) => ReactElement, prefix?: string): Sandbox =>
   ({ controls, draw, ...prefix ? { prefix } : {} })
 
 /** What a sandbox shows for the values of its controls. It leaves out a prop that has its default. */
-export const drawSandbox = ({ controls, draw }: Sandbox, values: Readonly<Record<string, Value>>): ReactElement =>
+export const drawSandbox = ({ controls, draw }: Sandbox, values: Readonly<Record<string, Value>>, set: (key: string, value: Value) => void = () => {}): ReactElement =>
   // Each sandbox's own controls make its values, so the two types always agree.
-  draw(Object.fromEntries(Object.entries(controls).map(([key, { omit }]) => [key, values[key] === omit ? undefined : values[key]])) as never)
+  draw(Object.fromEntries(Object.entries(controls).map(([key, { omit }]) => [key, values[key] === omit ? undefined : values[key]])) as never, set)
 
 export const startValues = ({ controls }: Sandbox): Record<string, Value> => Object.fromEntries(Object.entries(controls).map(([key, { start }]) => [key, start]))
 
@@ -249,7 +250,7 @@ export const sandboxes: Readonly<Record<string, Sandbox>> = {
   ),
   'appearance-picker': sandbox(
     { value: needChoice('Value', ['system', 'light', 'dark']), size: choose('Size', ['sm', 'md', 'lg'], 'lg') },
-    props => <SiteAppearancePicker label="Example color theme" onValueChange={() => {}} {...props} />,
+    (props, set) => <SiteAppearancePicker label="Example color theme" onValueChange={value => set('value', value)} {...props} />,
   ),
   'prose': sandbox(
     { heading: needText('Heading', 'Before you start'), body: needText('Text', 'Prose keeps lines short enough to read.'), list: toggle('List', true) },

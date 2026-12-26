@@ -21,6 +21,8 @@
 .fg-example__stage > :is(.row, .fg-button, .fg-badge, .fg-score, .fg-segmented, .fg-checkbox, .fg-switch, .fg-overflow-menu, .fg-kbd, span:not([class]), p) { width: revert-layer; margin-inline: 0; }
 .fg-example__stage > :is(.fg-site-header, .fg-table, .fg-command-list) { width: 100%; margin-inline: 0; }
 .fg-example__stage .row { justify-content: center; }
+/* The page's own header and navigation stay on top of an example of one. */
+.fg-example__stage > .fg-site-header { z-index: 0; }
 .fg-example__stage > .fg-site-rail { position: static; height: auto; border: 0; }
 
 .props { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
@@ -49,6 +51,10 @@
   .fg-example__stage > .fg-site-rail { padding: 0; }
   .docs-main { padding-inline: var(--space-6); }
   .sandbox { grid-template-columns: minmax(0, 1fr); }
+  /* Neighbours of one kind pair up, so the preview starts higher. Everything else takes a full row. */
+  .sandbox__controls { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(9rem, 40%)), 1fr)); }
+  .sandbox__controls > * { grid-column: 1 / -1; }
+  .sandbox__controls > :is(.sandbox__choice:has(+ .sandbox__choice), .sandbox__choice + .sandbox__choice, .sandbox__toggle:has(+ .sandbox__toggle), .sandbox__toggle + .sandbox__toggle) { grid-column: auto; }
 }
 @media (max-width: 640px) {
   .docs-nav { padding-inline: var(--space-4); }

@@ -9,6 +9,7 @@ import type { ComponentType } from 'react'
 import { Button, Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle, Field, Input, OverflowMenu, TaskList, TaskRow } from '@filipgutica/react-ui'
 
 import { Motion } from './motion.js'
+import { Narrow } from './narrow.js'
 
 declare global {
   interface Window { violations: string[] }
@@ -73,5 +74,6 @@ createRoot(document.getElementById('root')!).render(
     {name === 'stubborn' ? <Stubborn /> : null}
     {name === 'pages' ? <Pages /> : null}
     {name === 'motion' ? <Motion /> : null}
+    {name === 'narrow' ? <Narrow /> : null}
   </StrictMode>,
 )

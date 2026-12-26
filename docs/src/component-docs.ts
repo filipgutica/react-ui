@@ -529,7 +529,7 @@ export const componentGroups: readonly ComponentGroup[] = [
         slug: 'card',
         title: 'Card',
         summary: 'Groups the content of one subject, with an optional title, actions, and footer.',
-        usage: ['Use cards for a few options that a reader compares. Keep running text out of them.', 'CardTitle is an h3. Use asChild for another level.'],
+        usage: ['Use cards for a few options that a reader compares. Keep running text out of them.', 'CardTitle is an h3. Use asChild for another level.', 'Actions that do not fit beside the title wrap under it.'],
         example: 'One action beside the title.',
         parts: { Card: [], CardHeader: [], CardTitle: [asChild('an h2')], CardActions: [], CardBody: [], CardFooter: [] },
         more: { example: 'structure', title: 'Layout parts together', description: 'Breadcrumbs, a card, tabs, and a figure.' },
