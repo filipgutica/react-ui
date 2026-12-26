@@ -214,3 +214,23 @@ describe('CodeBlock', () => {
     expect(renderToString(<CodeBlock language="constructor" code={'<a>\n&'} />)).toContain('&lt;a&gt;')
   })
 })
+
+// WebKit gives everything no size while a stylesheet loads. A read there forces a layout, and WebKit warns of a resize loop.
+it('header links with no width read no layout, also when only a link resizes', () => {
+  let deliver: ResizeObserverCallback = () => {}
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(callback: ResizeObserverCallback) { deliver = callback }
+    observe() {}
+    disconnect() {}
+  })
+  render(<SiteHeader project="ui" projectsUrl={null} links={[{ label: 'Docs', href: '/docs' }]} />)
+  const [strip, link] = [screen.getByRole('navigation', { name: 'Site links' }), screen.getByRole('link', { name: 'Docs' })]
+  const read = vi.spyOn(strip, 'clientWidth', 'get')
+  const report = (target: Element, width: number) => deliver([{ target, contentRect: { width } } as ResizeObserverEntry], {} as ResizeObserver)
+  report(strip, 0)
+  report(link, 38)
+  expect(read).not.toHaveBeenCalled()
+  report(strip, 75)
+  expect(read).toHaveBeenCalled()
+  vi.unstubAllGlobals()
+})
