@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
-const { devDependencies } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+const { devDependencies, peerDependencies } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
 const app = mkdtempSync(join(tmpdir(), 'react-ui-consumer-'))
 const run = (command, args, cwd = app) => execFileSync(command, args, { cwd, stdio: 'inherit' })
 const write = (name, text) => writeFileSync(join(app, name), text)
@@ -16,11 +16,13 @@ try {
   run('pnpm', ['pack', '--config.ignore-scripts=true', '--pack-destination', app], root)
   const tarball = readdirSync(app).find(name => name.endsWith('.tgz'))
   const pin = name => [name, devDependencies[name]]
+  // The oldest React that the package allows, so an API from a later one fails here.
+  const oldest = name => [name, peerDependencies[name].replace('^', '')]
   write('package.json', JSON.stringify({
     private: true,
     type: 'module',
-    dependencies: { '@filipgutica/react-ui': `file:./${tarball}`, ...Object.fromEntries(['react', 'react-dom'].map(pin)) },
-    devDependencies: Object.fromEntries(['@types/react', '@types/react-dom', 'typescript', 'vite'].map(pin)),
+    dependencies: { '@filipgutica/react-ui': `file:./${tarball}`, ...Object.fromEntries(['react', 'react-dom'].map(oldest)) },
+    devDependencies: Object.fromEntries([...['@types/react', '@types/react-dom'].map(oldest), ...['typescript', 'vite'].map(pin)]),
   }))
   write('tsconfig.json', JSON.stringify({
     compilerOptions: { target: 'ES2022', module: 'ESNext', moduleResolution: 'Bundler', jsx: 'react-jsx', strict: true, exactOptionalPropertyTypes: true, noEmit: true, types: ['vite/client'] },

@@ -110,8 +110,8 @@ export function TabsTrigger({ className, value, asChild = false, children, onMou
       }}
       onClick={(event) => {
         onClick?.(event)
-        if (refused.current) event.preventBaseUIHandler()
-        refused.current = false
+        // A key's click has no press before it, and its detail is 0.
+        if (refused.current && event.detail > 0) event.preventBaseUIHandler()
       }}
       onFocus={withVeto(onFocus)}
       onKeyDown={withVeto(onKeyDown)}

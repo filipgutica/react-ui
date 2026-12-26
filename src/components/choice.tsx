@@ -1,7 +1,7 @@
 'use client'
 
 import { createContext, useContext, useId, useRef, useState } from 'react'
-import type { ComponentProps, KeyboardEventHandler, PointerEventHandler, ReactNode } from 'react'
+import type { ComponentProps, ReactNode, SyntheticEvent } from 'react'
 import { DirectionProvider } from '@base-ui/react/direction-provider'
 import { Slider as BaseSlider } from '@base-ui/react/slider'
 import { Switch as BaseSwitch } from '@base-ui/react/switch'
@@ -207,10 +207,24 @@ export interface SliderProps extends Omit<ComponentProps<'span'>, 'children' | '
   inverted?: boolean | undefined
 }
 
+const decimals = (value: number): number => {
+  const [digits = '', exponent = '0'] = String(value).split('e')
+  return Math.max(0, (digits.split('.')[1]?.length ?? 0) - Number(exponent))
+}
+
 /** The highest value that a whole number of steps reaches, which is as far as a native range input goes. */
 const lastStep = (min: number, max: number, step: number): number => {
   const steps = (max - min) / step
-  return Math.abs(steps - Math.round(steps)) < 1e-9 ? max : min + Math.floor(steps) * step
+  if (Math.abs(steps - Math.round(steps)) < 1e-9) return max
+  return Number((min + Math.floor(steps) * step).toFixed(Math.max(decimals(min), decimals(step))))
+}
+
+/** Calls the app's handler from the part that acts on the event, so that it can prevent it, with the slider as `currentTarget`. */
+const fromSlider = <E extends SyntheticEvent<Element>>(handler: ((event: never) => void) | undefined) => (event: E): void => {
+  const part = event.currentTarget
+  event.currentTarget = part.closest('.fg-slider') ?? part
+  handler?.(event as never)
+  event.currentTarget = part
 }
 
 export function Slider({ ref, className, label, value, defaultValue, onValueChange, min = 0, max = 100, step = 1, size = 'md', dir = 'ltr', inverted = false, onKeyDown, onPointerDown, ...props }: SliderProps) {
@@ -219,6 +233,7 @@ export function Slider({ ref, className, label, value, defaultValue, onValueChan
   const [initial] = useState(current)
   const input = useRef<HTMLInputElement>(null)
   useFormReset(input, () => { if (current !== initial) setCurrent(initial) })
+  const refused = useRef(false)
   const direction = (dir === 'rtl') === inverted ? 'ltr' : 'rtl'
   return (
     <DirectionProvider direction={direction}>
@@ -235,17 +250,28 @@ export function Slider({ ref, className, label, value, defaultValue, onValueChan
         step={step}
         largeStep={step * 10}
         value={current}
-        onValueChange={(next) => {
+        onValueChange={(next, { reason }) => {
+          // Base UI takes the touch events after a prevented press as a press of their own.
+          if (refused.current && (reason === 'track-press' || reason === 'drag')) return
           const allowed = Math.min(next, lastStep(min, max, step))
           if (allowed !== current) setCurrent(allowed)
         }}
       >
-        {/* The parts that act on a key and a press take the app's handlers, so that it can prevent them. */}
-        <BaseSlider.Control render={<span />} className="fg-slider__control" dir={direction} onPointerDown={onPointerDown as PointerEventHandler}>
+        <BaseSlider.Control
+          render={<span />}
+          className="fg-slider__control"
+          dir={direction}
+          onPointerDown={(event) => {
+            fromSlider(onPointerDown)(event)
+            refused.current = event.defaultPrevented
+          }}
+          // Base UI focuses the thumb a frame after the press, and a tap's late mouse event would take that focus away.
+          onMouseDown={event => event.preventDefault()}
+        >
           {/* The rail is as long as the thumb's centre travels, so the thumb needs no measuring and stands in place before scripts run. */}
           <span className="fg-slider__rail">
             <BaseSlider.Track render={<span />} className="fg-slider__track"><BaseSlider.Indicator render={<span />} className="fg-slider__range" /></BaseSlider.Track>
-            <BaseSlider.Thumb render={<span />} className="fg-slider__thumb" inputRef={input} aria-label={label} aria-describedby={describedBy} onKeyDown={onKeyDown as KeyboardEventHandler} />
+            <BaseSlider.Thumb render={<span />} className="fg-slider__thumb" inputRef={input} aria-label={label} aria-describedby={describedBy} onKeyDown={fromSlider(onKeyDown)} />
           </span>
         </BaseSlider.Control>
       </BaseSlider.Root>

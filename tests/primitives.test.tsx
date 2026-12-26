@@ -111,6 +111,14 @@ describe('Tabs', () => {
     expect(change).not.toHaveBeenCalled()
   })
 
+  it('forgets a prevented press before the keyboard selects', async () => {
+    render(<Tabs defaultValue="a" activationMode="manual"><TabsList label="Views"><TabsTrigger value="a">A</TabsTrigger><TabsTrigger value="b" onMouseDown={event => event.preventDefault()}>B</TabsTrigger></TabsList></Tabs>)
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'B' }))
+    screen.getByRole('tab', { name: 'B' }).focus()
+    await userEvent.keyboard('{Enter}')
+    expect(selected()).toEqual(['B'])
+  })
+
   it('selects a tab drawn as a link whose click the app prevents', () => {
     render(<Tabs defaultValue="a"><TabsList label="Views"><TabsTrigger value="a">A</TabsTrigger><TabsTrigger value="b" asChild><a href="#b" onClick={event => event.preventDefault()}>B</a></TabsTrigger></TabsList></Tabs>)
     // Safari does not focus a pressed link, so only the click arrives.
@@ -216,6 +224,17 @@ describe('Switch and ToggleButton', () => {
     expect([...new FormData(document.querySelector('form')!)]).toEqual([['alerts', 'on'], ['volume', '40']])
   })
 
+  it('a switch goes back with a form inside a shadow root', () => {
+    const shadow = document.body.appendChild(document.createElement('div')).attachShadow({ mode: 'open' })
+    render(<form><Switch label="Alerts" defaultChecked /></form>, { container: shadow.appendChild(document.createElement('div')) })
+    const control = shadow.querySelector('button')!
+    fireEvent.click(control)
+    expect(control.getAttribute('aria-checked')).toBe('false')
+    // The browser's own reset event stays inside the shadow root.
+    fireEvent(shadow.querySelector('form')!, new Event('reset', { bubbles: true, composed: false }))
+    expect(control.getAttribute('aria-checked')).toBe('true')
+  })
+
   it('a switch submits its value with a form, and nothing while it is off or disabled', async () => {
     render(<form><Switch label="A" name="a" defaultChecked /><Switch label="B" name="b" value="yes" defaultChecked /><Switch label="C" name="c" /><Switch label="D" name="d" defaultChecked disabled /></form>)
     const data = () => [...new FormData(document.querySelector('form')!)]
@@ -239,19 +258,22 @@ describe('Slider', () => {
   })
 
   it('stops at the last whole step, as the form sends it', () => {
-    render(<><Slider label="Thirds" max={10} step={3} /><Slider label="Tenths" max={0.7} step={0.1} /></>)
+    render(<><Slider label="Thirds" max={10} step={3} /><Slider label="Tenths" max={0.7} step={0.1} /><Slider label="Short" max={0.33} step={0.1} /></>)
     const end = (name: string) => {
       fireEvent.keyDown(screen.getByRole('slider', { name }), { key: 'End' })
       return screen.getByRole('slider', { name }).getAttribute('aria-valuenow')
     }
-    expect([end('Thirds'), end('Tenths')]).toEqual(['9', '0.7'])
+    expect([end('Thirds'), end('Tenths'), end('Short')]).toEqual(['9', '0.7', '0.3'])
   })
 
   it('stays where it is when the app prevents a key', () => {
     const change = vi.fn()
-    render(<Slider label="Volume" defaultValue={40} onKeyDown={event => event.preventDefault()} onValueChange={change} />)
+    const slots: unknown[] = []
+    render(<Slider label="Volume" defaultValue={40} onKeyDown={(event) => { slots.push(event.currentTarget.dataset.slot); event.preventDefault() }} onPointerDown={event => slots.push(event.currentTarget.dataset.slot)} onValueChange={change} />)
     fireEvent.keyDown(screen.getByRole('slider'), { key: 'ArrowLeft' })
     expect(change).not.toHaveBeenCalled()
+    fireEvent.pointerDown(screen.getByRole('slider'))
+    expect(slots).toEqual(['slider', 'slider'])
   })
 
   it('moves ten steps with Page Down, and turns the arrow keys around when inverted', () => {

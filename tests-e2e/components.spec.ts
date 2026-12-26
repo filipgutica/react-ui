@@ -297,6 +297,12 @@ test('the slider follows a press, a drag, and the keyboard', async ({ page, isMo
   const right = async () => { const { x, width } = await box(thumb); return x + width }
   expect(await right()).toBeCloseTo(track.x + track.width, 0)
   await expect(thumb).toHaveCSS('outline-style', 'solid')
+  // An app that prevents a press keeps the value, also from the touch events that follow it.
+  const end = await value()
+  await page.evaluate(() => document.addEventListener('pointerdown', event => event.preventDefault(), { capture: true, once: true }))
+  if (isMobile) await page.touchscreen.tap(track.x + track.width * 0.25, y)
+  else await page.mouse.click(track.x + track.width * 0.25, y)
+  expect(await value()).toBe(end)
   if (isMobile) return
   await page.mouse.move(track.x + track.width - 4, y)
   await page.mouse.down()
