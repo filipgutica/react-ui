@@ -2,10 +2,10 @@
 
 import { cloneElement, useEffect, useId, useImperativeHandle, useRef, useState } from 'react'
 import type { ComponentProps, ElementType, HTMLAttributes, MouseEventHandler, ReactElement, ReactNode, Ref } from 'react'
-import { Slot } from 'radix-ui'
 
 import { cx } from '../lib/cx.js'
 import { CheckIcon } from '../lib/icons.js'
+import { Slot } from '../lib/slot.js'
 import { useControllable } from '../lib/use-controllable.js'
 import { Button } from './button.js'
 import { Checkbox } from './choice.js'
@@ -246,7 +246,7 @@ export function StatTile({ className, label, value, unit, context, icon, href, o
       {context ? <Detail className="fg-stat-tile__context">{context}</Detail> : null}
     </>
   )
-  const Comp: ElementType = asChild ? Slot.Root : href !== undefined ? 'a' : isButton ? 'button' : 'dl'
+  const Comp: ElementType = asChild ? Slot : href !== undefined ? 'a' : isButton ? 'button' : 'dl'
   return (
     <Comp
       data-slot="stat-tile"

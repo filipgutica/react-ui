@@ -1,6 +1,6 @@
 # @filipgutica/react-ui
 
-Accessible React 19 components on the [Filip Gutica design system](https://github.com/filipgutica/design-system). Their structure comes from [shadcn/ui](https://ui.shadcn.com) and [Radix](https://www.radix-ui.com). It is the React counterpart of the Vue library [@filipgutica/ui](https://github.com/filipgutica/ui).
+Accessible React 19 components on the [Filip Gutica design system](https://github.com/filipgutica/design-system). Their structure comes from [shadcn/ui](https://ui.shadcn.com) and [Base UI](https://base-ui.com). It is the React counterpart of the Vue library [@filipgutica/ui](https://github.com/filipgutica/ui).
 
 You need no Tailwind and no build step for the styles. The package styles only its own elements.
 
@@ -41,7 +41,7 @@ The [docs site](https://filipgutica.github.io/react-ui/) shows each component li
 - **Themes and fonts.** Install `@filipgutica/design-system` and import `@filipgutica/design-system/themes/<name>.css` after `tokens.css`, or `@filipgutica/design-system/fonts.css` for Inter and JetBrains Mono.
 - **Scrollbars.** The parts that scroll, such as `Table`, `CodeBlock`, and the `SiteNav` column, have a slim scrollbar in the theme's colours. Put the class `fg-scroll-slim` on an element of your own to match, or on `<html>` for the page. It only paints. No other element changes.
 - **Motion.** The selected tab and the segmented thumb glide to a new choice. Nothing glides on load, for a restored choice, or when the theme changes, and reduced motion moves them at once.
-- **Strict CSP.** Nothing writes a `<style>` element, so `style-src 'self'` works for components that the browser renders. `Progress`, `Slider`, `Switch`, `Tabs`, and `SiteNav` with `find` write `style` attributes when a server renders them. That policy drops those, and hydration does not restore them, so render these on the client.
+- **Strict CSP.** Nothing writes a `<style>` element, so `style-src 'self'` works for components that the browser renders. `Progress`, `Slider`, `Switch`, and `SiteNav` with `find` write `style` attributes when a server renders them. That policy drops those, and hydration does not restore them, so render these on the client.
 - **Browsers.** Safari 16.4 and later, and current Chrome, Edge, and Firefox.
 
 ## Project sites

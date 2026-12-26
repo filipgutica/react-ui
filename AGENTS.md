@@ -5,7 +5,9 @@
 - `pnpm verify` is the gate CI runs. See Develop in the README for a host without WebKit.
 - The design system owns the look. Read a component's section in `language/components.md` of `@filipgutica/design-system` before you build or change it. Match `@filipgutica/ui` in names and behaviour, and use React's prop pairs, such as `value` and `onValueChange`.
 - Every selector in `src/styles` and `src/site/site.css` names an `fg-` class, and every rule is in `@layer components`. A test checks both.
-- No component may write a `<style>` element. The browser tests run under `style-src 'self'`. Radix's modal `Dialog`, `Select`, and `ScrollArea`, and a modal `DropdownMenu`, break this.
+- No component may write a `<style>` element. The browser tests run under `style-src 'self'`. Base UI's `Select`, `ScrollArea`, and `PasswordField` break this. No component may write a script either, as its `Slider` does with `thumbAlignment="edge"`.
+- Build behaviour on Base UI, one part at a time, such as `@base-ui/react/tabs`. An app needs no Tailwind, so the package ships none.
+- `components.json` sets the shadcn CLI to its Base UI style. Run `pnpm dlx shadcn@latest add <name> --dry-run --view` to read a component, then port its structure to `src/components` with `fg-` classes. Without `--dry-run` it writes to `shadcn/`, which Git ignores, and adds Tailwind helpers to `dependencies`. Remove those. A test checks the list.
 - When props change, change `docs/API.md` and the component's entry in `docs/src/component-docs.ts`. A new component also needs `docs/src/demos/<slug>.tsx`. A test compares the entries with the types, and compiles the code that each sandbox prints.
 - The docs draw every control with the library. ESLint rejects a raw `button`, `input`, `table`, and the like in `docs/src`. When nothing fits, add the component to the library first.
 - `docs/src/examples` holds the longer examples. The browser tests open them by file name.

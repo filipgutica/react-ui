@@ -253,6 +253,66 @@ test('the menu follows the menu button keys', async ({ page, isMobile, browserNa
   if (browserName === 'chromium') await expect(page.getByRole('button', { name: 'After the menu' })).toBeFocused()
 })
 
+test('a menu in a dialog is on top of it, and Escape closes the menu alone', async ({ page }) => {
+  await open(page, 'stubborn')
+  await page.getByRole('button', { name: 'Fixture menu' }).click()
+  await page.getByRole('menuitem', { name: 'Edit' }).click()
+  await page.getByRole('button', { name: 'Dialog menu' }).click()
+  const item = page.getByRole('menuitem', { name: 'Inside' })
+  await item.click({ trial: true })
+  await page.keyboard.press('Escape')
+  await expect(item).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Dialog menu' })).toBeFocused()
+  await expect(page.getByRole('textbox', { name: 'Asked' })).toHaveValue('0')
+})
+
+test('a press outside closes the menu and keeps the focus it moves', async ({ page, isMobile }) => {
+  await open(page, 'stubborn')
+  const trigger = page.getByRole('button', { name: 'Fixture menu' })
+  await trigger.click()
+  await expect(page.getByRole('menu')).toBeVisible()
+  const field = page.getByRole('textbox', { name: 'Search' })
+  if (isMobile) await field.tap()
+  else await field.click()
+  await expect(page.getByRole('menu')).toHaveCount(0)
+  await expect(field).toBeFocused()
+  await trigger.click()
+  await trigger.click()
+  await expect(page.getByRole('menu')).toHaveCount(0)
+})
+
+test('the slider follows a press, a drag, and the keyboard', async ({ page, isMobile }) => {
+  await open(page, 'choices')
+  const slider = page.getByRole('slider', { name: 'Volume' })
+  const track = await box(page.locator('.fg-slider__track'))
+  const thumb = page.locator('.fg-slider__thumb')
+  const y = track.y + track.height / 2
+  const value = async () => Number(await slider.getAttribute('aria-valuenow'))
+  if (isMobile) await page.touchscreen.tap(track.x + track.width * 0.75, y)
+  else await page.mouse.click(track.x + track.width * 0.75, y)
+  expect(Math.abs(await value() - 75)).toBeLessThanOrEqual(1)
+  await expect(slider).toBeFocused()
+  await slider.press('End')
+  // At each end the thumb is flush with the track.
+  const right = async () => { const { x, width } = await box(thumb); return x + width }
+  expect(await right()).toBeCloseTo(track.x + track.width, 0)
+  await expect(thumb).toHaveCSS('outline-style', 'solid')
+  // An app that prevents a press keeps the value, also from the touch events that follow it.
+  const end = await value()
+  await page.evaluate(() => document.addEventListener('pointerdown', event => event.preventDefault(), { capture: true, once: true }))
+  if (isMobile) await page.touchscreen.tap(track.x + track.width * 0.25, y)
+  else await page.mouse.click(track.x + track.width * 0.25, y)
+  expect(await value()).toBe(end)
+  if (isMobile) return
+  await page.mouse.move(track.x + track.width - 4, y)
+  await page.mouse.down()
+  await page.mouse.move(track.x + track.width / 2, y, { steps: 4 })
+  await page.mouse.move(track.x - 40, y, { steps: 4 })
+  await page.mouse.up()
+  expect(await value()).toBe(0)
+  expect((await box(thumb)).x).toBeCloseTo(track.x, 0)
+})
+
 test('choices work from the keyboard', async ({ page, isMobile }) => {
   test.skip(isMobile)
   await open(page, 'choices')

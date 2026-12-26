@@ -10,7 +10,7 @@
     "noImplicitOverride": true,
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
-    "paths": { "@filipgutica/react-ui": ["./src/index.ts"], "@filipgutica/react-ui/site": ["./src/site/index.ts"] },
+    "paths": { "@filipgutica/react-ui": ["./src/index.ts"], "@filipgutica/react-ui/site": ["./src/site/index.ts"], "#shadcn/*": ["./shadcn/*"] },
     "types": ["node", "vite/client"]
   },
   "include": ["src", "tests", "tests-e2e", "docs", "*.ts"]

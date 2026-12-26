@@ -67,20 +67,22 @@
 
   :is(.fg-button, .fg-quiet-action, .fg-input, .fg-select, .fg-textarea, .fg-chip, .fg-segmented__item, .fg-toggle-button, .fg-overflow-menu__item,
   .fg-tabs__tab):disabled,
+  .fg-tabs__tab[aria-disabled="true"],
   :is(.fg-checkbox, .fg-radio-card):has(:disabled),
   .fg-switch[data-disabled],
   .fg-slider[data-disabled],
   .fg-task-row[data-disabled] .fg-task-row__body { opacity: 0.58; }
   :is(.fg-button, .fg-quiet-action, .fg-input, .fg-select, .fg-textarea, .fg-chip, .fg-segmented__item, .fg-toggle-button, .fg-tabs__tab,
   .fg-task-row__body):disabled,
+  .fg-tabs__tab[aria-disabled="true"],
   :is(.fg-checkbox, .fg-radio-card):has(:disabled),
   .fg-switch[data-disabled] :is(.fg-switch__control, .fg-switch__text label),
   .fg-slider[data-disabled] { cursor: not-allowed; }
 
   /* One focus ring for every control but fields. */
-  :is(.fg-button, .fg-quiet-action, .fg-chip, .fg-toggle-button, .fg-checkbox__input, .fg-slider__thumb, .fg-breadcrumbs__link,
+  :is(.fg-button, .fg-quiet-action, .fg-chip, .fg-toggle-button, .fg-checkbox__input, .fg-breadcrumbs__link,
   .fg-tabs__panel, .fg-stat-tile, .fg-figure__plate, .fg-table):focus-visible,
-  .fg-radio-card:has(:focus-visible),
+  :is(.fg-radio-card, .fg-slider__thumb):has(:focus-visible),
   .fg-switch__control:focus-visible .fg-switch__track {
     outline: var(--focus-width) solid var(--color-focus);
     outline-offset: var(--focus-offset);

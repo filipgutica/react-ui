@@ -1,7 +1,7 @@
 {
   "name": "@filipgutica/react-ui",
   "version": "0.0.0-development",
-  "description": "Accessible React components on the Filip Gutica design system, built on Radix and shadcn/ui",
+  "description": "Accessible React components on the Filip Gutica design system, built on Base UI and shadcn/ui",
   "type": "module",
   "sideEffects": [
     "**/*.css"
@@ -55,7 +55,7 @@
   },
   "homepage": "https://github.com/filipgutica/react-ui#readme",
   "dependencies": {
-    "radix-ui": "^1.9.1",
+    "@base-ui/react": "^1.10.0",
     "shiki": "^4.8.2"
   },
   "peerDependencies": {

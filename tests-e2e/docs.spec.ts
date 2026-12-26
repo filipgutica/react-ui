@@ -168,8 +168,11 @@ test.describe('the column', () => {
     await page.goto('/')
     const find = page.getByRole('searchbox', { name: 'Find a component' })
     const rows = page.getByRole('navigation', { name: 'Components' }).getByRole('link')
-    await page.keyboard.press('/')
-    await expect(find).toBeFocused()
+    // The page listens for the key a moment after it has loaded.
+    await expect(async () => {
+      await page.keyboard.press('/')
+      await expect(find).toBeFocused({ timeout: 250 })
+    }).toPass()
     await page.keyboard.type('nothing like it')
     await expect(page.getByText('No component matches nothing like it.')).toBeVisible()
     await page.keyboard.press('Escape')

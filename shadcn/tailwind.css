@@ -1,0 +1,2 @@
+/* Tells the shadcn CLI where Tailwind would be. Nothing in this folder ships, and no build reads it. See AGENTS.md. */
+@import "tailwindcss";

@@ -2,10 +2,10 @@
 
 import { createContext, useContext, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ComponentProps, CSSProperties, MouseEvent, PointerEvent, ReactNode, RefObject } from 'react'
-import { Slot } from 'radix-ui'
 
 import { cx } from '../lib/cx.js'
 import { CloseIcon } from '../lib/icons.js'
+import { Slot } from '../lib/slot.js'
 import { useControllable } from '../lib/use-controllable.js'
 
 interface DialogState {
@@ -52,7 +52,7 @@ export interface DialogButtonProps extends ComponentProps<'button'> {
 
 export function DialogTrigger({ asChild = false, onClick, ...props }: DialogButtonProps) {
   const { open, setOpen, triggerRef } = useDialog('DialogTrigger')
-  const Comp = asChild ? Slot.Root : 'button'
+  const Comp = asChild ? Slot : 'button'
   return (
     <Comp
       data-slot="dialog-trigger"
@@ -72,7 +72,7 @@ export function DialogTrigger({ asChild = false, onClick, ...props }: DialogButt
 
 export function DialogClose({ asChild = false, onClick, ...props }: DialogButtonProps) {
   const { setOpen } = useDialog('DialogClose')
-  const Comp = asChild ? Slot.Root : 'button'
+  const Comp = asChild ? Slot : 'button'
   return (
     <Comp
       data-slot="dialog-close"

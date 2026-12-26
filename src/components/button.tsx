@@ -1,9 +1,9 @@
 'use client'
 
 import type { ComponentProps } from 'react'
-import { Slot } from 'radix-ui'
 
 import { cx } from '../lib/cx.js'
+import { Slot } from '../lib/slot.js'
 import type { ControlSize } from '../lib/types.js'
 
 export interface ButtonProps extends ComponentProps<'button'> {
@@ -29,7 +29,7 @@ export function Button({
   onClick,
   ...props
 }: ButtonProps) {
-  const Comp = asChild ? Slot.Root : 'button'
+  const Comp = asChild ? Slot : 'button'
   return (
     <Comp
       data-slot="button"
