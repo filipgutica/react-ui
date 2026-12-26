@@ -111,10 +111,11 @@ test('the appearance and the theme stay after a reload', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' })
   await page.goto('/#/themes')
   const accent = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--color-accent'))
-  const before = await accent()
   await page.getByRole('radio', { name: /^Dark/ }).check()
-  await page.getByRole('radio', { name: 'Fern' }).check()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  // Read after Dark, which changes the accent too, so that only Fern's styles can end the wait.
+  const before = await accent()
+  await page.getByRole('radio', { name: 'Fern' }).check()
   await expect.poll(accent).not.toBe(before)
   const chosen = await accent()
   await page.reload()
