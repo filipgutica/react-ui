@@ -138,6 +138,28 @@ test('the saved appearance applies before the app loads', async ({ page }) => {
   await expect(heading(page)).toHaveText('Component library')
 })
 
+test('the header waits for a theme that is still loading', async ({ page }) => {
+  await page.goto('/#/themes')
+  await page.getByRole('radio', { name: 'Fern' }).check()
+  let release = () => {}
+  const held = new Promise<void>((resolve) => { release = resolve })
+  let asked = false
+  await page.route('**/*.css', async (route) => {
+    // The page's own styles come first, and the app adds the theme's.
+    if (/index-/.test(route.request().url())) return route.continue()
+    asked = true
+    await held
+    await route.continue()
+  })
+  await page.reload({ waitUntil: 'commit' })
+  await expect.poll(() => asked).toBe(true)
+  // Long enough for a few frames. WebKit lays nothing out until the theme arrives, and warns when a script forces it to:
+  // the check after each test catches that.
+  await page.waitForTimeout(200)
+  release()
+  await expect(heading(page)).toBeVisible()
+})
+
 test('Copy gives the demo as it is in the repository', async ({ page }) => {
   await page.goto('/#/components/button')
   await page.getByRole('region', { name: 'Example' }).getByRole('button', { name: 'Copy code' }).click()

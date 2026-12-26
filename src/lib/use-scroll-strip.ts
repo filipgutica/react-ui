@@ -44,7 +44,13 @@ export const useScrollStrip = ({ strip, current, value, slack = 1 }: {
       if (clipped.length === 0) delete element.dataset.clipped
       else element.dataset.clipped = clipped.length === 2 ? 'both' : String(clipped[0])
     }
-    const observer = new ResizeObserver(() => {
+    const observer = new ResizeObserver((entries) => {
+      // A strip with no width is hidden, or WebKit is waiting for a stylesheet: a read would force a layout there and make
+      // the browser warn of a resize loop.
+      if (entries.some(({ target, contentRect }) => target === element && contentRect.width === 0)) {
+        size.current = null
+        return
+      }
       const next = `${element.clientWidth}/${element.scrollWidth}`
       if (size.current !== next) reveal(element, element.querySelector(current))
       size.current = next
