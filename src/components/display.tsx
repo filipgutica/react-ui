@@ -126,7 +126,7 @@ export function Figure({ className, caption, number, children, ...props }: Figur
   return (
     <figure data-slot="figure" className={cx('fg-figure', className)} {...props}>
       {/* Focusable, so a keyboard can scroll wide content. */}
-      <div className="fg-figure__plate" role="region" tabIndex={0} aria-labelledby={hasCaption ? captionId : undefined} aria-label={hasCaption ? undefined : 'Figure'}>{children}</div>
+      <div className="fg-figure__plate fg-scroll-slim" role="region" tabIndex={0} aria-labelledby={hasCaption ? captionId : undefined} aria-label={hasCaption ? undefined : 'Figure'}>{children}</div>
       {hasCaption
         ? (
             <figcaption id={captionId} className="fg-figure__caption">

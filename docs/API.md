@@ -145,7 +145,7 @@ Keep it mounted and set `open`. It announces `message`, calls `onOpenChange(fals
 | `Alert` | `tone = 'neutral'`: `neutral`, `info`, `success`, `warning`, `danger`. `danger` is `role="alert"`; the others are `role="status"`. |
 | `Badge` | `tone`, as for `Alert` |
 | `Card` | Parts: `Card`, `CardHeader`, `CardTitle` (an `h3`; `asChild` for another level), `CardActions`, `CardBody`, `CardFooter` |
-| `Tabs` | Parts: `Tabs` (`value`, `defaultValue`, `onValueChange`), `TabsList` (`label`, `size`), `TabsTrigger` (`value`), `TabsContent` (`value`) |
+| `Tabs` | Parts: `Tabs` (`value`, `defaultValue`, `onValueChange`), `TabsList` (`label`, `size`), `TabsTrigger` (`value`), `TabsContent` (`value`). A list that does not fit scrolls sideways, fades the edges that hide tabs, and keeps the selected tab in view. |
 | `Breadcrumbs` | `items: { label, href? }[]`; the last item is the current page. `label = 'Breadcrumb'` |
 | `Progress` | `label`, `value: number \| null`, `max = 100`. `null` is indeterminate. |
 | `Score` | `score`, `max = 3` |

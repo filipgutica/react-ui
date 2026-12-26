@@ -39,6 +39,8 @@ The [docs site](https://filipgutica.github.io/react-ui/) shows each component li
 - **Your own CSS wins.** Any rule outside a layer, and any Tailwind utility, overrides a component. So keep your element rules, such as `button {}` or `input {}`, in `@layer base`, or they restyle the components too.
 - **Dark mode** follows the system. Set `data-theme="dark"` or `data-theme="light"` on `<html>`, or on part of a page, to choose. That part needs its own background.
 - **Themes and fonts.** Install `@filipgutica/design-system` and import `@filipgutica/design-system/themes/<name>.css` after `tokens.css`, or `@filipgutica/design-system/fonts.css` for Inter and JetBrains Mono.
+- **Scrollbars.** The parts that scroll, such as `Table`, `CodeBlock`, and the `SiteNav` column, have a slim scrollbar in the theme's colours. Put the class `fg-scroll-slim` on an element of your own to match, or on `<html>` for the page. It only paints. No other element changes.
+- **Motion.** The selected tab and the segmented thumb glide to a new choice. Nothing glides on load, for a restored choice, or when the theme changes, and reduced motion moves them at once.
 - **Strict CSP.** Nothing writes a `<style>` element, so `style-src 'self'` works for components that the browser renders. `Progress`, `Slider`, `Switch`, `Tabs`, and `SiteNav` with `find` write `style` attributes when a server renders them. That policy drops those, and hydration does not restore them, so render these on the client.
 - **Browsers.** Safari 16.4 and later, and current Chrome, Edge, and Firefox.
 
@@ -66,7 +68,7 @@ The project menu loads the [shared list](https://filipgutica.github.io/ui/projec
 - In `SiteNav`: a second list of the open page's sections, a menu form for the header, Find that covers a whole page, and a drawer that opens before JavaScript loads.
 - The deprecated `UiSurface`.
 
-Two parts have other names here. `UiDrawer` is `SheetContent` with `side="left"`. `UiRowActions` is part of `ActionTaskRow`, so its swipes work only on a task row. The selected tab does not glide, and a tab strip that scrolls does not fade its edges.
+Two parts have other names here. `UiDrawer` is `SheetContent` with `side="left"`. `UiRowActions` is part of `ActionTaskRow`, so its swipes work only on a task row.
 
 ## Develop
 

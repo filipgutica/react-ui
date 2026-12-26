@@ -127,6 +127,9 @@
   }
   .fg-segmented__item[aria-pressed="true"] { color: var(--color-segmented-current-text); }
   .fg-segmented__item[aria-pressed="true"]::before { z-index: -1; background: var(--color-control-thumb); box-shadow: var(--shadow-raise); }
+  /* Labels fade on hover, and across a glide (useGlide sets data-glide), but not when only the theme changes. */
+  @media (hover: hover) { .fg-segmented__item:hover:not(:disabled, [aria-pressed="true"]) { transition: color var(--duration-fast) var(--ease-out); } }
+  .fg-segmented[data-glide] .fg-segmented__item { transition: color 260ms ease; }
 
   .fg-radio-card-group { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr)); gap: var(--space-3); }
   .fg-radio-card {

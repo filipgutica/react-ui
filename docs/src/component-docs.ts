@@ -600,7 +600,7 @@ export const componentGroups: readonly ComponentGroup[] = [
         slug: 'tabs',
         title: 'Tabs',
         summary: 'Switches between related views in one place.',
-        usage: ['Use tabs for views that replace each other. When the reader needs both, show both.', 'The arrow keys move between tabs, and Home and End go to the first and last.'],
+        usage: ['Use tabs for views that replace each other. When the reader needs both, show both.', 'The arrow keys move between tabs, and Home and End go to the first and last.', 'A list that does not fit scrolls sideways, fades the edges that hide tabs, and keeps the selected tab in view.'],
         example: 'Open and finished tasks.',
         parts: {
           Tabs: [

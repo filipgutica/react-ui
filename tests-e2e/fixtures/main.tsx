@@ -8,6 +8,8 @@ import type { ComponentType } from 'react'
 
 import { Button, Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle, Field, Input, OverflowMenu, TaskList, TaskRow } from '@filipgutica/react-ui'
 
+import { Motion } from './motion.js'
+
 declare global {
   interface Window { violations: string[] }
 }
@@ -68,5 +70,6 @@ createRoot(document.getElementById('root')!).render(
     {shown.map(([path, { default: Example }]) => <Example key={path} />)}
     {name === 'stubborn' ? <Stubborn /> : null}
     {name === 'pages' ? <Pages /> : null}
+    {name === 'motion' ? <Motion /> : null}
   </StrictMode>,
 )

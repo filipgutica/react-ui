@@ -1,11 +1,12 @@
 'use client'
 
-import { useImperativeHandle, useLayoutEffect, useRef } from 'react'
+import { useImperativeHandle, useRef } from 'react'
 import type { ComponentProps, ReactNode } from 'react'
 
 import { cx } from '../lib/cx.js'
 import type { ControlSize } from '../lib/types.js'
 import { useControllable } from '../lib/use-controllable.js'
+import { useGlide } from '../lib/use-glide.js'
 
 export interface SegmentedItem<T extends string = string> {
   value: T
@@ -36,23 +37,8 @@ export function SegmentedControl<T extends string = string>({
     onChange: (next) => { if (next !== undefined) onValueChange?.(next) },
   })
   const root = useRef<HTMLDivElement>(null)
-  const previous = useRef(selected)
   useImperativeHandle(ref, () => root.current as HTMLDivElement, [])
-
-  // Glides the thumb from the option that had it. The leading edge settles first.
-  useLayoutEffect(() => {
-    const from = root.current?.children[items.findIndex(item => item.value === previous.current)]
-    const to = root.current?.children[items.findIndex(item => item.value === selected)]
-    previous.current = selected
-    if (!from || !to || from === to || !('animate' in to) || matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const start = from.getBoundingClientRect()
-    const end = to.getBoundingClientRect()
-    const right = end.left > start.left
-    const glide = (edge: 'left' | 'right', offset: number, duration: number) =>
-      to.animate({ [edge]: [`${offset}px`, '0px'] }, { duration, easing: 'ease', pseudoElement: '::before' })
-    glide('left', start.left - end.left, right ? 300 : 260)
-    glide('right', end.right - start.right, right ? 260 : 300)
-  }, [items, selected])
+  useGlide({ container: root, value: selected, selected: '[aria-pressed="true"]' })
 
   return (
     <div data-slot="segmented-control" {...props} ref={root} role="group" aria-label={label} className={cx('fg-segmented', className)} data-size={size} data-icon-only={iconOnly ? '' : undefined}>

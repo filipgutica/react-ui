@@ -1,12 +1,27 @@
 'use client'
 
+import { createContext, useContext, useImperativeHandle, useRef } from 'react'
 import type { ComponentProps } from 'react'
 import { Tabs as TabsPrimitive } from 'radix-ui'
 
 import { cx } from '../lib/cx.js'
+import { useControllable } from '../lib/use-controllable.js'
+import { useGlide } from '../lib/use-glide.js'
+import { useScrollStrip } from '../lib/use-scroll-strip.js'
 
-export function Tabs({ className, ...props }: ComponentProps<typeof TabsPrimitive.Root>) {
-  return <TabsPrimitive.Root data-slot="tabs" className={cx('fg-tabs', className)} {...props} />
+const SelectedTab = createContext<string | undefined>(undefined)
+
+export function Tabs({ className, value, defaultValue, onValueChange, ...props }: ComponentProps<typeof TabsPrimitive.Root>) {
+  const [selected, setSelected] = useControllable<string | undefined>({
+    value,
+    defaultValue,
+    onChange: (next) => { if (next !== undefined) onValueChange?.(next) },
+  })
+  return (
+    <SelectedTab value={selected}>
+      <TabsPrimitive.Root data-slot="tabs" className={cx('fg-tabs', className)} {...props} value={selected ?? ''} onValueChange={setSelected} />
+    </SelectedTab>
+  )
 }
 
 export interface TabsListProps extends ComponentProps<typeof TabsPrimitive.List> {
@@ -14,8 +29,24 @@ export interface TabsListProps extends ComponentProps<typeof TabsPrimitive.List>
   size?: 'sm' | 'md' | undefined
 }
 
-export function TabsList({ className, label, size = 'md', ...props }: TabsListProps) {
-  return <TabsPrimitive.List data-slot="tabs-list" aria-label={label} data-size={size} className={cx('fg-tabs__list', className)} {...props} />
+const selectedTab = '[role="tab"][aria-selected="true"]'
+
+export function TabsList({ ref, className, label, size = 'md', ...props }: TabsListProps) {
+  const value = useContext(SelectedTab)
+  const list = useRef<HTMLDivElement>(null)
+  useImperativeHandle(ref, () => list.current as HTMLDivElement, [])
+  useGlide({ container: list, value, selected: selectedTab })
+  useScrollStrip({ strip: list, current: selectedTab, value })
+  return (
+    <TabsPrimitive.List
+      data-slot="tabs-list"
+      aria-label={label}
+      data-size={size}
+      className={cx('fg-tabs__list fg-scroll-slim', className)}
+      {...props}
+      ref={list}
+    />
+  )
 }
 
 export function TabsTrigger({ className, ...props }: ComponentProps<typeof TabsPrimitive.Trigger>) {
