@@ -242,6 +242,17 @@ test.describe('a tab strip that does not fit', () => {
     await expect(strip).not.toHaveAttribute('data-clipped')
     await page.getByRole('button', { name: 'Add tabs' }).click()
     await expect(strip).toHaveAttribute('data-clipped', 'right')
+
+    // A label that grows, as a count does, cannot push the selected tab out of view.
+    const selected = strip.getByRole('tab', { name: 'Overview' })
+    await selected.click()
+    await strip.getByRole('tab', { name: 'Up' }).evaluate((element) => { element.textContent = 'Up, with a long count of 1,000' })
+    await expect.poll(() => clear(selected)).toBe(true)
+    // The reader's own scrolling stays.
+    await strip.evaluate((element) => { element.scrollLeft = 0 })
+    await page.getByRole('button', { name: 'Add tabs' }).click()
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+    expect(await strip.evaluate(element => element.scrollLeft)).toBe(0)
   })
 })
 

@@ -1,12 +1,13 @@
 'use client'
 
-import { createContext, useContext, useImperativeHandle, useRef } from 'react'
+import { createContext, useContext, useLayoutEffect, useRef } from 'react'
 import type { ComponentProps } from 'react'
 import { Tabs as TabsPrimitive } from 'radix-ui'
 
 import { cx } from '../lib/cx.js'
 import { useControllable } from '../lib/use-controllable.js'
 import { useGlide } from '../lib/use-glide.js'
+import { useMergedRef } from '../lib/use-merged-ref.js'
 import { useScrollStrip } from '../lib/use-scroll-strip.js'
 
 const SelectedTab = createContext<string | undefined>(undefined)
@@ -17,9 +18,22 @@ export function Tabs({ className, value, defaultValue, onValueChange, ...props }
     defaultValue,
     onChange: (next) => { if (next !== undefined) onValueChange?.(next) },
   })
+  // Radix reports one click twice, on the press and on the focus that follows, until the new value renders.
+  const asked = useRef(selected)
+  useLayoutEffect(() => { asked.current = selected })
   return (
     <SelectedTab value={selected}>
-      <TabsPrimitive.Root data-slot="tabs" className={cx('fg-tabs', className)} {...props} value={selected ?? ''} onValueChange={setSelected} />
+      <TabsPrimitive.Root
+        data-slot="tabs"
+        className={cx('fg-tabs', className)}
+        {...props}
+        value={selected ?? ''}
+        onValueChange={(next) => {
+          if (next === asked.current) return
+          asked.current = next
+          setSelected(next)
+        }}
+      />
     </SelectedTab>
   )
 }
@@ -34,7 +48,6 @@ const selectedTab = '[role="tab"][aria-selected="true"]'
 export function TabsList({ ref, className, label, size = 'md', ...props }: TabsListProps) {
   const value = useContext(SelectedTab)
   const list = useRef<HTMLDivElement>(null)
-  useImperativeHandle(ref, () => list.current as HTMLDivElement, [])
   useGlide({ container: list, value, selected: selectedTab })
   useScrollStrip({ strip: list, current: selectedTab, value })
   return (
@@ -44,7 +57,7 @@ export function TabsList({ ref, className, label, size = 'md', ...props }: TabsL
       data-size={size}
       className={cx('fg-tabs__list fg-scroll-slim', className)}
       {...props}
-      ref={list}
+      ref={useMergedRef(ref, list)}
     />
   )
 }

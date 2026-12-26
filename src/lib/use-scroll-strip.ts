@@ -15,7 +15,7 @@ const reveal = (strip: HTMLElement, item: Element | null): void => {
 
 /**
  * For a row of items that scrolls sideways. Keeps the current item in view on load, after `value` changes, and when the
- * strip resizes, and an item that takes focus from a key. Names the edges that hide items in `data-clipped` (`left`,
+ * strip or its items resize, and an item that takes focus from a key. Names the edges that hide items in `data-clipped` (`left`,
  * `right`, or `both`), which CSS fades.
  */
 export const useScrollStrip = ({ strip, current, value, slack = 1 }: {
@@ -26,7 +26,7 @@ export const useScrollStrip = ({ strip, current, value, slack = 1 }: {
   /** How many pixels an edge may hide without a fade. */
   slack?: number | undefined
 }): void => {
-  const width = useRef<number>(null)
+  const size = useRef<string>(null)
 
   useLayoutEffect(() => {
     if (strip.current) reveal(strip.current, strip.current.querySelector(current))
@@ -45,8 +45,9 @@ export const useScrollStrip = ({ strip, current, value, slack = 1 }: {
       else element.dataset.clipped = clipped.length === 2 ? 'both' : String(clipped[0])
     }
     const observer = new ResizeObserver(() => {
-      if (width.current !== element.clientWidth) reveal(element, element.querySelector(current))
-      width.current = element.clientWidth
+      const next = `${element.clientWidth}/${element.scrollWidth}`
+      if (size.current !== next) reveal(element, element.querySelector(current))
+      size.current = next
       measure()
     })
     for (const target of [element, ...element.children]) observer.observe(target)
