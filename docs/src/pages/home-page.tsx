@@ -19,7 +19,7 @@ export function HomePage() {
     <article className="home">
       <PageHeader title="Component library" summary="Accessible React 19 components on Filip Gutica's design system. They need no Tailwind, and work under a strict content security policy." />
       <div className="row">
-        <Button asChild size="lg"><a href="#/components/button">Browse components</a></Button>
+        <Button asChild size="lg"><a href="#/components/button">Start with Button</a></Button>
         <Button asChild size="lg" variant="ghost"><a href="#/sandbox/button">Open sandbox</a></Button>
       </div>
       <Card>

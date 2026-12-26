@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 import { componentDocs } from '../docs/src/component-docs.js'
 
@@ -152,6 +152,72 @@ test('a sandbox control changes the preview and the code', async ({ page }) => {
   await expect(page.locator('.fg-example__stage').getByRole('button', { name: 'Delete theme' })).toHaveAttribute('data-variant', 'danger')
   await page.getByRole('main').getByRole('button', { name: 'Copy code' }).click()
   await expect.poll(() => page.evaluate(() => window.copied)).toBe('import { Button } from \'@filipgutica/react-ui\'\n\n<Button variant="danger">Delete theme</Button>')
+})
+
+test('a choice in the appearance picker preview changes its control and code, and not the page', async ({ page }) => {
+  await page.goto('/#/sandbox/appearance-picker')
+  const preview = page.locator('.fg-example__stage')
+  await preview.getByRole('button', { name: 'Dark theme' }).click()
+  await expect(preview.getByRole('button', { name: 'Dark theme' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByLabel('Value')).toHaveValue('dark')
+  await expect(page.getByRole('main').locator('code').first()).toContainText('value="dark"')
+  await page.getByLabel('Value').selectOption('light')
+  await expect(preview.getByRole('button', { name: 'Light theme' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('banner').first().getByRole('button', { name: 'System theme' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('html')).not.toHaveAttribute('data-theme')
+})
+
+test('the first action on the home page names the page it opens', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('main').getByRole('link', { name: 'Start with Button' }).click()
+  await expect(heading(page)).toHaveText('Button')
+})
+
+/** Whether the element, and nothing over it, is at its own centre. */
+const onTop = (locator: Locator) => locator.evaluate((element) => {
+  const { left, top, width, height } = element.getBoundingClientRect()
+  return element.contains(document.elementFromPoint(left + width / 2, top + height / 2))
+})
+
+test('the example header scrolls under the page\'s own navigation', async ({ page, isMobile }) => {
+  await page.goto('/#/components/site-header')
+  const example = page.locator('.fg-example__stage > .fg-site-header')
+  const bar = page.locator(isMobile ? '.docs-nav' : '.docs-header')
+  await expect(example).toBeVisible()
+  await example.evaluate(element => window.scrollBy(0, element.getBoundingClientRect().top))
+  await expect.poll(() => example.evaluate(element => Math.abs(element.getBoundingClientRect().top))).toBeLessThan(1)
+  await expect(bar).toBeInViewport({ ratio: 1 })
+  expect(await onTop(bar)).toBe(true)
+})
+
+test('the example skip link shows over the page\'s own header', async ({ page }) => {
+  await page.goto('/#/components/skip-link')
+  const link = page.locator('.fg-example__stage > .fg-site-skip')
+  await link.focus()
+  await expect(link).toBeInViewport({ ratio: 1 })
+  expect(await onTop(link)).toBe(true)
+})
+
+test.describe('sandbox controls on a phone', () => {
+  test.skip(({ isMobile }) => !isMobile)
+
+  test('pair up, so the preview is in view from the start', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/#/sandbox/button')
+    const box = async (locator: Locator) => (await locator.boundingBox())!
+    const variant = await box(page.getByLabel('Variant'))
+    const size = await box(page.getByLabel('Size'))
+    const label = await box(page.getByRole('textbox', { name: 'Label' }))
+    const loading = await box(page.getByRole('checkbox', { name: 'Loading' }))
+    const disabled = await box(page.getByRole('checkbox', { name: 'Disabled' }))
+    expect(size.y).toBe(variant.y)
+    expect(size.x).toBeGreaterThan(variant.x + variant.width)
+    expect(label.x).toBe(variant.x)
+    expect(label.x + label.width).toBeCloseTo(size.x + size.width, 0)
+    expect(disabled.y).toBe(loading.y)
+    expect(await page.evaluate(() => scrollY)).toBe(0)
+    await expect(page.locator('.fg-example__stage').getByRole('button')).toBeInViewport({ ratio: 1 })
+  })
 })
 
 test.describe('the column', () => {

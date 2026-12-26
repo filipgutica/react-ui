@@ -135,6 +135,100 @@ test.describe('tasks', () => {
     await expect(search).toHaveValue('')
     await expect(page.getByRole('listitem')).toHaveCount(2)
   })
+
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`a search with no match says so and offers a way back in ${colorScheme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme })
+      await open(page, 'tasks')
+      const search = page.getByRole('searchbox', { name: 'Search tasks' })
+      const clear = page.getByRole('button', { name: 'Clear search' })
+      const status = page.getByRole('status').first()
+      // The live region is there before its text, or a screen reader misses the first message.
+      await expect(status).toBeEmpty()
+      await expect(clear).toHaveCount(0)
+      await search.fill('groceries')
+      await expect(status).toHaveText('No tasks match “groceries”.')
+      await page.evaluate(() => {
+        document.body.style.background = 'var(--color-bg)'
+        document.body.style.color = 'var(--color-text)'
+      })
+      const { violations } = await new AxeBuilder({ page }).disableRules(['page-has-heading-one']).analyze()
+      expect(violations.map(({ id, nodes }) => [id, nodes.map(node => node.target)])).toEqual([])
+      await clear.focus()
+      await page.keyboard.press('Enter')
+      await expect(search).toHaveValue('')
+      await expect(search).toBeFocused()
+      await expect(page.getByRole('listitem')).toHaveCount(2)
+      await expect(status).toBeEmpty()
+    })
+  }
+
+  test('a task added during a search with no match is shown and announced', async ({ page }) => {
+    await open(page, 'tasks')
+    const search = page.getByRole('searchbox', { name: 'Search tasks' })
+    const status = page.getByRole('status').first()
+    await search.fill('groceries')
+    await page.getByRole('textbox', { name: 'New task' }).fill('Bread')
+    await page.getByRole('textbox', { name: 'New task' }).press('Enter')
+    await expect(page.getByRole('button', { name: 'Edit Bread' })).toBeVisible()
+    await expect(search).toHaveValue('')
+    await expect(status).toHaveText('Added Bread.')
+    // An old message does not come back after the next search.
+    await search.fill('milk')
+    await expect(status).toBeEmpty()
+  })
+
+  test('an empty list says so', async ({ page }) => {
+    await open(page, 'tasks')
+    for (const title of ['Buy milk', 'Book the dentist']) {
+      await page.getByRole('button', { name: `More actions for ${title}` }).click()
+      await page.getByRole('menuitem', { name: 'Delete' }).click()
+    }
+    await expect(page.getByRole('status').first()).toHaveText('No tasks.')
+  })
+})
+
+test.describe('on a narrow screen', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 700 })
+    await open(page, 'narrow')
+  })
+
+  test('card actions that do not fit wrap under the title', async ({ page }) => {
+    const card = page.getByTestId('three-actions')
+    const title = await box(card.getByRole('heading'))
+    const outer = await box(card)
+    // One line of text, not one letter on each line.
+    expect(title.height).toBeLessThan(30)
+    for (const name of ['Download PDF', 'Share report', 'View history']) {
+      const button = await box(card.getByRole('button', { name }))
+      expect(button.y).toBeGreaterThanOrEqual(title.y + title.height)
+      expect(button.x).toBeGreaterThan(outer.x)
+      expect(button.x + button.width).toBeLessThan(outer.x + outer.width)
+    }
+  })
+
+  test('one card action stays beside a title or a description that wraps', async ({ page }) => {
+    for (const [id, text] of [['one-action', 'h3'], ['one-action-described', 'p']] as const) {
+      const card = page.getByTestId(id)
+      const words = await box(card.locator(text))
+      const button = await box(card.getByRole('button'))
+      expect(words.height).toBeGreaterThan(30)
+      expect(button.x).toBeGreaterThanOrEqual(words.x + words.width)
+      expect(button.y).toBeLessThan(words.y + words.height)
+    }
+  })
+
+  test('the header shows the current link and fades the edge that hides links', async ({ page }) => {
+    const strip = page.getByRole('navigation', { name: 'Site links' })
+    await expect(strip.getByRole('link', { name: 'Product examples' })).toBeInViewport({ ratio: 1 })
+    await expect(strip).toHaveAttribute('data-clipped', 'left')
+    expect(await strip.evaluate(element => getComputedStyle(element).maskImage)).toContain('linear-gradient')
+    await page.getByRole('button', { name: 'Open the first page' }).click()
+    await expect(strip.getByRole('link', { name: 'Overview' })).toBeInViewport({ ratio: 1 })
+    await expect(strip).toHaveAttribute('data-clipped', 'right')
+    expect(await page.evaluate(() => [scrollX, scrollY])).toEqual([0, 0])
+  })
 })
 
 test.describe('dialog', () => {

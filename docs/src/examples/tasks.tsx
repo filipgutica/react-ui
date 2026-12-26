@@ -2,7 +2,7 @@ import {
   Button, ChipGroup, Dialog, DialogBody, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle,
   Field, Input, OverflowMenu, QuickEntry, SearchField, TaskList, TaskRow, UndoBar,
 } from '@filipgutica/react-ui'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 interface Task { id: number, title: string, due: string, done: boolean, failed?: boolean }
 
@@ -21,11 +21,23 @@ export default function Tasks() {
   ])
   const [preset, setPreset] = useState<Due>('none')
   const [query, setQuery] = useState('')
+  const [added, setAdded] = useState('')
+  const search = useRef<HTMLInputElement>(null)
   const [editing, setEditing] = useState<Task | null>(null)
   const [completed, setCompleted] = useState<Task | null>(null)
 
   const update = (id: number, change: Partial<Task>) => setTasks(all => all.map(task => task.id === id ? { ...task, ...change } : task))
-  const shown = tasks.filter(({ title }) => title.toLowerCase().includes(query.toLowerCase()))
+  const find = (text: string) => {
+    setQuery(text)
+    setAdded('')
+  }
+  const term = query.trim()
+  const shown = tasks.filter(({ title }) => title.toLowerCase().includes(term.toLowerCase()))
+  const unmatched = term !== '' && shown.length === 0
+  let message = ''
+  if (unmatched) message = `No tasks match “${term}”.`
+  else if (tasks.length === 0) message = 'No tasks.'
+  else if (tasks.some(({ title }) => title === added)) message = `Added ${added}.`
 
   return (
     <>
@@ -36,11 +48,14 @@ export default function Tasks() {
           const { value, label, detail } = due.find(item => item.value === preset)!
           setTasks(all => [...all, { id: Date.now(), title, due: value === 'none' ? '' : `${label}, ${detail}`, done: false }])
           setPreset('none')
+          // A search would hide the new task.
+          setQuery('')
+          setAdded(title)
         }}
       >
         <ChipGroup label="Due" items={due} value={preset} onValueChange={setPreset} />
       </QuickEntry>
-      <SearchField label="Search tasks" placeholder="Search tasks" value={query} onValueChange={setQuery} />
+      <SearchField ref={search} label="Search tasks" placeholder="Search tasks" value={query} onValueChange={find} />
       <TaskList label="Tasks">
         {shown.map(task => (
           <TaskRow
@@ -64,6 +79,11 @@ export default function Tasks() {
           />
         ))}
       </TaskList>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-3)', overflowWrap: 'anywhere' }}>
+        {/* It stays on the page, so a screen reader hears each new message. */}
+        <span role="status">{message}</span>
+        {unmatched && <Button variant="secondary" onClick={() => { find(''); search.current?.focus() }}>Clear search</Button>}
+      </div>
       <UndoBar
         open={completed !== null}
         onOpenChange={open => { if (!open) setCompleted(null) }}

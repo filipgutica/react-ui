@@ -8,7 +8,7 @@ import { toCode } from '../to-code.js'
 import { PageHeader } from './parts.js'
 
 function ControlField({ control: { label, options, range }, value, onChange }: { control: Control, value: Value, onChange: (value: Value) => void }) {
-  if (typeof value === 'boolean') return <Checkbox checked={value} onCheckedChange={onChange}>{label}</Checkbox>
+  if (typeof value === 'boolean') return <Checkbox className="sandbox__toggle" checked={value} onCheckedChange={onChange}>{label}</Checkbox>
   if (typeof value === 'number') {
     return (
       <Field label={<>{label}: {value}</>}>
@@ -17,7 +17,7 @@ function ControlField({ control: { label, options, range }, value, onChange }: {
     )
   }
   return (
-    <Field label={label}>
+    <Field className={options && 'sandbox__choice'} label={label}>
       {options
         ? <Select value={value} onChange={event => onChange(event.currentTarget.value)}>{options.map(option => <option key={option}>{option}</option>)}</Select>
         : <Input value={value} onChange={event => onChange(event.currentTarget.value)} />}
@@ -28,7 +28,8 @@ function ControlField({ control: { label, options, range }, value, onChange }: {
 export function SandboxPage({ doc }: { doc: ComponentDoc }) {
   const sandbox = sandboxes[doc.slug]!
   const [values, setValues] = useState(() => startValues(sandbox))
-  const tree = drawSandbox(sandbox, values)
+  const set = (key: string, value: Value) => setValues(all => ({ ...all, [key]: value }))
+  const tree = drawSandbox(sandbox, values, set)
   return (
     <article>
       <PageHeader
@@ -41,7 +42,7 @@ export function SandboxPage({ doc }: { doc: ComponentDoc }) {
           <CardHeader><CardTitle asChild><h2>Controls</h2></CardTitle></CardHeader>
           <CardBody className="sandbox__controls">
             {Object.entries(sandbox.controls).map(([key, control]) => (
-              <ControlField key={key} control={control} value={values[key]!} onChange={value => setValues(all => ({ ...all, [key]: value }))} />
+              <ControlField key={key} control={control} value={values[key]!} onChange={value => set(key, value)} />
             ))}
           </CardBody>
         </Card>

@@ -144,7 +144,7 @@ Keep it mounted and set `open`. It announces `message`, calls `onOpenChange(fals
 | --- | --- |
 | `Alert` | `tone = 'neutral'`: `neutral`, `info`, `success`, `warning`, `danger`. `danger` is `role="alert"`; the others are `role="status"`. |
 | `Badge` | `tone`, as for `Alert` |
-| `Card` | Parts: `Card`, `CardHeader`, `CardTitle` (an `h3`; `asChild` for another level), `CardActions`, `CardBody`, `CardFooter` |
+| `Card` | Parts: `Card`, `CardHeader`, `CardTitle` (an `h3`; `asChild` for another level), `CardActions`, `CardBody`, `CardFooter`. Actions that do not fit beside the title wrap under it. |
 | `Tabs` | Parts: `Tabs` (`value`, `defaultValue`, `onValueChange`, `activationMode`, `orientation`), `TabsList` (`label`, `size`, `loop`), `TabsTrigger` (`value`), `TabsContent` (`value`, `forceMount`). Each takes `asChild`. The arrow keys pass disabled tabs and follow the page's direction. A list that does not fit scrolls sideways, fades the edges that hide tabs, and keeps the selected tab in view. |
 | `Breadcrumbs` | `items: { label, href? }[]`; the last item is the current page. `label = 'Breadcrumb'` |
 | `Progress` | `label`, `value: number \| null`, `max = 100`, `getValueLabel(value, max)`. `null` is indeterminate. |
