@@ -30,7 +30,7 @@ try {
   }))
   write('index.html', '<!doctype html><title>Consumer</title><div id="root"></div><script type="module" src="/main.tsx"></script>')
   write('app.tsx', `import { useRef, type ComponentProps } from 'react'
-import { Button, ChipGroup, OverflowMenu, Progress, QuickEntry, Slider, StatTile, Switch, Tabs, TabsContent, TabsList, TabsTrigger, TaskList, TaskRow, ToggleButton } from '@filipgutica/react-ui'
+import { Button, ChipGroup, DataTable, OverflowMenu, Progress, QuickEntry, Slider, StatTile, Switch, Tabs, TabsContent, TabsList, TabsTrigger, TaskList, TaskRow, ToggleButton } from '@filipgutica/react-ui'
 const editable = false as boolean
 // An app's own wrappers take the props of the part they wrap.
 const Views = ({ onValueChange, ...props }: ComponentProps<typeof Tabs>) => <Tabs activationMode="manual" {...props} onValueChange={(value: string) => onValueChange?.(value)} />
@@ -59,6 +59,7 @@ export const App = () => (
     </QuickEntry>
     <StatTile label="Today" value={3} href="/today" />
     <TaskList label="Tasks"><TaskRow title="Buy milk" onEdit={editable ? () => {} : undefined} /></TaskList>
+    <DataTable label="Runs" data={[{ id: 'a', name: 'Build' }]} getRowId={run => run.id} columns={[{ id: 'name', header: 'Run', cell: run => run.name, sortValue: run => run.name }]} onSortChange={sort => sort?.direction} onRowOpen={run => run.name} />
     <Button asChild><a href="/">Home</a></Button>
     <Controls />
   </>
@@ -72,7 +73,7 @@ createRoot(document.getElementById('root')!).render(<App />)
 `)
   write('server.mjs', `import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
-import { Button, CodeBlock, Slider, Tabs, TabsContent, TabsList, TabsTrigger, TaskList, TaskRow } from '@filipgutica/react-ui'
+import { Button, CodeBlock, DataTable, Slider, Tabs, TabsContent, TabsList, TabsTrigger, TaskList, TaskRow } from '@filipgutica/react-ui'
 import { Capture, SiteHeader, SiteNav } from '@filipgutica/react-ui/site'
 const html = [
   createElement(TaskList, { label: 'Tasks' }, createElement(TaskRow, { title: 'Buy milk' })),
@@ -81,10 +82,12 @@ const html = [
   createElement(Capture, { label: 'Captures', items: [{ id: 'one', label: 'One', html: '<pre class="term">Capture one</pre>' }] }),
   createElement(CodeBlock, { language: 'sh', code: 'pnpm build' }),
   createElement(Button, { asChild: true }, createElement('a', { href: '/' }, 'Home page')),
+  createElement(DataTable, { label: 'Runs', data: [{ id: 'b', name: 'Second run' }, { id: 'a', name: 'First run' }], getRowId: run => run.id, columns: [{ id: 'name', header: 'Run', cell: run => run.name, sortValue: run => run.name }], defaultSort: { id: 'name', direction: 'ascending' } }),
   createElement(Slider, { label: 'Volume', defaultValue: 40 }),
   createElement(Tabs, { defaultValue: 'a' }, createElement(TabsList, { label: 'Views' }, createElement(TabsTrigger, { value: 'a' }, 'A')), createElement(TabsContent, { value: 'a' }, 'Panel A')),
 ].map(element => renderToString(element)).join('')
 for (const text of ['Buy milk', 'React UI', 'First page', 'Capture one', 'pnpm build', '>Home page</a>', 'value="40"', 'Panel A']) if (!html.includes(text)) throw new Error(\`Server rendering lost "\${text}"\`)
+if (!(html.indexOf('First run') < html.indexOf('Second run'))) throw new Error('A server did not sort the table')
 `)
   write('site.tsx', `import '@filipgutica/react-ui/tokens.css'
 import '@filipgutica/react-ui/styles.css'
@@ -108,7 +111,7 @@ createRoot(document.getElementById('root')!).render(<><SiteHeader project={proje
   if (!assets().some(name => name.startsWith('highlight'))) throw new Error('The highlighter is not a chunk of its own')
   if (!assets().filter(name => name.endsWith('.css')).some(name => readFileSync(join(app, 'dist/assets', name), 'utf8').includes('.fg-site-header'))) throw new Error('The build lost site.css')
   const isClient = file => /^['"]use client['"]/.test(readFileSync(join(app, 'node_modules/@filipgutica/react-ui/dist', file), 'utf8'))
-  for (const file of ['components/tasks.js', 'site/capture.js', 'site/site-nav.js']) if (!isClient(file)) throw new Error(`The build lost "use client" in ${file}`)
+  for (const file of ['components/tasks.js', 'components/data-table.js', 'site/capture.js', 'site/site-nav.js']) if (!isClient(file)) throw new Error(`The build lost "use client" in ${file}`)
   // In a client module, a server component would get a reference in place of the boot script's text.
   for (const file of ['index.js', 'site/index.js', 'site/appearance-boot.js', 'site/projects.js']) if (isClient(file)) throw new Error(`${file} must work on a server`)
   // The theme entry is the only one that needs the design system, so the app above runs without it.

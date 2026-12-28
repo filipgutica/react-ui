@@ -40,9 +40,9 @@ The [docs site](https://filipgutica.github.io/react-ui/) shows each component li
 - **Dark mode** follows the system. Set `data-theme="dark"` or `data-theme="light"` on `<html>`, or on part of a page, to choose. That part needs its own background.
 - **Themes and fonts.** Install `@filipgutica/design-system` and import `@filipgutica/design-system/themes/<name>.css` after `tokens.css`, or `@filipgutica/design-system/fonts.css` for Inter and JetBrains Mono.
 - **VS Code themes.** `@filipgutica/react-ui/theme` [applies a VS Code color theme](docs/API.md#vs-code-themes) to a page. It also needs `@filipgutica/design-system`.
-- **Scrollbars.** The parts that scroll, such as `Table`, `CodeBlock`, and the `SiteNav` column, have a slim scrollbar in the theme's colours. Put the class `fg-scroll-slim` on an element of your own to match, or on `<html>` for the page. It only paints. No other element changes.
+- **Scrollbars.** The parts that scroll, such as `Table`, `DataTable`, `CodeBlock`, and the `SiteNav` column, have a slim scrollbar in the theme's colours. Put the class `fg-scroll-slim` on an element of your own to match, or on `<html>` for the page. It only paints. No other element changes.
 - **Motion.** The selected tab and the segmented thumb glide to a new choice. Nothing glides on load, for a restored choice, or when the theme changes, and reduced motion moves them at once.
-- **Strict CSP.** Nothing writes a `<style>` element, so `style-src 'self'` works for components that the browser renders. `Progress`, `Slider`, and `Switch` write `style` attributes when a server renders them. That policy drops those, and hydration does not restore them, so render these on the client.
+- **Strict CSP.** Nothing writes a `<style>` element, so `style-src 'self'` works for components that the browser renders. `Progress`, `Slider`, `Switch`, and a `DataTable` column with a `width` write `style` attributes when a server renders them. That policy drops those, and hydration does not restore them, so render these on the client.
 - **Browsers.** Safari 16.4 and later, and current Chrome, Edge, and Firefox.
 
 ## Project sites

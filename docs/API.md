@@ -2,7 +2,7 @@
 
 Every component is a named export of `@filipgutica/react-ui`, or of `@filipgutica/react-ui/site` for [project sites](#project-sites). Importing JavaScript never loads CSS, and no component writes a `<style>` element, so they work under `style-src 'self'`.
 
-- Each component passes `className`, `style`, `ref`, `data-*`, `aria-*`, and its element's other native props to the element it draws. `SearchField`, `Checkbox`, `Switch`, and `RadioCard` draw a wrapper: it takes `className` and `style`, and the control takes the rest. `Table` does the same with the box that scrolls.
+- Each component passes `className`, `style`, `ref`, `data-*`, `aria-*`, and its element's other native props to the element it draws. `SearchField`, `Checkbox`, `Switch`, and `RadioCard` draw a wrapper: it takes `className` and `style`, and the control takes the rest. `Table` does the same with the box that scrolls. `DataTable` passes them all to the box around its table.
 - `sm`, `md` (the default), and `lg` are the control sizes. At 800px and below every size has a 44px target. A small filled button still draws 32px inside it.
 - State props are controlled or uncontrolled, as in React: `value` with `onValueChange`, `checked` with `onCheckedChange`, `open` with `onOpenChange`, or a `default*` prop.
 
@@ -152,6 +152,7 @@ Keep it mounted and set `open`. It announces `message`, calls `onOpenChange(fals
 | `Score` | `score`, `max = 3` |
 | `Figure` | `caption`, `number`, `children` |
 | `Table` | `label` names the region that scrolls, `stack`. Put a native `<thead>` and `<tbody>` inside. See [Table](#table). |
+| `DataTable<T>` | `label`, `columns`, `data`, `getRowId(row)`, `sort`, `defaultSort`, `onSortChange(sort)`, `groupBy(row)`, `selectedId`, `onRowOpen(row)`, `empty`. See [DataTable](#datatable). |
 | `Kbd` | One key, as its text |
 | `CodeBlock` | `code`, `language = 'text'`, `title`, `copyable = true`, `lineNumbers`, `wrap`, `variant = 'default'`: `default`, `compact`, `embedded`. `actions` |
 | `Example` | `code`, `language = 'text'`, `caption`, and the live preview as `children` |
@@ -164,6 +165,65 @@ Keep it mounted and set `open`. It announces `message`, calls `onOpenChange(fals
 - A narrow table scrolls sideways. With `stack`, each row stacks instead in a place of 36rem or less. Give every `td` its column's name in `data-label`, and give the parts their table roles: `rowgroup`, `row`, `columnheader`, `rowheader`, and `cell`, because some browsers drop them when the layout changes. A table with a link or control in its header scrolls even with `stack`.
 - With `stack` the table takes the width of its place. Do not put it in a place that takes its width from its content.
 - The box reaches 8px past its place on both sides, so the text lines up with the content above it. Put it where there is that much room, such as in a page's padding or a `CardBody`.
+
+### DataTable
+
+```tsx
+<DataTable
+  label="Runs"
+  data={runs}
+  getRowId={run => run.id}
+  columns={[
+    { id: 'name', header: 'Run', cell: run => run.name, sortValue: run => run.name },
+    { id: 'day', header: 'Day', cell: run => run.day, sortValue: run => run.finishedAt, descendingFirst: true, keepsGroups: true },
+    { id: 'menu', header: 'Actions', headerHidden: true, cell: run => <RunMenu run={run} />, width: '3rem' },
+  ]}
+  groupBy={run => ({ id: run.day, label: run.day })}
+  selectedId={openId}
+  onRowOpen={run => setOpenId(run.id)}
+  empty="No runs yet"
+/>
+```
+
+A column has `id`, `header`, and `cell(row)`, and these options:
+
+| Option | What it does |
+| --- | --- |
+| `sortValue(row)` | Lets the column sort, by this text or number. `null`, `undefined`, and an empty text come last in both directions. Numbers come before text. Text ignores case, puts "Room 9" before "Room 10", and follows the language of the browser. |
+| `descendingFirst` | The first press sorts from high to low. |
+| `keepsGroups` | The group headings stay when the table is sorted by this column. |
+| `numeric` | Aligns the values, and the name, at the end. |
+| `rowHeader` | The column names the row. The default is the first column. |
+| `headerHidden` | Only screen readers get the name. The column does not sort. |
+| `width` | A CSS width. |
+
+- **Sort.** `sort` is `{ id, direction }`, with `ascending` or `descending`, or `null` for the order of `data`. Presses on one column go to its first direction, the other one, and `null`. Equal rows keep the order of `data`. A new sort goes back to the first row.
+- **Groups.** `groupBy` returns `{ id, label }`. The groups stand in the order in which the sorted rows first name them. The headings show with no sort, and with a sort by a column with `keepsGroups`, so set it on the column that `groupBy` reads. Any other sort shows one list without headings.
+- **Open a row.** With `onRowOpen`, a press anywhere on a row opens it. The cell that names the row becomes a button, the row's one Tab stop for it, so it can hold no link or control. Controls in the other cells keep their own press. `selectedId` marks the open row.
+- **On a server.** The table sorts text as English does until the page hydrates, and then in the language of the browser. Its buttons show from then on.
+- **Loading.** Draw the table once its first load is done, because `empty` shows whenever `data` has no rows.
+
+**Scroll in place.** The rows scroll under the header when the table's parent is a column flex box with a height:
+
+```css
+.page { display: flex; flex-direction: column; height: 100dvh; overflow-y: auto; }
+```
+
+- When the box is itself inside flex parents, give each one `min-height: 0`. A `max-height` is not enough: the box needs a height, or `flex: 1` in a parent that has one.
+- The table takes the room its siblings leave, and a short table keeps its own height.
+- At 800px or less, and with less than 20rem of room, the table is as tall as its rows and the box around it scrolls, so give that box `overflow-y: auto`. In the second case the rows run past the place that the table has, so put nothing after the table.
+- In any other place the table is as tall as its rows.
+- A `Card` cuts off what does not fit, so a card around the table needs these rules. Without them the last rows can be out of reach. In a tall window with less than 20rem of room, the card's body scrolls, not the page.
+
+```css
+.table-card, .table-card > .fg-card__body { display: flex; flex-direction: column; min-height: 0; }
+.table-card > .fg-card__body { overflow-y: auto; }
+@media (width <= 800px), (height <= 40rem) { .table-card { flex: none; } }
+```
+
+- The header and the group headings take the fill of the page, `--color-bg`, or of a `Card`, `Dialog`, or `Surface` around them. On a panel of your own, set `--fg-data-table-surface` to its fill.
+
+As with `Table`, the box reaches 8px past its place on both sides, and a narrow table scrolls sideways.
 
 ### CodeBlock
 

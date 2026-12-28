@@ -1,12 +1,14 @@
 import {
   ActionTaskRow, Alert, Badge, Breadcrumbs, Button, Card, CardActions, CardBody, CardFooter, CardHeader, CardTitle, Checkbox, ChipGroup, CodeBlock,
-  Dialog, DialogBody, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, Example, Field,
+  DataTable, Dialog, DialogBody, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, Example, Field,
   Figure, ImageViewer, Input, Kbd, OverflowMenu, Progress, QuickEntry, RadioCard, RadioCardGroup, Score, SearchField, SegmentedControl, Select,
   Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle, SheetTrigger, Slider, StatTile, Surface, Switch, Table, Tabs, TabsContent, TabsList, TabsTrigger,
   TaskList, TaskRow, Textarea, ToggleButton, UndoBar,
 } from '@filipgutica/react-ui'
 import { Capture, CommandList, Prose, SiteAppearancePicker, SiteHeader, SiteNav, SkipLink, Steps } from '@filipgutica/react-ui/site'
 import type { ReactElement } from 'react'
+
+import { printAs } from './to-code.js'
 
 export type Value = string | number | boolean
 
@@ -55,6 +57,8 @@ const disabled = toggle('Disabled')
 const tones = ['neutral', 'info', 'success', 'warning', 'danger'] as const
 
 const picture = 'data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 800 500\'%3E%3Crect width=\'800\' height=\'500\' fill=\'%23607d8b\'/%3E%3C/svg%3E'
+
+interface Run { id: string, name: string, day: string, seconds: number }
 
 const samples = {
   tsx: `const [open, setOpen] = useState(false)\n\nreturn <Button onClick={() => setOpen(true)}>Open</Button>`,
@@ -254,6 +258,23 @@ export const sandboxes: Readonly<Record<string, Sandbox>> = {
         <thead><tr><th scope="col">Run</th><th scope="col">Result</th>{time && <th scope="col">Time</th>}</tr></thead>
         <tbody><tr><th scope="row">Build</th><td><Badge tone="success">Passed</Badge></td>{time && <td>42 s</td>}</tr></tbody>
       </Table>
+    ),
+  ),
+  'data-table': sandbox(
+    { label: needText('Label', 'Recent runs'), sortable: toggle('Sortable', true), grouped: toggle('Groups'), opens: toggle('Rows open', true), selected: toggle('Open row', true) },
+    ({ label, sortable, grouped, opens, selected }) => (
+      <DataTable
+        label={label}
+        data={[{ id: 'build', name: 'Build', day: 'Today', seconds: 42 }, { id: 'tests', name: 'Browser tests', day: 'Today', seconds: 118 }, { id: 'docs', name: 'Docs', day: 'Yesterday', seconds: 9 }]}
+        getRowId={printAs('row => row.id', (row: Run) => row.id)}
+        columns={[
+          { id: 'name', header: 'Run', cell: printAs('row => row.name', (row: Run) => row.name), sortValue: sortable && printAs('row => row.name', (row: Run) => row.name) },
+          { id: 'time', header: 'Seconds', cell: printAs('row => row.seconds', (row: Run) => row.seconds), sortValue: sortable && printAs('row => row.seconds', (row: Run) => row.seconds), numeric: true },
+        ]}
+        groupBy={grouped && printAs('row => ({ id: row.day, label: row.day })', (row: Run) => ({ id: row.day, label: row.day }))}
+        selectedId={selected && 'tests'}
+        onRowOpen={opens && (() => {})}
+      />
     ),
   ),
   'appearance-picker': sandbox(
