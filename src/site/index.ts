@@ -4,6 +4,8 @@ export { applySiteAppearance, SITE_APPEARANCE_KEY, siteThemeBootScript } from '.
 export type { SiteAppearance, SiteAppearanceChoice } from './appearance-boot.js'
 export { useSiteAppearance } from './appearance.js'
 export type { SiteAppearanceOptions } from './appearance.js'
+export { Capture } from './capture.js'
+export type { CaptureItem, CaptureProps } from './capture.js'
 export { CommandList } from './command-list.js'
 export type { CommandItem, CommandListProps } from './command-list.js'
 export { SITE_PROJECTS, SITE_PROJECTS_URL } from './projects.js'

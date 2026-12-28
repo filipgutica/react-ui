@@ -8,8 +8,10 @@ import { Switch } from '../components/choice.js'
 import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '../components/dialog.js'
 import { SearchField } from '../components/field.js'
 import { cx } from '../lib/cx.js'
+import { FocusHandoff } from '../lib/focus-handoff.js'
 import { createStoredChoice } from '../lib/stored-choice.js'
 import { useActiveSection } from '../lib/use-active-section.js'
+import { useHydrated } from '../lib/use-hydrated.js'
 import { useMediaQuery } from '../lib/use-media-query.js'
 
 export interface SiteNavItem {
@@ -40,6 +42,11 @@ export interface SiteNavProps extends Omit<ComponentProps<'aside'>, 'children'> 
   /** Names the navigation, and titles its drawer on phones. */
   label: string
   groups: readonly SiteNavGroup[]
+  /**
+   * The open page's sections, as `#id` links, for a navigation that holds the site's pages. They are the "On this page" list beside
+   * `main` in `fg-site-docs`, and come first in the drawer.
+   */
+  contents?: readonly SiteNavGroup[] | undefined
   /** Adds a field that filters the rows, and the `/` key that focuses it. */
   find?: SiteNavFind | undefined
   /** What takes focus after the reader follows a page link in the drawer: the page's heading, with `tabIndex={-1}`. */
@@ -48,6 +55,8 @@ export interface SiteNavProps extends Omit<ComponentProps<'aside'>, 'children'> 
 
 // Every site in the family shares this key, as it does the appearance.
 const shortcutChoice = createStoredChoice({ key: 'tool-site-shortcuts', values: ['on', 'off'] as const, fallback: 'on' })
+
+const CONTENTS_LABEL = 'On this page'
 
 const isPlainClick = (event: MouseEvent) => event.button === 0 && !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey
 const isEditable = (target: EventTarget | null) => target instanceof Element && target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])') !== null
@@ -86,9 +95,59 @@ function MatchCount({ id, query, count }: { id: string, query: string, count: nu
   return <p id={id} role="status" className="fg-sr-only">{text}</p>
 }
 
+/** Keeps the current row of a list that scrolls beside the page in view, but never moves the list under the reader. */
+const keepInView = (list: Element | null | undefined) => {
+  const row = list?.querySelector('a[aria-current]')
+  if (list && row && !list.matches(':hover') && !list.contains(document.activeElement)) centre(list, row)
+}
+
+interface NavGroupsProps {
+  /** Comes before the ids of the group labels. */
+  id: string
+  groups: readonly SiteNavGroup[]
+  current: SiteNavItem | undefined
+  onFollow: (href: string) => void
+}
+
+function NavGroups({ id, groups, current, onFollow }: NavGroupsProps) {
+  return groups.map((group, index) => {
+    const labelId = `${id}-group-${index}`
+    return (
+      <div key={group.label ?? index} className="fg-site-rail__group" role={group.label ? 'group' : undefined} aria-labelledby={group.label ? labelId : undefined}>
+        {group.label ? <span id={labelId} className="fg-site-rail__group-label">{group.label}</span> : null}
+        <ul className="fg-site-rail__list">
+          {group.items.map(item => (
+            <li key={item.href}>
+              <a
+                href={item.href}
+                aria-current={item !== current ? undefined : item.current ? 'page' : 'location'}
+                onClick={(event) => { if (isPlainClick(event)) onFollow(item.href) }}
+              >
+                {item.code ? <code>{item.label}</code> : item.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )
+  })
+}
+
+/** The open page's sections. `heading` shows the list's name, where nothing beside the list does. */
+function Contents({ heading = false, ...groups }: NavGroupsProps & { heading?: boolean }) {
+  const labelId = `${groups.id}-label`
+  return (
+    <nav className="fg-site-contents__nav fg-site-links" aria-label={heading ? undefined : CONTENTS_LABEL} aria-labelledby={heading ? labelId : undefined}>
+      {heading ? <p id={labelId} className="fg-site-rail__label">{CONTENTS_LABEL}</p> : null}
+      <div className="fg-site-contents__rows fg-scroll-slim"><NavGroups {...groups} /></div>
+    </nav>
+  )
+}
+
 /** A site's pages, or a long page's sections. It is a column on wide screens, and a drawer at 800px and below. */
-export function SiteNav({ className, label, groups, find, destinationRef, ...props }: SiteNavProps) {
+export function SiteNav({ className, label, groups, contents = [], find, destinationRef, ...props }: SiteNavProps) {
   const id = useId()
+  const hydrated = useHydrated()
   const phone = useMediaQuery('(max-width: 800px)')
   const shortcuts = shortcutChoice.useChoice() === 'on'
   const [query, setQuery] = useState('')
@@ -102,8 +161,10 @@ export function SiteNav({ className, label, groups, find, destinationRef, ...pro
   const openedBy = useRef<'pointer' | 'keyboard' | 'find'>('keyboard')
 
   const items = groups.flatMap(group => group.items)
-  const active = useActiveSection({ targetIds: items.flatMap(({ href }) => /^#[^/]/.test(href) ? [href.slice(1)] : []) })
+  const sections = contents.flatMap(group => group.items)
+  const active = useActiveSection({ targetIds: [...items, ...sections].flatMap(({ href }) => /^#[^/]/.test(href) ? [href.slice(1)] : []) })
   const current = items.find(item => item.current) ?? items.find(item => item.href === `#${active}`)
+  const section = sections.find(item => item.href === `#${active}`)
   const shown = find ? filterGroups(groups, query) : groups
   const count = shown.reduce((sum, group) => sum + group.items.length, 0)
 
@@ -129,11 +190,25 @@ export function SiteNav({ className, label, groups, find, destinationRef, ...pro
 
   // Keeps the current row of the column in view, but never moves the list under the reader.
   useEffect(() => {
-    const list = content.current?.querySelector('nav')
-    const row = list?.querySelector('a[aria-current]')
-    if (phone || !list || !row || list.matches(':hover') || list.contains(document.activeElement)) return
-    centre(list, row)
+    if (!phone) keepInView(content.current?.querySelector('nav'))
   }, [current?.href, phone])
+  const beside = useRef<HTMLDivElement>(null)
+  const showSection = () => keepInView(beside.current?.querySelector('.fg-site-contents__rows'))
+  useEffect(showSection, [section?.href, phone])
+  // The row may have changed while the reader held the list. Focus settles after the event.
+  const catchUp = () => { requestAnimationFrame(showSection) }
+  // The list also shows, or gets shorter, when the width or height of the page changes.
+  const hasBeside = sections.length > 0 && !(hydrated && phone)
+  useEffect(() => {
+    if (!hasBeside || !beside.current || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => { requestAnimationFrame(() => keepInView(beside.current?.querySelector('.fg-site-contents__rows'))) })
+    observer.observe(beside.current)
+    return () => observer.disconnect()
+  }, [hasBeside])
+
+  const hasFocus = () => [toggle.current?.closest('.fg-site-rail'), content.current?.closest('.fg-site-rail'), beside.current?.parentElement]
+    .some(part => part?.contains(document.activeElement))
+  const handOff = () => (toggle.current ?? content.current?.querySelector<HTMLElement>('nav a') ?? field.current)?.focus({ preventScroll: true })
 
   // Back and Forward show a page that the reader did not pick here.
   useEffect(() => {
@@ -191,48 +266,40 @@ export function SiteNav({ className, label, groups, find, destinationRef, ...pro
     if (!open) sectionOf(first.getAttribute('href') ?? '')?.focus({ preventScroll: true })
   }
 
+  const trigger = current ? `${label}: ${current.label}` : label
+  const contentsRows = { groups: contents, current: section, onFollow: follow }
+  // They leave the drawer while Find filters the pages.
+  const drawerContents = phone && sections.length > 0 && !query.trim()
+
   const list = (
     <div ref={content} className="fg-site-rail__content" data-find={find ? '' : undefined}>
       {find
         ? (
             <div className="fg-site-find">
-              <SearchField
-                ref={field}
-                label={find.label}
-                placeholder={find.label}
-                shortcut={shortcuts ? '/' : undefined}
-                spellCheck={false}
-                aria-describedby={`${id}-count`}
-                value={query}
-                onValueChange={setQuery}
-                onKeyDown={onFindKeyDown}
-              />
-              <MatchCount id={`${id}-count`} query={query.trim()} count={count} />
+              {hydrated
+                ? (
+                    <>
+                      <SearchField
+                        ref={field}
+                        label={find.label}
+                        placeholder={find.label}
+                        shortcut={shortcuts ? '/' : undefined}
+                        spellCheck={false}
+                        aria-describedby={`${id}-count`}
+                        value={query}
+                        onValueChange={setQuery}
+                        onKeyDown={onFindKeyDown}
+                      />
+                      <MatchCount id={`${id}-count`} query={query.trim()} count={count} />
+                    </>
+                  )
+                : null}
             </div>
           )
         : null}
       <nav className="fg-site-rail__nav fg-site-links fg-scroll-slim" aria-label={label}>
-        {shown.map((group, index) => {
-          const labelId = `${id}-group-${index}`
-          return (
-            <div key={group.label ?? index} className="fg-site-rail__group" role={group.label ? 'group' : undefined} aria-labelledby={group.label ? labelId : undefined}>
-              {group.label ? <span id={labelId} className="fg-site-rail__group-label">{group.label}</span> : null}
-              <ul className="fg-site-rail__list">
-                {group.items.map(item => (
-                  <li key={item.href}>
-                    <a
-                      href={item.href}
-                      aria-current={item !== current ? undefined : item.current ? 'page' : 'location'}
-                      onClick={(event) => { if (isPlainClick(event)) follow(item.href) }}
-                    >
-                      {item.code ? <code>{item.label}</code> : item.label}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )
-        })}
+        {drawerContents ? <p className="fg-site-rail__label" aria-hidden="true">{label}</p> : null}
+        <NavGroups id={id} groups={shown} current={current} onFollow={follow} />
         {count === 0 && query
           ? (
               <div className="fg-site-find__empty">
@@ -251,7 +318,7 @@ export function SiteNav({ className, label, groups, find, destinationRef, ...pro
             )
           : null}
       </nav>
-      {find
+      {find && hydrated
         ? (
             <div className="fg-site-rail__foot">
               <Switch label="Single-key shortcuts" checked={shortcuts} onCheckedChange={on => shortcutChoice.choose(on ? 'on' : 'off')} />
@@ -261,23 +328,55 @@ export function SiteNav({ className, label, groups, find, destinationRef, ...pro
     </div>
   )
 
-  return (
+  const rail = (
     <aside data-slot="site-nav" aria-label={label} className={cx('fg-site-rail', className)} {...props}>
+      {/* Until a script runs, CSS shows this at 800px and below in place of the column, whose rows it repeats.
+        * The reader may open it before the page hydrates. */}
+      {hydrated
+        ? null
+        : (
+            <details className="fg-site-rail__menu" suppressHydrationWarning>
+              <summary className="fg-button fg-site-rail__summary" data-variant="secondary" data-size="lg">{trigger}</summary>
+              <nav className="fg-site-rail__nav fg-site-links" aria-label={label}><NavGroups id={`${id}-menu`} groups={groups} current={current} onFollow={follow} /></nav>
+            </details>
+          )}
       {phone
         ? (
             <Sheet open={open} onOpenChange={setOpen}>
               <SheetTrigger asChild>
                 <Button ref={toggle} variant="secondary" size="lg" className="fg-site-rail__toggle" onClick={event => openDrawer(event.detail > 0 ? 'pointer' : 'keyboard')}>
-                  {current ? `${label}: ${current.label}` : label}
+                  {trigger}
                 </Button>
               </SheetTrigger>
               <SheetContent side="left" tabIndex={-1} className="fg-site-rail__drawer" finalFocusRef={arrival ?? toggle}>
                 <SheetHeader><SheetTitle>{label}</SheetTitle></SheetHeader>
-                <SheetBody>{list}</SheetBody>
+                <SheetBody>
+                  {drawerContents ? <Contents id={`${id}-drawer-contents`} heading {...contentsRows} /> : null}
+                  {list}
+                </SheetBody>
               </SheetContent>
             </Sheet>
           )
         : list}
     </aside>
+  )
+  return (
+    <FocusHandoff version={`${hydrated} ${phone}`} hasFocus={hasFocus} handOff={handOff}>
+      {rail}
+      {hasBeside
+        ? (
+            // CSS shows one of the two, by the width of the frame, so the list needs no script.
+            <div className="fg-site-contents">
+              <details className="fg-site-contents__menu" suppressHydrationWarning>
+                <summary className="fg-button fg-site-rail__summary" data-variant="secondary" data-size="lg">{hydrated && section ? `${CONTENTS_LABEL}: ${section.label}` : CONTENTS_LABEL}</summary>
+                <Contents id={`${id}-contents-menu`} {...contentsRows} />
+              </details>
+              <div ref={beside} className="fg-site-contents__beside" onPointerLeave={catchUp} onBlur={catchUp}>
+                <Contents id={`${id}-contents`} heading {...contentsRows} />
+              </div>
+            </div>
+          )
+        : null}
+    </FocusHandoff>
   )
 }

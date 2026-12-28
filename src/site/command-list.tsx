@@ -6,6 +6,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import { cx } from '../lib/cx.js'
 import { CheckIcon, CopyIcon } from '../lib/icons.js'
 import { useClipboardCopy } from '../lib/use-clipboard-copy.js'
+import { useHydrated } from '../lib/use-hydrated.js'
 
 export interface CommandItem {
   command: string
@@ -17,7 +18,7 @@ function CopyCommand({ command, onResult }: { command: string, onResult: (result
   return (
     <button
       type="button"
-      className="fg-command-list__copy fg-quiet-action"
+      className={cx('fg-command-list__copy fg-quiet-action', !useHydrated() && 'fg-needs-script')}
       aria-label={`Copy ${command}`}
       title={`Copy ${command}`}
       onClick={() => {
@@ -35,10 +36,12 @@ export interface CommandListProps extends Omit<ComponentProps<'div'>, 'children'
   copyable?: boolean | undefined
   commandHeader?: string | undefined
   descriptionHeader?: string | undefined
+  /** Draws the command in place of code, such as a `Kbd` for a key. Copy still copies `item.command`. */
+  renderCommand?: ((item: CommandItem) => ReactNode) | undefined
 }
 
 /** A table of commands and what they do. On phones each description goes under its command. */
-export function CommandList({ className, items, copyable = true, commandHeader = 'Command', descriptionHeader = 'What it does', ...props }: CommandListProps) {
+export function CommandList({ className, items, copyable = true, commandHeader = 'Command', descriptionHeader = 'What it does', renderCommand, ...props }: CommandListProps) {
   const [result, setResult] = useState({ text: '', failed: false })
   return (
     <div data-slot="command-list" className={cx('fg-command-list fg-scroll-slim', className)} {...props}>
@@ -51,11 +54,11 @@ export function CommandList({ className, items, copyable = true, commandHeader =
           </tr>
         </thead>
         <tbody>
-          {items.map(({ command, description }) => (
-            <tr key={command}>
-              <td className="fg-command-list__command"><code>{command}</code></td>
-              <td className="fg-command-list__description">{description}</td>
-              {copyable ? <td className="fg-command-list__action"><CopyCommand command={command} onResult={setResult} /></td> : null}
+          {items.map(item => (
+            <tr key={item.command}>
+              <td className="fg-command-list__command">{renderCommand ? renderCommand(item) : <code>{item.command}</code>}</td>
+              <td className="fg-command-list__description">{item.description}</td>
+              {copyable ? <td className="fg-command-list__action"><CopyCommand command={item.command} onResult={setResult} /></td> : null}
             </tr>
           ))}
         </tbody>

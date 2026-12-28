@@ -23,7 +23,7 @@ test.beforeEach(async ({ page }) => {
   // A policy violation is a console error too.
   page.on('console', (message) => { if (['error', 'warning'].includes(message.type())) seen.push(message.text()) })
   page.on('pageerror', error => seen.push(error.message))
-  await page.route('https://filipgutica.github.io/ui/projects.json', route => route.fulfill({ json: olderList, headers: { 'Access-Control-Allow-Origin': '*' } }))
+  await page.route('https://filipgutica.github.io/react-ui/projects.json', route => route.fulfill({ json: olderList, headers: { 'Access-Control-Allow-Origin': '*' } }))
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: (text: string) => { window.copied = text; return Promise.resolve() } } })
   })
@@ -35,7 +35,7 @@ const heading = (page: Page) => page.getByRole('heading', { level: 1 })
 const toggle = (page: Page) => page.getByRole('button', { name: /^Components/ })
 const drawer = (page: Page) => page.getByRole('dialog', { name: 'Components' })
 const pages = [
-  ['#/', 'Component library'], ['#/themes', 'Themes'], ['#/examples/tasks', 'Task list'], ['#/examples/task-actions', 'Task actions'],
+  ['#/', 'Component library'], ['#/themes', 'Themes'], ['#/page-classes', 'Page classes'], ['#/examples/tasks', 'Task list'], ['#/examples/task-actions', 'Task actions'],
   ...componentDocs.map(({ slug, title }) => [`#/components/${slug}`, title]),
 ] as [hash: string, title: string][]
 

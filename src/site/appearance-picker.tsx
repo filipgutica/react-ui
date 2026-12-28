@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import { SegmentedControl } from '../components/segmented-control.js'
 import type { SegmentedControlProps } from '../components/segmented-control.js'
 import { cx } from '../lib/cx.js'
+import { useHydrated } from '../lib/use-hydrated.js'
 import type { SiteAppearanceChoice } from './appearance-boot.js'
 
 const Icon = ({ children }: { children: ReactNode }) => (
@@ -23,7 +24,7 @@ export interface SiteAppearancePickerProps extends Omit<SegmentedControlProps<Si
   value: SiteAppearanceChoice
 }
 
-/** System, Light, and Dark. Give it the choice from `useSiteAppearance`. */
+/** System, Light, and Dark. Give it the choice from `useSiteAppearance`. It needs JavaScript, so it shows once a script runs. */
 export function SiteAppearancePicker({ className, label = 'Color theme', size = 'lg', ...props }: SiteAppearancePickerProps) {
-  return <SegmentedControl {...props} label={label} items={choices} size={size} iconOnly className={cx('fg-site-appearance', className)} />
+  return <SegmentedControl {...props} label={label} items={choices} size={size} iconOnly className={cx('fg-site-appearance', !useHydrated() && 'fg-needs-script', className)} />
 }

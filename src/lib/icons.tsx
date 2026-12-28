@@ -14,3 +14,4 @@ export const MoreIcon = () => <Icon><path strokeWidth="3" d="M3 8h.01M8 8h.01M13
 export const CopyIcon = () => <Icon><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" /><path d="M10.5 5.5V3.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2" /></Icon>
 export const WrapIcon = () => <Icon><path d="M2.5 4h11M2.5 8h9a2 2 0 0 1 0 4H8.5M10 10.5 8.5 12l1.5 1.5M2.5 12h3" /></Icon>
 export const ChevronIcon = () => <Icon><path d="m4 6 4 4 4-4" /></Icon>
+export const ExpandIcon = () => <Icon><path d="M10 2.5h3.5V6M6 13.5H2.5V10M13.5 2.5 9.5 6.5M2.5 13.5l4-4" /></Icon>

@@ -7,6 +7,7 @@ import { cx } from '../lib/cx.js'
 import type { CodeLanguage, CodeToken } from '../lib/highlight.js'
 import { CheckIcon, CopyIcon, WrapIcon } from '../lib/icons.js'
 import { useClipboardCopy } from '../lib/use-clipboard-copy.js'
+import { useHydrated } from '../lib/use-hydrated.js'
 
 const languages = new Map<string, CodeLanguage>([
   ['tsx', 'tsx'], ['ts', 'typescript'], ['typescript', 'typescript'],
@@ -61,6 +62,8 @@ export function CodeBlock({
   const wrapped = compact ? wrap : wrapping
 
   const { copied, copy } = useClipboardCopy('code')
+  // Until a script runs, the buttons keep their room and nothing else, so the code does not move when they appear.
+  const action = cx('fg-code-block__action fg-quiet-action', !useHydrated() && 'fg-needs-script')
   const [error, setError] = useState('')
 
   const shell = grammar === 'bash'
@@ -92,7 +95,7 @@ export function CodeBlock({
                 {compact
                   ? null
                   : (
-                      <button type="button" className="fg-code-block__action fg-quiet-action" aria-label="Wrap lines" title="Wrap lines" aria-pressed={wrapping} onClick={() => setWrapping(!wrapping)}>
+                      <button type="button" className={action} aria-label="Wrap lines" title="Wrap lines" aria-pressed={wrapping} onClick={() => setWrapping(!wrapping)}>
                         <WrapIcon />
                       </button>
                     )}
@@ -100,7 +103,7 @@ export function CodeBlock({
                   ? (
                       <button
                         type="button"
-                        className="fg-code-block__action fg-quiet-action"
+                        className={action}
                         data-copied={copied ? '' : undefined}
                         data-text={variant === 'default' ? '' : undefined}
                         aria-label="Copy code"

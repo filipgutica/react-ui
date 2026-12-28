@@ -8,7 +8,7 @@ export interface SiteProject {
 const site = <Id extends string>(id: Id, label: string, name: string = id) =>
   ({ id, label, href: `https://filipgutica.github.io/${name}/`, repository: `https://github.com/filipgutica/${name}` })
 
-/** The family's sites, in menu order: a copy of the shared list, for the first paint and for when it does not load. */
+/** The family's sites, in menu order: the first paint and a list that does not load show it. A test keeps it equal to `projects.json`. */
 export const SITE_PROJECTS = [
   site('annoterm', 'annoterm'),
   site('wtree', 'wtree'),
@@ -23,8 +23,8 @@ export const SITE_PROJECTS = [
 
 export type SiteProjectId = typeof SITE_PROJECTS[number]['id']
 
-/** The shared list, which the `@filipgutica/ui` docs publish. Change the list there. */
-export const SITE_PROJECTS_URL = 'https://filipgutica.github.io/ui/projects.json'
+/** The shared list. This package's docs publish `projects.json` there, so a site that joins needs no release of the others. */
+export const SITE_PROJECTS_URL = 'https://filipgutica.github.io/react-ui/projects.json'
 
 const MAX_PROJECTS = 20
 const TIMEOUT = 3000
