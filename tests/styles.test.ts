@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs'
 import postcss from 'postcss'
 import { describe, expect, it } from 'vitest'
 
+import { pageClasses } from '../docs/src/component-docs.js'
+
 const parse = (file: string) => postcss.parse(readFileSync(new URL(`../dist/${file}`, import.meta.url), 'utf8'))
 
 describe.each(['styles.css', 'site.css'])('%s', (sheet) => {
@@ -28,6 +30,16 @@ describe.each(['styles.css', 'site.css'])('%s', (sheet) => {
     })
     expect([...unknown]).toEqual([])
   })
+})
+
+it('the docs list each page class', () => {
+  const names = new Set<string>()
+  postcss.parse(readFileSync(new URL('../src/site/page.css', import.meta.url), 'utf8')).walkRules(({ selector }) => {
+    for (const [, name] of selector.matchAll(/\.(fg-site-[\w-]+)/g)) names.add(name!)
+  })
+  // These belong to a component. The page only places them.
+  const own = [...names].filter(name => !/^fg-site-(header|rail|contents)/.test(name))
+  expect(own.toSorted()).toEqual(pageClasses.map(({ name }) => name).toSorted())
 })
 
 describe('tokens.css', () => {

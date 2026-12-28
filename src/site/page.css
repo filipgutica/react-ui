@@ -1,0 +1,121 @@
+/* The classes that a project page puts on its own elements. */
+
+/* What a page's reset would do, for a page inside .fg-site-docs only. It is in the base layer, so every component and every rule of the
+ * page wins over it. */
+@layer base {
+  html:has(.fg-site-docs) { scroll-padding-top: var(--space-6); }
+  @media (prefers-reduced-motion: no-preference) { html:has(.fg-site-docs) { scroll-behavior: smooth; } }
+  body:has(.fg-site-docs) { margin: 0; color: var(--color-text); background: var(--color-bg); font: var(--weight-regular) var(--text-md) / var(--leading) var(--font-ui); -webkit-font-smoothing: antialiased; }
+  .fg-site-docs, .fg-site-docs *, .fg-site-docs *::before, .fg-site-docs *::after { box-sizing: border-box; }
+  .fg-site-docs :where(h1, h2, h3, p, dl, dd, figure) { margin: 0; }
+  .fg-site-docs :where(h1, h2, h3) { font-family: var(--font-ui); font-weight: var(--weight-semibold); line-height: var(--leading-tight); text-wrap: balance; }
+  .fg-site-docs :where(h1) { max-width: 22ch; font-size: var(--text-3xl); line-height: 1.08; letter-spacing: var(--tracking-tight); }
+  .fg-site-docs :where(h2) { font-size: var(--text-xl); }
+  .fg-site-docs :where(h3) { font-size: var(--text-lg); }
+  .fg-site-docs main :where(section > h2, section > :is(header, hgroup) > h2) { padding-top: var(--space-4); border-top: 1px solid var(--color-border-subtle); }
+  .fg-site-docs :where(p) { max-width: var(--measure); }
+  /* The hidden attribute outranks the page's own display rules. until-found keeps the browser's find in page. */
+  .fg-site-docs :where([hidden]:not([hidden="until-found"])) { display: none !important; }
+  .fg-site-docs :where(code, kbd, pre) { font-family: var(--font-mono); }
+  .fg-site-docs :where(:not(pre) > code) { font-size: var(--text-sm); }
+  .fg-site-docs :where(a) { color: var(--color-link); text-underline-offset: 0.18em; }
+  .fg-site-docs :where(kbd) { display: inline-block; padding: 0 var(--space-1); border: 1px solid var(--color-border); border-bottom-width: 2px; border-radius: var(--radius-mark); background: var(--color-surface); font-size: var(--text-xs); white-space: nowrap; }
+  .fg-site-docs :where(:focus-visible) { outline: var(--focus-width) solid var(--color-focus); outline-offset: var(--focus-offset); }
+  @media (max-width: 640px) { .fg-site-docs :where(h1) { font-size: 2rem; } }
+}
+
+@layer components {
+  /* A centred frame. Set --site-frame and --site-gutter to change its width and its sides, as on the header. */
+  .fg-site-frame { box-sizing: border-box; width: min(100%, var(--site-frame, var(--page-max))); margin-inline: auto; padding-inline: var(--site-gutter, var(--space-6)); }
+  .fg-site-frame--wide { --site-frame: var(--page-wide); }
+
+  /* The page: the header, SiteNav, main, and the footer are its direct children. */
+  .fg-site-docs { display: grid; grid-template-columns: var(--sidebar-width) minmax(0, 1fr); column-gap: var(--space-8); max-width: calc(var(--page-max) + var(--sidebar-width) + var(--space-8) + var(--space-12)); margin-inline: auto; padding-inline: var(--space-6); }
+  .fg-site-docs > .fg-site-header { --site-frame: 100%; --site-gutter: 0px; grid-column: 1 / -1; min-width: 0; }
+  .fg-site-docs > main { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--space-12); min-width: 0; padding-block: var(--space-8) var(--space-16); }
+  .fg-site-docs > .fg-site-footer { grid-column: 1 / -1; }
+  .fg-site-docs .fg-breadcrumbs { font-family: var(--font-mono); }
+
+  .fg-site-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-5); padding-block: var(--space-6) var(--space-8); border-top: 1px solid var(--color-border-subtle); color: var(--color-muted); font: var(--weight-regular) var(--text-sm) / var(--leading) var(--font-mono); }
+  .fg-site-footer nav { display: flex; flex-wrap: wrap; gap: 0 var(--space-5); }
+  .fg-site-footer a { display: inline-flex; align-items: center; min-height: var(--control-touch); color: var(--color-muted); text-decoration: none; }
+  @media (hover: hover) { .fg-site-footer a:hover { color: var(--color-text); text-decoration: underline; } }
+
+  .fg-site-hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
+  .fg-site-hero > * { min-width: 0; }
+  .fg-site-hero > h1 { max-width: none; font-size: var(--text-display); line-height: 1.04; }
+  .fg-site-hero__lede, .fg-site-hero__aside { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--space-3); }
+  .fg-site-hero__lede { color: var(--color-text); }
+  @media (min-width: 1024px) {
+    /* The lines stay explicit, so the two columns hold when a page's own rule changes the template. */
+    .fg-site-hero { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-auto-columns: minmax(0, 1fr); align-items: start; column-gap: var(--space-8); }
+    .fg-site-hero > * { grid-column: 1 / 3; }
+    .fg-site-hero > h1 { grid-row: 1; }
+    .fg-site-hero > .fg-site-hero__lede { grid-area: 2 / 1; }
+    .fg-site-hero > .fg-site-hero__aside { grid-area: 2 / 2; }
+  }
+
+  .fg-site-meta { margin: 0; color: var(--color-muted); font-family: var(--font-mono); font-size: var(--text-sm); }
+  .fg-site-steps__result { padding-inline-start: var(--space-3); border-inline-start: 2px solid var(--color-accent); color: var(--color-text); }
+  .fg-site-sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); border: 0; white-space: nowrap; }
+
+  /* Definition lists. Facts and the legend take a div for each pair. Definitions take dt and dd directly. */
+  .fg-site-facts { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-8); margin: 0; color: var(--color-muted); font: var(--weight-regular) var(--text-sm) / var(--leading) var(--font-mono); }
+  .fg-site-facts > div { display: flex; flex-wrap: wrap; column-gap: var(--space-2); min-width: 0; }
+  .fg-site-facts dd { min-width: 0; margin: 0; color: var(--color-text); overflow-wrap: anywhere; }
+  .fg-site-definitions { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: var(--space-3) var(--space-6); max-width: var(--measure); margin: 0; font-size: var(--text-md); line-height: var(--leading); }
+  .fg-site-definitions dt { font-weight: var(--weight-medium); }
+  .fg-site-definitions dd { margin: 0; color: var(--color-text); }
+  /* A flag such as --all never breaks after a hyphen. */
+  .fg-site-definitions code { white-space: nowrap; }
+  /* In rem, so large text stacks them on a wider screen too. */
+  @media (max-width: 42.5rem) {
+    .fg-site-definitions { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-1); }
+    .fg-site-definitions dd + dt { margin-top: var(--space-3); }
+  }
+  /* --site-legend-column is the least width of a column. */
+  .fg-site-legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(var(--site-legend-column, var(--sidebar-width)), 100%), 1fr)); gap: 0 var(--space-6); margin: 0; font-size: var(--text-sm); }
+  .fg-site-legend > div { display: grid; align-content: start; gap: var(--space-1); padding-block: var(--space-3); border-top: 1px solid var(--color-border-subtle); }
+  .fg-site-legend dt { font-family: var(--font-mono); font-weight: var(--weight-medium); }
+  .fg-site-legend dd { margin: 0; color: var(--color-text); }
+
+  @media (min-width: 801px) {
+    /* The whole grid holds a sticky item, so a sticky column would run over the footer. The column fills its row, which also draws the
+     * divider to the footer, and its content sticks inside it. */
+    .fg-site-docs > .fg-site-rail { position: static; align-self: stretch; height: auto; padding: 0 var(--space-4) 0 0; }
+    .fg-site-docs > .fg-site-rail > .fg-site-rail__content { position: sticky; top: 0; height: auto; max-height: 100dvh; padding-block: var(--space-8) var(--space-6); }
+
+    /* "On this page" adds a third column. The frame is the container, so its width moves the list, not the window's. The columns have
+     * no gap: the navigation and the list bring their own, so a list that leaves takes its gap along. */
+    .fg-site-docs:has(> .fg-site-contents) { container: site-docs / inline-size; grid-template-columns: calc(var(--sidebar-width) + var(--space-8)) minmax(0, 1fr) auto; column-gap: 0; max-width: calc(var(--page-max) + 2 * var(--sidebar-width) + 2 * var(--space-8) + var(--space-12)); }
+    .fg-site-docs:has(> .fg-site-contents) > .fg-site-rail { grid-row: span 2; margin-inline-end: var(--space-8); }
+    .fg-site-docs > .fg-site-contents { grid-column: 2; padding-block-start: var(--space-8); }
+    .fg-site-docs:has(> .fg-site-contents) > main { grid-column: 2; }
+  }
+  /* Two sidebars, their gaps, and a column of about 34rem to read. */
+  @container site-docs (min-width: 66rem) {
+    .fg-site-docs > .fg-site-contents { grid-area: 2 / 3 / span 2; align-self: stretch; width: var(--sidebar-width); margin-inline-start: var(--space-8); padding: 0; }
+    .fg-site-docs > .fg-site-contents ~ main { grid-row: 2 / span 2; }
+    .fg-site-docs > .fg-site-contents > .fg-site-contents__menu { display: none; }
+    .fg-site-docs > .fg-site-contents > .fg-site-contents__beside { display: block; position: sticky; top: var(--space-6); margin-block-start: var(--space-8); }
+    .fg-site-contents__beside > .fg-site-contents__nav { display: flex; flex-direction: column; max-height: calc(100dvh - var(--space-6) - var(--space-4)); }
+    .fg-site-contents__beside .fg-site-contents__rows { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  }
+
+  @media (max-width: 800px) {
+    .fg-site-docs { grid-template-columns: minmax(0, 1fr); }
+    .fg-site-docs > main { gap: var(--space-8); padding-top: var(--space-6); }
+    .fg-site-docs > :is(.fg-site-rail, .fg-site-contents) { padding-block: var(--space-2); }
+  }
+  @media (max-width: 640px) {
+    .fg-site-docs { padding-inline: var(--space-4); }
+    .fg-site-frame { padding-inline: var(--site-gutter, var(--space-4)); }
+    .fg-site-hero > h1 { font-size: var(--text-display-sm); }
+    /* One or two header links leave the phone's header. The page repeats them, as a fact and in the footer. */
+    .fg-site-docs .fg-site-header__links:not(:has(> :nth-child(3))) { display: none; }
+    /* A link in a fact gets a full target with no taller row. A later one moves down, so that two targets never meet. */
+    .fg-site-facts > div:has(a) ~ div:has(a) { margin-top: calc(var(--control-touch) - 1lh - var(--space-2)); }
+    .fg-site-facts a { position: relative; display: inline-block; max-width: 100%; }
+    .fg-site-facts a::after { content: ""; position: absolute; top: 50%; inset-inline: 0; height: 100%; min-height: var(--control-touch); transform: translateY(-50%); }
+  }
+}

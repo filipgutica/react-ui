@@ -1,4 +1,4 @@
-// Writes the stylesheets: dist/styles.css joins src/styles, dist/site.css is src/site's, and dist/tokens.css keeps only the custom
+// Writes the stylesheets: dist/styles.css joins src/styles, dist/site.css joins src/site's, and dist/tokens.css keeps only the custom
 // properties of the design system's tokens.css. That file also styles body, headings, and links, which this
 // package never does.
 import { createRequire } from 'node:module'
@@ -28,4 +28,4 @@ const styles = new URL('src/styles/', root)
 // Naming the layers first keeps the order right whichever stylesheet loads first.
 const writeLayered = (name, sheets) => writeFileSync(new URL(`dist/${name}`, root), ['@layer base, components;', ...sheets.map(url => read(url).trim())].join('\n\n') + '\n')
 writeLayered('styles.css', readdirSync(styles).filter(name => name.endsWith('.css')).sort().map(name => new URL(name, styles)))
-writeLayered('site.css', [new URL('src/site/site.css', root)])
+writeLayered('site.css', ['site', 'capture', 'page'].map(name => new URL(`src/site/${name}.css`, root)))
