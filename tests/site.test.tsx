@@ -171,6 +171,25 @@ describe('SiteNav', () => {
   })
 })
 
+describe('a SiteNav group with the name of the navigation', () => {
+  const nav = <SiteNav label="Components" groups={[{ label: 'Components', items: [{ label: 'Button', href: '#/button' }] }, { label: 'Guides', items: [{ label: 'Start', href: '#/start' }] }]} />
+
+  it('shows the name once in the drawer, and keeps it on the group', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }))
+    render(nav)
+    await userEvent.click(screen.getByRole('button', { name: 'Components' }))
+    const drawer = within(screen.getByRole('dialog', { name: 'Components' }))
+    expect(drawer.getAllByText('Components').map(({ tagName }) => tagName)).toEqual(['H2'])
+    expect(within(drawer.getByRole('group', { name: 'Components' })).getByRole('link').textContent).toBe('Button')
+    expect(drawer.getByText('Guides')).toBeTruthy()
+  })
+
+  it('shows its heading in the column', () => {
+    render(nav)
+    expect(screen.getByRole('group', { name: 'Components' }).firstElementChild!.textContent).toBe('Components')
+  })
+})
+
 describe('SkipLink', () => {
   it('moves focus and leaves the address alone', async () => {
     location.hash = '#/components/button'

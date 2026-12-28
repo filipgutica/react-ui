@@ -124,6 +124,71 @@ test('the appearance and the theme stay after a reload', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Dark theme' })).toHaveAttribute('aria-pressed', 'true')
 })
 
+test('a pasted VS Code theme keeps the page until the reader picks an appearance', async ({ page, isMobile }) => {
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.goto('/#/themes')
+  await page.getByRole('radio', { name: /^Light/ }).check()
+  const root = page.locator('html')
+  const token = (name: string) => page.evaluate(property => getComputedStyle(document.documentElement).getPropertyValue(property), name)
+  const plain = await token('--color-accent')
+  const field = page.getByRole('textbox', { name: 'Theme JSON' })
+  const apply = page.getByRole('button', { name: 'Apply theme' })
+
+  await field.fill('{ "colors": ')
+  await apply.click()
+  await expect(field).toBeFocused()
+  await expect(field).toHaveAccessibleDescription(/could not be parsed/)
+  await expect(root).toHaveAttribute('data-theme', 'light')
+
+  await field.fill('{ /* mine */ "name": "Night test", "type": "dark", "colors": { "editor.background": "#101820", "editor.foreground": "#f0f4f8", "button.background": "#ffb454", }, }')
+  await apply.click()
+  await expect(page.getByText(/^Applied Night test\./)).toBeVisible()
+  await expect(page.getByRole('radio', { name: 'Night test' })).toBeChecked()
+  const dark = async () => {
+    await expect(root).toHaveAttribute('data-theme', 'dark')
+    expect(await token('--color-bg')).toBe('#101820')
+    expect(await token('--color-accent')).toBe(await token('--color-project-dark'))
+  }
+  await dark()
+  expect(await token('--color-accent')).not.toBe(plain)
+
+  // Another appearance ends the theme, and what the page says about it.
+  await page.getByRole('radio', { name: /^Dark/ }).check()
+  await expect(page.getByText(/^Applied Night test\./)).toHaveCount(0)
+  await page.getByRole('radio', { name: /^Light/ }).check()
+  await apply.click()
+  await dark()
+
+  // This page's example has an appearance picker of its own, which sets data-theme.
+  await page.evaluate(() => { location.hash = '#/components/site-header' })
+  await expect(heading(page)).toHaveText('Site header')
+  await dark()
+  await page.reload()
+  await expect(heading(page)).toHaveText('Site header')
+  await dark()
+
+  await page.getByRole('banner').first().getByRole('button', { name: 'System theme' }).click()
+  await expect(root).not.toHaveAttribute('data-theme')
+  expect(await root.getAttribute('style') ?? '').toBe('')
+  expect(await token('--color-accent')).toBe(plain)
+  if (isMobile) return
+  await page.goto('/#/themes')
+  await expect(page.getByRole('radio', { name: 'Graphite Indigo' })).toBeChecked()
+})
+
+test('the skip link leaves the heading below the sticky bar', async ({ page, isMobile }) => {
+  await page.goto('/#/components/button')
+  await page.getByRole('region', { name: 'Props', exact: true }).evaluate(element => element.scrollIntoView({ behavior: 'instant' }))
+  await expect(heading(page)).not.toBeInViewport()
+  const link = page.locator('.fg-site-skip').first()
+  await link.focus()
+  await link.press('Enter')
+  await expect(page.getByRole('main')).toBeFocused()
+  await expect(heading(page)).toBeInViewport({ ratio: 1 })
+  const bar = (await page.locator(isMobile ? '.docs-nav' : '.docs-header').boundingBox())!
+  await expect.poll(async () => (await heading(page).boundingBox())!.y).toBeGreaterThanOrEqual(bar.y + bar.height)
+})
+
 test('the saved appearance applies before the app loads', async ({ page }) => {
   await page.addInitScript(() => { localStorage.setItem('tool-site-theme', 'dark') })
   let release = () => {}

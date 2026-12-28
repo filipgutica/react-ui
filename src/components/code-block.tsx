@@ -62,7 +62,7 @@ export function CodeBlock({
   const wrapped = compact ? wrap : wrapping
 
   const { copied, copy } = useClipboardCopy('code')
-  // Until a script runs, the buttons keep their room and nothing else, so the code does not move when they appear.
+  // Until a script runs, the buttons keep their room and nothing else, so the code does not move when they appear. With scripts off, CSS gives them none.
   const action = cx('fg-code-block__action fg-quiet-action', !useHydrated() && 'fg-needs-script')
   const [error, setError] = useState('')
 

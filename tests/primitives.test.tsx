@@ -5,7 +5,7 @@ import { createRef, StrictMode, useState } from 'react'
 import { renderToString } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { Button, CardTitle, Field, Progress, Slider, Switch, Tabs, TabsContent, TabsList, TabsTrigger, ToggleButton } from '@filipgutica/react-ui'
+import { Button, CardTitle, Field, Progress, Slider, Surface, Switch, Tabs, TabsContent, TabsList, TabsTrigger, ToggleButton } from '@filipgutica/react-ui'
 
 afterEach(cleanup)
 
@@ -295,4 +295,10 @@ describe('Progress', () => {
     expect(wait.hasAttribute('aria-valuenow')).toBe(false)
     expect(wait.getAttribute('data-state')).toBe('indeterminate')
   })
+})
+
+it('Surface draws a section, or its child, with the padding it is given', () => {
+  const { container } = render(<><Surface>One</Surface><Surface asChild padding="compact"><article>Two</article></Surface></>)
+  expect([...container.children].map(({ tagName, className, textContent }) => [tagName, className, textContent])).toEqual([['SECTION', 'fg-surface', 'One'], ['ARTICLE', 'fg-surface', 'Two']])
+  expect([...container.children].map(child => child.getAttribute('data-padding'))).toEqual(['default', 'compact'])
 })

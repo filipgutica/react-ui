@@ -18,5 +18,6 @@ export const alias = [
   { find: '@filipgutica/react-ui/site.css', replacement: dist('site.css') },
   { find: '@filipgutica/react-ui/tokens.css', replacement: dist('tokens.css') },
   { find: /^@filipgutica\/react-ui\/site$/, replacement: dist('site/index.js') },
+  { find: /^@filipgutica\/react-ui\/theme$/, replacement: dist('theme/index.js') },
   { find: /^@filipgutica\/react-ui$/, replacement: dist('index.js') },
 ]

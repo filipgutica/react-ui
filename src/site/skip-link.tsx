@@ -9,7 +9,7 @@ export interface SkipLinkProps extends Omit<ComponentProps<'a'>, 'href'> {
   targetId?: string | undefined
 }
 
-/** The first link on a page. It shows when it takes focus, and moves focus past the header and navigation. */
+/** The first link on a page. It shows when it takes focus, and moves focus and the page to the start of `main`, past the header and navigation. */
 export function SkipLink({ className, targetId = 'main', children = 'Skip to content', onClick, ...props }: SkipLinkProps) {
   return (
     <a
@@ -24,7 +24,9 @@ export function SkipLink({ className, targetId = 'main', children = 'Skip to con
         // Leaves the hash alone, because a hash router would read it as a page.
         event.preventDefault()
         if (!target.hasAttribute('tabindex')) target.tabIndex = -1
-        target.focus()
+        target.focus({ preventScroll: true })
+        // Focus alone would leave a page that shows part of the target where it is. auto follows the page's own scroll-behavior.
+        target.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'auto' })
       }}
     >
       {children}

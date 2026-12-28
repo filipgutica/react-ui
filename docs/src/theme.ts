@@ -5,7 +5,10 @@ import github from '@filipgutica/design-system/themes/github.css?url&no-inline'
 import iris from '@filipgutica/design-system/themes/iris.css?url&no-inline'
 import lagoon from '@filipgutica/design-system/themes/lagoon.css?url&no-inline'
 import lapis from '@filipgutica/design-system/themes/lapis.css?url&no-inline'
-import { useLayoutEffect, useState } from 'react'
+import { applySiteAppearance, useSiteAppearance } from '@filipgutica/react-ui/site'
+import { applySemanticTheme, isNormalizedTheme } from '@filipgutica/react-ui/theme'
+import type { NormalizedTheme } from '@filipgutica/react-ui/theme'
+import { useEffect, useLayoutEffect, useState } from 'react'
 
 /** The design system's themes. The first is the one that tokens.css holds, so it needs no file of its own. */
 export const themes = [
@@ -18,21 +21,61 @@ export const themes = [
   { id: 'lagoon', label: 'Lagoon', href: lagoon },
   { id: 'lapis', label: 'Lapis', href: lapis },
 ] as const
-export type ThemeId = typeof themes[number]['id']
+/** A design system's theme, or the VS Code theme that the reader pasted. */
+export type ThemeId = typeof themes[number]['id'] | 'pasted'
 
 const KEY = 'react-ui-docs-theme'
+const PASTED_KEY = 'react-ui-docs-pasted-theme'
 
-const readTheme = (): ThemeId => {
+const read = (key: string): string | null => {
   try {
-    const stored = localStorage.getItem(KEY)
-    return themes.find(({ id }) => id === stored)?.id ?? 'graphite-indigo'
+    return localStorage.getItem(key)
   } catch {
-    return 'graphite-indigo'
+    return null
+  }
+}
+const store = (key: string, value: string) => {
+  try {
+    localStorage.setItem(key, value)
+  } catch {
+    // Storage can be unavailable. The theme then lasts for the visit.
   }
 }
 
-export const useDocsTheme = (): readonly [ThemeId, (id: ThemeId) => void] => {
-  const [theme, setTheme] = useState(readTheme)
+const readPasted = (): NormalizedTheme | null => {
+  try {
+    const stored: unknown = JSON.parse(read(PASTED_KEY) ?? 'null')
+    return isNormalizedTheme(stored) ? stored : null
+  } catch {
+    return null
+  }
+}
+
+export interface DocsTheme {
+  theme: ThemeId
+  chooseTheme: (id: ThemeId) => void
+  /** The last VS Code theme that the reader pasted. */
+  pasted: NormalizedTheme | null
+  pasteTheme: (theme: NormalizedTheme) => void
+}
+
+/** `page` is the open page's address. */
+export const useDocsTheme = (page: string): DocsTheme => {
+  const [pasted, setPasted] = useState(readPasted)
+  const [theme, setTheme] = useState<ThemeId>(() => {
+    const stored = read(KEY)
+    if (stored === 'pasted' && pasted) return stored
+    return themes.find(({ id }) => id === stored)?.id ?? 'graphite-indigo'
+  })
+  const { choice } = useSiteAppearance({ applyToRoot: false })
+  // A pasted theme is light or dark by itself, so a new appearance ends it.
+  const [lastChoice, setLastChoice] = useState(choice)
+  if (choice !== lastChoice) {
+    setLastChoice(choice)
+    if (theme === 'pasted') setTheme('graphite-indigo')
+  }
+  useEffect(() => { store(KEY, theme) }, [theme])
+
   useLayoutEffect(() => {
     const href = themes.find(({ id }) => id === theme)?.href
     if (!href) return
@@ -40,13 +83,23 @@ export const useDocsTheme = (): readonly [ThemeId, (id: ThemeId) => void] => {
     document.head.append(link)
     return () => link.remove()
   }, [theme])
-  const choose = (id: ThemeId) => {
-    setTheme(id)
-    try {
-      localStorage.setItem(KEY, id)
-    } catch {
-      // Storage can be unavailable. The theme then lasts for the visit.
-    }
+
+  // The header and some examples set data-theme when they mount or change. This runs after them, and `page` runs it on each page.
+  useLayoutEffect(() => {
+    const root = document.documentElement
+    const own = theme === 'pasted' ? pasted : null
+    applySemanticTheme({ root, theme: own })
+    if (!own) applySiteAppearance({ root, choice })
+  }, [choice, page, pasted, theme])
+
+  return {
+    theme,
+    chooseTheme: setTheme,
+    pasted,
+    pasteTheme: (next) => {
+      setPasted(next)
+      store(PASTED_KEY, JSON.stringify(next))
+      setTheme('pasted')
+    },
   }
-  return [theme, choose]
 }

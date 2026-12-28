@@ -20,6 +20,10 @@
       "types": "./dist/site/index.d.ts",
       "default": "./dist/site/index.js"
     },
+    "./theme": {
+      "types": "./dist/theme/index.d.ts",
+      "default": "./dist/theme/index.js"
+    },
     "./styles.css": "./dist/styles.css",
     "./site.css": "./dist/site.css",
     "./tokens.css": "./dist/tokens.css",

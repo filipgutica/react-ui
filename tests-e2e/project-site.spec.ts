@@ -90,6 +90,43 @@ test.describe('without JavaScript', () => {
     })
   }
 
+  for (const width of [1280, 390]) {
+    test(`Copy leaves no empty column or gap at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto(site)
+      expect(await page.evaluate(() => matchMedia('(scripting: none)').matches)).toBe(true)
+      const block = page.locator('.fg-code-block')
+      /** The room beside the code at the start and the end, inside the frame. */
+      const sides = () => block.evaluate((element) => {
+        const [frame, code] = [element, element.querySelector('pre')!].map(part => part.getBoundingClientRect())
+        return [code!.left - frame!.left, frame!.right - code!.right].map(Math.round)
+      })
+      const variant = (name: string) => block.evaluate((element: HTMLElement, value) => { element.dataset.variant = value }, name)
+      for (const name of ['compact', 'embedded']) {
+        await variant(name)
+        const [start, end] = await sides()
+        expect(end, name).toBe(start)
+      }
+      // An app's own action, such as a link, works without a script and keeps its place.
+      await block.locator('.fg-code-block__actions').evaluate((element) => { element.insertAdjacentHTML('afterbegin', '<a href="#install">Source</a>') })
+      for (const name of ['compact', 'embedded']) {
+        await variant(name)
+        await expect(block.getByRole('link', { name: 'Source' })).toBeVisible()
+        const [start, end] = await sides()
+        expect(end, name).toBeGreaterThan(start!)
+      }
+
+      const list = page.locator('.fg-command-list').first()
+      const cells = list.locator('tr > *').filter({ visible: true })
+      expect(await cells.evaluateAll(all => all.filter(cell => !cell.textContent).length)).toBe(0)
+      // The last cell of each row reaches the end of the row.
+      expect(await list.locator('tbody tr').evaluateAll(rows => rows.map((row) => {
+        const last = [...row.children].filter(cell => cell.getClientRects().length > 0).at(-1)!
+        return Math.round(row.getBoundingClientRect().right - last.getBoundingClientRect().right)
+      }))).toEqual([0, 0])
+    })
+  }
+
   test('"On this page" is beside a wide page, and a closed menu after the first on a phone', async ({ page }) => {
     await wide(page)
     await page.goto(site)
@@ -140,6 +177,48 @@ test('nothing above the captures moves when the page hydrates', async ({ page })
   release()
   await expect(fullSize(page)).toBeVisible()
   expect(await places()).toEqual(before)
+})
+
+test('a phone never shows the "On this page" menu that the drawer replaces, so main stays in place', async ({ page }) => {
+  const release = await holdScripts(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(site, { waitUntil: 'commit' })
+  await expect(page.locator('#frame-pick')).toBeVisible()
+  const top = async () => (await box(page.getByRole('main'))).y
+  const before = await top()
+  await expect(page.locator('.fg-site-contents')).toBeHidden()
+  release()
+  await expect(page.locator('.fg-site-rail__toggle')).toBeVisible()
+  await expect(page.locator('.fg-site-contents')).toHaveCount(0)
+  expect(await top()).toBe(before)
+})
+
+test('focus in "On this page" moves to the drawer\'s button when the page gets narrow', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'A phone has no wide window to narrow.')
+  await wide(page)
+  await page.goto(site)
+  await expect(fullSize(page)).toBeVisible()
+  await contents(page).getByRole('link', { name: 'Keys' }).focus()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(page.locator('.fg-site-rail__toggle')).toBeFocused()
+})
+
+test('a navigation button keeps its padding when its label wraps', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(site)
+  const button = page.locator('.fg-site-rail__toggle')
+  await expect(button).toHaveText('Documentation: Project page')
+  const { lines, above, below } = await button.evaluate((element) => {
+    const text = element.firstChild as Text
+    text.data = 'Documentation: Compare two versions of a file'
+    const range = document.createRange()
+    range.selectNodeContents(text)
+    const [label, frame] = [range.getBoundingClientRect(), element.getBoundingClientRect()]
+    return { lines: range.getClientRects().length, above: label.top - frame.top, below: frame.bottom - label.bottom }
+  })
+  expect(lines).toBe(2)
+  expect(above).toBeGreaterThanOrEqual(8)
+  expect(below).toBeGreaterThanOrEqual(8)
 })
 
 test.describe('captures', () => {
@@ -236,16 +315,36 @@ test.describe('captures', () => {
   })
 })
 
-for (const menu of ['.fg-site-rail__menu', '.fg-site-contents__menu']) {
-  test(`focus on ${menu} moves to the drawer's button when the page hydrates`, async ({ page }) => {
-    const release = await holdScripts(page)
-    await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto(site, { waitUntil: 'commit' })
-    await page.locator(`${menu} > summary`).focus()
-    release()
-    await expect(page.locator('.fg-site-rail__toggle')).toBeFocused()
+for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+  test(`the skip link scrolls to the start of main and keeps the address, with motion ${reducedMotion}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion })
+    await page.setViewportSize({ width: 1280, height: 500 })
+    await page.goto(`${site}#keys`)
+    await expect(fullSize(page)).toBeAttached()
+    await expectAtTop(page.locator('#keys'))
+    if (reducedMotion === 'reduce') await page.evaluate(() => { document.documentElement.style.scrollBehavior = 'smooth' })
+    await page.getByRole('link', { name: 'Skip to content' }).focus()
+    // Reads the place in the same task as the click, so a glide has not moved yet.
+    const top = await page.getByRole('link', { name: 'Skip to content' }).evaluate((link: HTMLElement) => {
+      link.click()
+      return document.querySelector('main')!.getBoundingClientRect().top
+    })
+    if (reducedMotion === 'reduce') expect(Math.abs(top - INSET)).toBeLessThan(2)
+    else expect(top).toBeLessThan(0)
+    await expectAtTop(page.getByRole('main'))
+    await expect(page.getByRole('main')).toBeFocused()
+    await expect(page).toHaveURL(/#keys$/)
   })
 }
+
+test('focus on the static menu moves to the drawer\'s button when the page hydrates', async ({ page }) => {
+  const release = await holdScripts(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(site, { waitUntil: 'commit' })
+  await page.locator('.fg-site-rail__menu > summary').focus()
+  release()
+  await expect(page.locator('.fg-site-rail__toggle')).toBeFocused()
+})
 
 test('focus in the navigation crosses the phone breakpoint both ways, and focus elsewhere stays', async ({ page }) => {
   const narrow = () => page.setViewportSize({ width: 390, height: 844 })

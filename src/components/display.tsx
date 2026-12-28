@@ -23,6 +23,18 @@ export function Badge({ className, tone = 'neutral', ...props }: BadgeProps) {
   return <span data-slot="badge" data-tone={tone} className={cx('fg-badge', className)} {...props} />
 }
 
+export interface SurfaceProps extends ComponentProps<'section'> {
+  padding?: 'none' | 'compact' | 'default' | undefined
+  /** Draws the single child, such as an `article`, as the panel. */
+  asChild?: boolean | undefined
+}
+
+/** A plain panel. For a title, actions, or a footer, use `Card`. */
+export function Surface({ className, padding = 'default', asChild = false, ...props }: SurfaceProps) {
+  const Comp = asChild ? Slot : 'section'
+  return <Comp data-slot="surface" data-padding={padding} className={cx('fg-surface', className)} {...props} />
+}
+
 export function Card({ className, ...props }: ComponentProps<'div'>) {
   return <div data-slot="card" className={cx('fg-card', className)} {...props} />
 }

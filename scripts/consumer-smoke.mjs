@@ -111,6 +111,18 @@ createRoot(document.getElementById('root')!).render(<><SiteHeader project={proje
   for (const file of ['components/tasks.js', 'site/capture.js', 'site/site-nav.js']) if (!isClient(file)) throw new Error(`The build lost "use client" in ${file}`)
   // In a client module, a server component would get a reference in place of the boot script's text.
   for (const file of ['index.js', 'site/index.js', 'site/appearance-boot.js', 'site/projects.js']) if (isClient(file)) throw new Error(`${file} must work on a server`)
+  // The theme entry is the only one that needs the design system, so the app above runs without it.
+  write('theme.tsx', `import { applySemanticTheme, parseVsCodeTheme, type NormalizedTheme } from '@filipgutica/react-ui/theme'
+const theme: NormalizedTheme = parseVsCodeTheme({ source: '{ "colors": { "editor.background": "#151515", "editor.foreground": "#eeeeee" } }', fileName: 'a.json' })
+applySemanticTheme({ root: document.documentElement, theme })
+`)
+  write('theme.mjs', `import { parseVsCodeTheme } from '@filipgutica/react-ui/theme'
+const { appearance } = parseVsCodeTheme({ source: '{ "colors": { "editor.background": "#151515", "editor.foreground": "#eeeeee" } }', fileName: 'a.json' })
+if (appearance !== 'dark') throw new Error('The theme entry lost its mapper')
+`)
+  run('pnpm', ['add', '--ignore-workspace', pin('@filipgutica/design-system').join('@')])
+  run('pnpm', ['exec', 'tsc'])
+  run('node', ['theme.mjs'])
   console.log(`Consumer smoke passed with ${tarball}`)
 } finally {
   rmSync(app, { recursive: true, force: true })
