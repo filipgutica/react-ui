@@ -19,7 +19,7 @@ const navigation = <SiteNav label="Documentation" groups={pages} contents={secti
 const parts: Record<string, ReactElement> = {
   Capture: capture,
   SiteNav: navigation,
-  SiteHeader: <SiteHeader project="ui" projectsUrl={null} links={[{ label: 'GitHub', href: '/github' }]} />,
+  SiteHeader: <SiteHeader project="filip-stack" projectsUrl={null} links={[{ label: 'GitHub', href: '/github' }]} />,
   CommandList: <CommandList items={[{ command: 'demo read', description: 'Reads.' }]} />,
   CodeBlock: <CodeBlock language="sh" code="demo read" />,
 }

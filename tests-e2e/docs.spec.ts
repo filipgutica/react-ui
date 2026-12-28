@@ -13,7 +13,7 @@ declare global {
 }
 
 /** The shared list as it was before this site joined it. */
-const olderList = ['ui', 'design-system'].map(id => ({ id, label: id === 'ui' ? 'UI' : 'Design system', href: `https://filipgutica.github.io/${id}/`, repository: `https://github.com/filipgutica/${id}` }))
+const olderList = ['filip-stack', 'design-system'].map(id => ({ id, label: id === 'filip-stack' ? 'Filip Stack' : 'Design system', href: `https://filipgutica.github.io/${id}/`, repository: `https://github.com/filipgutica/${id}` }))
 
 const problems = new WeakMap<Page, string[]>()
 
@@ -97,10 +97,10 @@ test('the project menu shows React UI as current when the shared list lacks it',
   const menu = page.getByRole('navigation', { name: 'Projects' })
   const summary = page.locator('summary', { hasText: 'React UI' })
   await summary.click()
-  await expect(menu.getByRole('link')).toHaveText(['UI', 'React UI', 'Design system'])
+  await expect(menu.getByRole('link')).toHaveText(['Filip Stack', 'React UI', 'Design system'])
   await expect(menu.locator('[aria-current="page"]')).toHaveText('React UI')
   await expect(menu.getByRole('link', { name: 'React UI' })).toHaveAttribute('href', 'https://filipgutica.github.io/react-ui/')
-  await expect(menu.getByRole('link', { name: 'UI', exact: true })).toHaveAttribute('href', 'https://filipgutica.github.io/ui/')
+  await expect(menu.getByRole('link', { name: 'Filip Stack' })).toHaveAttribute('href', 'https://filipgutica.github.io/filip-stack/')
   if (isMobile) expect((await menu.getByRole('link', { name: 'React UI' }).boundingBox())!.height).toBeGreaterThanOrEqual(44)
   await page.keyboard.press('Escape')
   await expect(menu).toBeHidden()
