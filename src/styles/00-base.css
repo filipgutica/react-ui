@@ -47,6 +47,9 @@
     white-space: nowrap;
   }
 
+  /* A control that a server drew and no script runs yet. It keeps its room, so nothing moves when it appears. */
+  .fg-needs-script { visibility: hidden; }
+
   /* An icon or short action inside a component: a dialog's close button, or a menu's trigger. */
   .fg-quiet-action {
     display: inline-grid;
