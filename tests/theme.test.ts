@@ -100,6 +100,7 @@ describe('Persisted themes', () => {
       { ...theme, problems: undefined },
       { ...theme, problems: [null] },
       { ...theme, problems: [{ check: 'text', kind: 'theme' }] },
+      { ...theme, problems: [{ check: 'text', kind: 'theme', mode: 'dark', ratio: 2, min: 4.5, pairs: [null] }] },
       { ...theme, syntax: undefined },
       { ...theme, hue: 'red' },
       { ...theme, neutrals: { ...theme.neutrals, 'color-bg': 'url(https://example.com)' } },

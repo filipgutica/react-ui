@@ -58,9 +58,13 @@ export const parseVsCodeTheme = ({ source, fileName }: { source: string, fileNam
   }
 }
 
+const isPair = (value: unknown): boolean =>
+  isRecord(value) && typeof value.ink === 'string' && typeof value.fill === 'string' && typeof value.ratio === 'number'
+
 const isProblem = (value: unknown): boolean =>
-  isRecord(value) && (value.kind === 'theme' || value.kind === 'core') && typeof value.check === 'string' && typeof value.mode === 'string'
-  && typeof value.ratio === 'number' && typeof value.min === 'number' && Array.isArray(value.pairs)
+  isRecord(value) && (value.kind === 'theme' || value.kind === 'core') && typeof value.check === 'string'
+  && (value.mode === 'light' || value.mode === 'dark') && typeof value.ratio === 'number' && typeof value.min === 'number'
+  && Array.isArray(value.pairs) && value.pairs.every(isPair)
 
 /**
  * Whether a value, such as one read back from storage, is a theme `applySemanticTheme` can apply.
