@@ -19,7 +19,7 @@
     background: var(--color-terminal);
   }
   /* The margin keeps the room of Full size, so the tabs scroll and fade before it. */
-  .fg-capture .fg-tabs__list { width: auto; margin-block-end: 0; margin-inline-end: calc(var(--space-2) + 7rem); padding-inline: var(--space-2); }
+  .fg-capture .fg-tabs__list { width: auto; max-width: none; margin-block-end: 0; margin-inline: 0 calc(var(--space-2) + 7rem); padding-inline: var(--space-2); }
   .fg-capture .fg-tabs__tab { font-family: var(--font-mono); font-size: var(--text-sm); }
   .fg-capture__full { position: absolute; top: var(--space-1); inset-inline-end: var(--space-2); display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); width: auto; min-width: var(--control-md); padding-inline: var(--space-2); font: var(--weight-regular) var(--text-sm) / var(--leading) var(--font-mono); }
   /* Without JavaScript every capture shows, under a heading of its own. */

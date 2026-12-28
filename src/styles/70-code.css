@@ -13,14 +13,52 @@
     white-space: nowrap;
   }
 
-  .fg-table { min-width: 0; max-width: 100%; overflow-x: auto; border-block: 1px solid var(--color-border-subtle); color: var(--color-text); }
-  .fg-table__table { width: 100%; border-collapse: collapse; font-family: var(--font-ui); font-size: var(--text-md); line-height: var(--leading); font-variant-numeric: tabular-nums; text-align: start; }
-  .fg-table__table :is(th, td) { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--color-border-subtle); text-align: start; vertical-align: top; }
-  .fg-table__table thead th { color: var(--color-muted); background: var(--color-surface); font-size: var(--text-sm); font-weight: var(--weight-semibold); }
-  .fg-table__table tbody th { font-weight: var(--weight-semibold); }
-  .fg-table__table tbody tr:last-child > * { border-bottom: 0; }
-  .fg-table__table code { font-family: var(--font-mono); font-size: var(--text-sm); }
-  @media (hover: hover) { .fg-table__table tbody tr:hover { background: var(--color-row-hover); } }
+  /* The box reaches past the content by the cells' padding, so the text sits on the text edge and a row's fill has room. */
+  .fg-table { width: calc(100% + 2 * var(--space-2)); margin-inline: calc(-1 * var(--space-2)); overflow-x: auto; isolation: isolate; color: var(--color-text); }
+  .fg-table__table { --fg-table-line: var(--color-border-subtle); width: 100%; border-collapse: separate; border-spacing: 0; font-family: var(--font-ui); font-size: var(--text-sm); line-height: var(--leading); font-variant-numeric: tabular-nums; text-align: start; }
+  .fg-table__table :is(th, td) { height: var(--row); padding: var(--space-1) var(--space-2); text-align: start; }
+  .fg-table__table thead th { color: var(--color-muted); font-size: var(--text-xs); font-weight: var(--weight-medium); white-space: nowrap; }
+  .fg-table__table tbody th { font-weight: var(--weight-medium); }
+  .fg-table__table [data-numeric] { text-align: end; }
+  .fg-table__table code { font-family: var(--font-mono); font-size: inherit; }
+  /* A cell draws the line under it. The first and last stop at the text, so the line is no wider than it. */
+  .fg-table__table :is(thead, tbody tr:not(:last-child)) :is(th, td) { background: linear-gradient(var(--fg-table-line), var(--fg-table-line)) bottom / 100% 1px no-repeat; }
+  .fg-table__table :is(thead, tbody tr:not(:last-child)) :is(th, td):first-child { background-position: right bottom; background-size: calc(100% - var(--space-2)) 1px; }
+  .fg-table__table :is(thead, tbody tr:not(:last-child)) :is(th, td):last-child { background-position: left bottom; background-size: calc(100% - var(--space-2)) 1px; }
+  .fg-table__table :is(thead, tbody tr:not(:last-child)) :is(th, td):only-child { background-position: center bottom; background-size: calc(100% - 2 * var(--space-2)) 1px; }
+  /* The link in a row's name covers the row, so the row is one target. Any other link or control in the row sits above it. */
+  .fg-table__table tbody tr { position: relative; transition: background-color var(--duration-fast) var(--ease-out); }
+  .fg-table__table tbody th:first-child > a::after { content: ""; position: absolute; inset: 0; }
+  :where(.fg-table__table tbody :is(a, button, input, select, textarea, label, summary):not(th:first-child > a)) { position: relative; z-index: 1; }
+  /* Plain links only: a link drawn as a button keeps its look. */
+  :where(.fg-table__table a:not([class*="fg-"])) { color: inherit; text-decoration: underline; text-decoration-color: var(--color-border); text-underline-offset: 0.2em; }
+  .fg-table__table tbody tr[aria-selected="true"] { background-color: var(--color-nav-current); box-shadow: var(--shadow-nav-current); }
+  .fg-table__table tbody tr[aria-selected="true"] > * { font-weight: var(--weight-medium); }
+  .fg-table__table tbody tr[aria-selected="true"] > th { color: var(--color-nav-current-text); }
+  /* No line beside a filled row. */
+  .fg-table__table tbody tr:is([aria-selected="true"], :has(+ [aria-selected="true"])) { --fg-table-line: transparent; }
+  @media (hover: hover) {
+    :where(.fg-table__table a:not([class*="fg-"]):hover) { text-decoration-color: currentColor; }
+    .fg-table__table tbody tr:hover:has(> th:first-child > a):not([aria-selected="true"]) { background-color: var(--color-row-hover); }
+    .fg-table__table tbody tr:is(:hover:has(> th:first-child > a), :has(+ :hover > th:first-child > a)) { --fg-table-line: transparent; }
+  }
+  /* Too narrow for columns: each row stacks its values beside their names. Only a table that asks for it is a container, because a
+   * container has no width of its own. A control in the header would leave the view, so such a table scrolls. 37rem is a place of
+   * 36rem and the room at its sides. */
+  .fg-table[data-stack]:not(:has(thead :is(a, button, input, select, textarea, summary))) { container: fg-table-stack / inline-size; }
+  @container fg-table-stack (max-width: 37rem) {
+    .fg-table__table, .fg-table__table :is(tbody, tbody tr, tbody th) { display: block; }
+    .fg-table__table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .fg-table__table tbody tr { padding-block: var(--space-2); }
+    .fg-table__table tbody tr:not(:last-child) { background-image: linear-gradient(var(--fg-table-line), var(--fg-table-line)); background-position: bottom; background-size: calc(100% - 2 * var(--space-2)) 1px; background-repeat: no-repeat; }
+    .fg-table__table tbody tr > :is(th, td) { height: auto; background: none; }
+    /* The name floats in the cell's leading padding, so text, links, and controls in the value flow as they do in a column. */
+    .fg-table__table tbody td { display: flow-root; padding-inline-start: 40cqi; }
+    .fg-table__table tbody :is(td, [data-numeric]) { text-align: start; }
+    /* The empty alternative keeps the name from being read twice. The first line is for a browser without that syntax. */
+    .fg-table__table tbody td::before { content: attr(data-label); content: attr(data-label) / ""; float: inline-start; width: calc(40cqi - var(--space-2) - var(--space-3)); margin-inline-start: calc(var(--space-2) - 40cqi); color: var(--color-muted); font-weight: var(--weight-regular); }
+    .fg-table__table tbody td:empty { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+  }
 
   .fg-code-block {
     position: relative;
@@ -81,6 +119,12 @@
 
   @media (forced-colors: active) {
     .fg-kbd { border-color: CanvasText; }
+    .fg-table__table :is(thead, tbody tr:not(:last-child)) :is(th, td) { border-bottom: 1px solid CanvasText; }
+    .fg-table__table tbody tr[aria-selected="true"] > th { padding-inline-start: calc(var(--space-2) - 2px); border-inline-start: 2px solid Highlight; }
+    @container fg-table-stack (max-width: 37rem) {
+      .fg-table__table tbody tr:not(:last-child) { border-bottom: 1px solid CanvasText; }
+      .fg-table__table tbody tr > :is(th, td) { border-bottom: 0; }
+    }
     .fg-code-block__action[aria-pressed="true"] { border-color: Highlight; }
   }
 }
