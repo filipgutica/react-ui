@@ -8,6 +8,7 @@ import { Switch } from '../components/choice.js'
 import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '../components/dialog.js'
 import { SearchField } from '../components/field.js'
 import { cx } from '../lib/cx.js'
+import { FocusHandoff } from '../lib/focus-handoff.js'
 import { createStoredChoice } from '../lib/stored-choice.js'
 import { useActiveSection } from '../lib/use-active-section.js'
 import { useHydrated } from '../lib/use-hydrated.js'
@@ -196,6 +197,18 @@ export function SiteNav({ className, label, groups, contents = [], find, destina
   useEffect(showSection, [section?.href, phone])
   // The row may have changed while the reader held the list. Focus settles after the event.
   const catchUp = () => { requestAnimationFrame(showSection) }
+  // The list also shows, or gets shorter, when the width or height of the page changes.
+  const hasBeside = sections.length > 0 && !(hydrated && phone)
+  useEffect(() => {
+    if (!hasBeside || !beside.current || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => { requestAnimationFrame(() => keepInView(beside.current?.querySelector('.fg-site-contents__rows'))) })
+    observer.observe(beside.current)
+    return () => observer.disconnect()
+  }, [hasBeside])
+
+  const hasFocus = () => [toggle.current?.closest('.fg-site-rail'), content.current?.closest('.fg-site-rail'), beside.current?.parentElement]
+    .some(part => part?.contains(document.activeElement))
+  const handOff = () => (toggle.current ?? content.current?.querySelector<HTMLElement>('nav a'))?.focus({ preventScroll: true })
 
   // Back and Forward show a page that the reader did not pick here.
   useEffect(() => {
@@ -317,11 +330,12 @@ export function SiteNav({ className, label, groups, contents = [], find, destina
 
   const rail = (
     <aside data-slot="site-nav" aria-label={label} className={cx('fg-site-rail', className)} {...props}>
-      {/* Until a script runs, CSS shows this at 800px and below in place of the column, whose rows it repeats. */}
+      {/* Until a script runs, CSS shows this at 800px and below in place of the column, whose rows it repeats.
+        * The reader may open it before the page hydrates. */}
       {hydrated
         ? null
         : (
-            <details className="fg-site-rail__menu">
+            <details className="fg-site-rail__menu" suppressHydrationWarning>
               <summary className="fg-button fg-site-rail__summary" data-variant="secondary" data-size="lg">{trigger}</summary>
               <nav className="fg-site-rail__nav fg-site-links" aria-label={label}><NavGroups id={`${id}-menu`} groups={groups} current={current} onFollow={follow} /></nav>
             </details>
@@ -346,20 +360,23 @@ export function SiteNav({ className, label, groups, contents = [], find, destina
         : list}
     </aside>
   )
-  if (sections.length === 0 || (hydrated && phone)) return rail
   return (
-    <>
+    <FocusHandoff version={`${hydrated} ${phone}`} hasFocus={hasFocus} handOff={handOff}>
       {rail}
-      {/* CSS shows one of the two, by the width of the frame, so the list needs no script. */}
-      <div className="fg-site-contents">
-        <details className="fg-site-contents__menu">
-          <summary className="fg-button fg-site-rail__summary" data-variant="secondary" data-size="lg">{hydrated && section ? `${CONTENTS_LABEL}: ${section.label}` : CONTENTS_LABEL}</summary>
-          <Contents id={`${id}-contents-menu`} {...contentsRows} />
-        </details>
-        <div ref={beside} className="fg-site-contents__beside" onPointerLeave={catchUp} onBlur={catchUp}>
-          <Contents id={`${id}-contents`} heading {...contentsRows} />
-        </div>
-      </div>
-    </>
+      {hasBeside
+        ? (
+            // CSS shows one of the two, by the width of the frame, so the list needs no script.
+            <div className="fg-site-contents">
+              <details className="fg-site-contents__menu" suppressHydrationWarning>
+                <summary className="fg-button fg-site-rail__summary" data-variant="secondary" data-size="lg">{hydrated && section ? `${CONTENTS_LABEL}: ${section.label}` : CONTENTS_LABEL}</summary>
+                <Contents id={`${id}-contents-menu`} {...contentsRows} />
+              </details>
+              <div ref={beside} className="fg-site-contents__beside" onPointerLeave={catchUp} onBlur={catchUp}>
+                <Contents id={`${id}-contents`} heading {...contentsRows} />
+              </div>
+            </div>
+          )
+        : null}
+    </FocusHandoff>
   )
 }

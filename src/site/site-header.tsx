@@ -59,6 +59,8 @@ function ProjectMenu({ project, projectsUrl }: { project: string, projectsUrl: s
   return (
     <details
       ref={menu}
+      // The reader may open it before the page hydrates.
+      suppressHydrationWarning
       className="fg-site-projects"
       onKeyDown={(event) => {
         if (event.key !== 'Escape' || !event.currentTarget.open) return

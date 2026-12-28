@@ -111,13 +111,19 @@ test.describe('without JavaScript', () => {
   })
 })
 
-test('nothing above the captures moves when the page hydrates', async ({ page }) => {
+/** Keeps the page as the server drew it until the returned function runs. */
+const holdScripts = async (page: Page) => {
   let release = () => {}
   const held = new Promise<void>((resolve) => { release = resolve })
   await page.route('**/assets/*.js', async (route) => {
     await held
     await route.continue()
   })
+  return release
+}
+
+test('nothing above the captures moves when the page hydrates', async ({ page }) => {
+  const release = await holdScripts(page)
   await wide(page)
   await page.goto(site, { waitUntil: 'commit' })
   await expect(page.locator('#frame-pick')).toBeVisible()
@@ -229,6 +235,39 @@ test.describe('captures', () => {
   })
 })
 
+for (const menu of ['.fg-site-rail__menu', '.fg-site-contents__menu']) {
+  test(`focus on ${menu} moves to the drawer's button when the page hydrates`, async ({ page }) => {
+    const release = await holdScripts(page)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(site, { waitUntil: 'commit' })
+    await page.locator(`${menu} > summary`).focus()
+    release()
+    await expect(page.locator('.fg-site-rail__toggle')).toBeFocused()
+  })
+}
+
+test('focus in the navigation crosses the phone breakpoint both ways, and focus elsewhere stays', async ({ page }) => {
+  const narrow = () => page.setViewportSize({ width: 390, height: 844 })
+  const toggle = page.locator('.fg-site-rail__toggle')
+  const first = page.getByRole('complementary').getByRole('link').first()
+  await narrow()
+  await page.goto(site)
+  await toggle.focus()
+  await wide(page)
+  await expect(first).toBeFocused()
+  await narrow()
+  await expect(toggle).toBeFocused()
+  await toggle.press('Enter')
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await wide(page)
+  await expect(first).toBeFocused()
+  const copy = page.getByRole('button', { name: 'Copy demo list' })
+  await copy.focus()
+  await narrow()
+  await expect(toggle).toBeVisible()
+  await expect(copy).toBeFocused()
+})
+
 test.describe('"On this page"', () => {
   test.skip(({ isMobile }) => isMobile)
 
@@ -266,6 +305,16 @@ test.describe('"On this page"', () => {
     expect(await inView()).toBe(false)
     await page.mouse.move(600, 100)
     await expect.poll(inView).toBe(true)
+  })
+
+  test('has the current row in view when it moves from above main to beside it', async ({ page }) => {
+    await page.setViewportSize({ width: 1000, height: 200 })
+    await page.goto(site)
+    await scrollTo(page, 'keys')
+    await expect(page.locator('.fg-site-contents summary')).toHaveText('On this page: Keys')
+    await wide(page, 200)
+    await expect(section(page)).toHaveText('Keys')
+    await expect(section(page)).toBeInViewport({ ratio: 0.9 })
   })
 
   test('is a closed menu above main when the page, and not the window, is narrow', async ({ page }) => {

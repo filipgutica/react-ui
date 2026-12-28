@@ -45,8 +45,9 @@ describe.each(Object.entries(parts))('%s from a server', (_name, element) => {
     expect(root.querySelector('[style]')).toBeNull()
   })
 
-  it('hydrates with no mismatch, and then shows every control', async () => {
+  it('hydrates with no mismatch, also when the reader has opened its menus, and then shows every control', async () => {
     const root = serve(element)
+    for (const menu of root.querySelectorAll('details')) menu.open = true
     const error = vi.spyOn(console, 'error')
     await act(async () => { render(element, { container: root, hydrate: true }) })
     expect(error).not.toHaveBeenCalled()
