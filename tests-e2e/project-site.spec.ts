@@ -261,6 +261,13 @@ test('focus in the navigation crosses the phone breakpoint both ways, and focus 
   await expect(page.getByRole('dialog')).toBeVisible()
   await wide(page)
   await expect(first).toBeFocused()
+  // With no match there is no row to take focus.
+  const field = page.getByRole('searchbox')
+  await narrow()
+  await toggle.press('Enter')
+  await field.fill('nothing')
+  await wide(page)
+  await expect(field).toBeFocused()
   const copy = page.getByRole('button', { name: 'Copy demo list' })
   await copy.focus()
   await narrow()

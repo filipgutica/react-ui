@@ -208,7 +208,7 @@ export function SiteNav({ className, label, groups, contents = [], find, destina
 
   const hasFocus = () => [toggle.current?.closest('.fg-site-rail'), content.current?.closest('.fg-site-rail'), beside.current?.parentElement]
     .some(part => part?.contains(document.activeElement))
-  const handOff = () => (toggle.current ?? content.current?.querySelector<HTMLElement>('nav a'))?.focus({ preventScroll: true })
+  const handOff = () => (toggle.current ?? content.current?.querySelector<HTMLElement>('nav a') ?? field.current)?.focus({ preventScroll: true })
 
   // Back and Forward show a page that the reader did not pick here.
   useEffect(() => {
