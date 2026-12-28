@@ -179,6 +179,48 @@ test('nothing above the captures moves when the page hydrates', async ({ page })
   expect(await places()).toEqual(before)
 })
 
+test('a phone never shows the "On this page" menu that the drawer replaces, so main stays in place', async ({ page }) => {
+  const release = await holdScripts(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(site, { waitUntil: 'commit' })
+  await expect(page.locator('#frame-pick')).toBeVisible()
+  const top = async () => (await box(page.getByRole('main'))).y
+  const before = await top()
+  await expect(page.locator('.fg-site-contents')).toBeHidden()
+  release()
+  await expect(page.locator('.fg-site-rail__toggle')).toBeVisible()
+  await expect(page.locator('.fg-site-contents')).toHaveCount(0)
+  expect(await top()).toBe(before)
+})
+
+test('focus in "On this page" moves to the drawer\'s button when the page gets narrow', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'A phone has no wide window to narrow.')
+  await wide(page)
+  await page.goto(site)
+  await expect(fullSize(page)).toBeVisible()
+  await contents(page).getByRole('link', { name: 'Keys' }).focus()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(page.locator('.fg-site-rail__toggle')).toBeFocused()
+})
+
+test('a navigation button keeps its padding when its label wraps', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(site)
+  const button = page.locator('.fg-site-rail__toggle')
+  await expect(button).toHaveText('Documentation: Project page')
+  const { lines, above, below } = await button.evaluate((element) => {
+    const text = element.firstChild as Text
+    text.data = 'Documentation: Compare two versions of a file'
+    const range = document.createRange()
+    range.selectNodeContents(text)
+    const [label, frame] = [range.getBoundingClientRect(), element.getBoundingClientRect()]
+    return { lines: range.getClientRects().length, above: label.top - frame.top, below: frame.bottom - label.bottom }
+  })
+  expect(lines).toBe(2)
+  expect(above).toBeGreaterThanOrEqual(8)
+  expect(below).toBeGreaterThanOrEqual(8)
+})
+
 test.describe('captures', () => {
   test('a deep link opens its capture at the top of the window', async ({ page }) => {
     await page.goto(`${site}#frame-pick`)
@@ -295,16 +337,14 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
   })
 }
 
-for (const menu of ['.fg-site-rail__menu', '.fg-site-contents__menu']) {
-  test(`focus on ${menu} moves to the drawer's button when the page hydrates`, async ({ page }) => {
-    const release = await holdScripts(page)
-    await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto(site, { waitUntil: 'commit' })
-    await page.locator(`${menu} > summary`).focus()
-    release()
-    await expect(page.locator('.fg-site-rail__toggle')).toBeFocused()
-  })
-}
+test('focus on the static menu moves to the drawer\'s button when the page hydrates', async ({ page }) => {
+  const release = await holdScripts(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(site, { waitUntil: 'commit' })
+  await page.locator('.fg-site-rail__menu > summary').focus()
+  release()
+  await expect(page.locator('.fg-site-rail__toggle')).toBeFocused()
+})
 
 test('focus in the navigation crosses the phone breakpoint both ways, and focus elsewhere stays', async ({ page }) => {
   const narrow = () => page.setViewportSize({ width: 390, height: 844 })
