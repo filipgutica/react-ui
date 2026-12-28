@@ -73,17 +73,18 @@ createRoot(document.getElementById('root')!).render(<App />)
   write('server.mjs', `import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { Button, CodeBlock, Slider, Tabs, TabsContent, TabsList, TabsTrigger, TaskList, TaskRow } from '@filipgutica/react-ui'
-import { SiteHeader, SiteNav } from '@filipgutica/react-ui/site'
+import { Capture, SiteHeader, SiteNav } from '@filipgutica/react-ui/site'
 const html = [
   createElement(TaskList, { label: 'Tasks' }, createElement(TaskRow, { title: 'Buy milk' })),
   createElement(SiteHeader, { project: 'react-ui' }),
   createElement(SiteNav, { label: 'Pages', groups: [{ items: [{ label: 'First page', href: '/' }] }] }),
+  createElement(Capture, { label: 'Captures', items: [{ id: 'one', label: 'One', html: '<pre class="term">Capture one</pre>' }] }),
   createElement(CodeBlock, { language: 'sh', code: 'pnpm build' }),
   createElement(Button, { asChild: true }, createElement('a', { href: '/' }, 'Home page')),
   createElement(Slider, { label: 'Volume', defaultValue: 40 }),
   createElement(Tabs, { defaultValue: 'a' }, createElement(TabsList, { label: 'Views' }, createElement(TabsTrigger, { value: 'a' }, 'A')), createElement(TabsContent, { value: 'a' }, 'Panel A')),
 ].map(element => renderToString(element)).join('')
-for (const text of ['Buy milk', 'React UI', 'First page', 'pnpm build', '>Home page</a>', 'value="40"', 'Panel A']) if (!html.includes(text)) throw new Error(\`Server rendering lost "\${text}"\`)
+for (const text of ['Buy milk', 'React UI', 'First page', 'Capture one', 'pnpm build', '>Home page</a>', 'value="40"', 'Panel A']) if (!html.includes(text)) throw new Error(\`Server rendering lost "\${text}"\`)
 `)
   write('site.tsx', `import '@filipgutica/react-ui/tokens.css'
 import '@filipgutica/react-ui/styles.css'
@@ -107,7 +108,7 @@ createRoot(document.getElementById('root')!).render(<><SiteHeader project={proje
   if (!assets().some(name => name.startsWith('highlight'))) throw new Error('The highlighter is not a chunk of its own')
   if (!assets().filter(name => name.endsWith('.css')).some(name => readFileSync(join(app, 'dist/assets', name), 'utf8').includes('.fg-site-header'))) throw new Error('The build lost site.css')
   const isClient = file => /^['"]use client['"]/.test(readFileSync(join(app, 'node_modules/@filipgutica/react-ui/dist', file), 'utf8'))
-  for (const file of ['components/tasks.js', 'site/site-nav.js']) if (!isClient(file)) throw new Error(`The build lost "use client" in ${file}`)
+  for (const file of ['components/tasks.js', 'site/capture.js', 'site/site-nav.js']) if (!isClient(file)) throw new Error(`The build lost "use client" in ${file}`)
   // In a client module, a server component would get a reference in place of the boot script's text.
   for (const file of ['index.js', 'site/index.js', 'site/appearance-boot.js', 'site/projects.js']) if (isClient(file)) throw new Error(`${file} must work on a server`)
   console.log(`Consumer smoke passed with ${tarball}`)

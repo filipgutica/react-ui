@@ -5,7 +5,7 @@ import {
   Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle, SheetTrigger, Slider, StatTile, Switch, Table, Tabs, TabsContent, TabsList, TabsTrigger,
   TaskList, TaskRow, Textarea, ToggleButton, UndoBar,
 } from '@filipgutica/react-ui'
-import { CommandList, Prose, SiteAppearancePicker, SiteHeader, SiteNav, SkipLink, Steps } from '@filipgutica/react-ui/site'
+import { Capture, CommandList, Prose, SiteAppearancePicker, SiteHeader, SiteNav, SkipLink, Steps } from '@filipgutica/react-ui/site'
 import type { ReactElement } from 'react'
 
 export type Value = string | number | boolean
@@ -222,6 +222,10 @@ export const sandboxes: Readonly<Record<string, Sandbox>> = {
   'task-row': sandbox(
     { title: text('Title', 'Buy milk'), meta: text('Meta', 'Today, 6:00 PM'), note: text('Note', ''), disabled },
     ({ title = '', ...props }) => <TaskList label="Tasks"><TaskRow title={title} onEdit={() => {}} {...props} /></TaskList>,
+  ),
+  'capture': sandbox(
+    { label: needText('Label', 'Commands'), command: text('Command', 'demo list'), second: toggle('Second capture', true) },
+    ({ label, command, second }) => <Capture label={label} items={[{ id: 'list', label: 'List', command, html: '<pre class="term">main   <span class="tf2">clean</span></pre>' }, ...second ? [{ id: 'clean', label: 'Clean', html: '<pre class="term">Nothing to remove</pre>' }] : []]} />,
   ),
   'command-list': sandbox(
     { copyable: toggleOff('Copy buttons'), commandHeader: text('Command header', '') },

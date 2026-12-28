@@ -757,6 +757,31 @@ export const componentGroups: readonly ComponentGroup[] = [
         terms: 'dark light theme mode',
       }),
       site({
+        slug: 'capture',
+        title: 'Terminal capture',
+        summary: 'What a command prints, with a tab for each capture and a full-size view.',
+        usage: [
+          'html goes into the page as it is. Pass only markup that is checked in with your site, never text from a reader or a network.',
+          'A link to #frame-list opens the list tab, on load and later.',
+          'It fits the panel while its text stays readable. A narrower screen scrolls it, and Full size shows all of it.',
+          'Without JavaScript every capture shows, under its label.',
+          'Set --site-capture-bg, --t-bg, --t-fg, --t-dim, and --t0 to --t15 on :root to change the palette.',
+        ],
+        example: 'Two commands of a tool that does not exist.',
+        parts: {
+          Capture: [
+            need('items', 'readonly { id, label, html, command? }[]', 'The captures. html is trusted markup with one root element, such as a pre with the class term.'),
+            need('label', 'string', 'Names the tabs.'),
+            prop('idPrefix', 'string', "Comes before each item's id in the page.", "'frame-'"),
+            prop('value', 'string', 'The id of the capture that shows. Set it with onValueChange.'),
+            prop('defaultValue', 'string', 'The id at the start. Without it the first capture shows.'),
+            prop('onValueChange', '(value: string) => void', 'Runs with the new id, also when a link opens a capture.'),
+            prop('renderCaption', '(item: CaptureItem) => ReactNode', 'Text below the command.'),
+          ],
+        },
+        terms: 'terminal screenshot ansi output cli',
+      }),
+      site({
         slug: 'command-list',
         title: 'Command list',
         summary: 'A table of commands and what they do, with a Copy button for each.',
@@ -768,6 +793,7 @@ export const componentGroups: readonly ComponentGroup[] = [
             prop('copyable', 'boolean', 'Shows Copy on each row.', 'true'),
             prop('commandHeader', 'string', 'The first column header.', "'Command'"),
             prop('descriptionHeader', 'string', 'The second column header.', "'What it does'"),
+            prop('renderCommand', '(item: CommandItem) => ReactNode', 'Draws the command in place of code, such as a Kbd for a key.'),
           ],
         },
         terms: 'cli shell table',
@@ -808,7 +834,9 @@ export const componentGroups: readonly ComponentGroup[] = [
         summary: "A column of the site's pages, or of a long page's sections. On phones it is a drawer.",
         usage: [
           'Set current on the page that is open. A #id link is marked as the reader scrolls to it.',
+          'When it holds the pages of a site, put the sections of the open page in contents. The example page under Page classes has both.',
           'Set find for a long list. It filters the rows, and / focuses it.',
+          'Without JavaScript the rows open in place on a phone, and Find is not there.',
           'The reader can turn the / key off, and every site in the family keeps that choice.',
           'Set destinationRef to your page heading, so focus goes there after the reader picks a page in the drawer.',
         ],
@@ -817,6 +845,7 @@ export const componentGroups: readonly ComponentGroup[] = [
           SiteNav: [
             need('label', 'string', 'Names the navigation, and titles its drawer.'),
             need('groups', 'readonly { label?, items: { label, href, current?, code?, terms? }[] }[]', 'The rows. terms adds words that Find matches.'),
+            prop('contents', 'readonly { label?, items }[]', "The open page's sections, as #id links. They are the On this page list beside main in fg-site-docs, and come first in the drawer.", '[]'),
             prop('find', '{ label, noun? }', 'Adds the Find field. noun is what a row is, for the empty state.'),
             prop('destinationRef', 'RefObject<HTMLElement | null>', 'What takes focus after the reader picks a page in the drawer.'),
           ],
@@ -843,6 +872,23 @@ export const componentGroups: readonly ComponentGroup[] = [
       }),
     ],
   },
+]
+
+/** The classes in site.css for a page's own elements. A test checks that the stylesheet has each one. */
+export const pageClasses: readonly { name: string, element: string, description: string }[] = [
+  { name: 'fg-site-docs', element: 'The element around the page', description: 'Places the header, SiteNav, main, and the footer. Inside it, native headings, paragraphs, links, code, and kbd take the type and colours of the design system, and in-page links glide.' },
+  { name: 'fg-site-frame', element: 'Any block', description: 'A centred frame on a page without fg-site-docs. Set --site-frame and --site-gutter to change it.' },
+  { name: 'fg-site-frame--wide', element: 'A frame, or SiteHeader', description: 'Makes the frame --page-wide.' },
+  { name: 'fg-site-hero', element: 'The first section', description: 'A large h1, then two columns at 1024px and above. Any other child takes the full width below them.' },
+  { name: 'fg-site-hero__lede', element: 'A child of the hero', description: 'The first column: what the tool is.' },
+  { name: 'fg-site-hero__aside', element: 'A child of the hero', description: 'The second column: how to install it, and its facts.' },
+  { name: 'fg-site-meta', element: 'A paragraph', description: 'A small, muted label or note.' },
+  { name: 'fg-site-facts', element: 'A dl with a div for each pair', description: 'Short labels and values in a row. A link gets a 44px target on a phone.' },
+  { name: 'fg-site-definitions', element: 'A dl with dt and dd', description: 'Terms and short meanings in two columns, and in one on a phone. A flag never breaks.' },
+  { name: 'fg-site-legend', element: 'A dl with a div for each pair', description: 'What a capture shows. Set --site-legend-column for the least width of a column.' },
+  { name: 'fg-site-steps__result', element: 'The last paragraph in Steps', description: 'Marks what the reader has at the end.' },
+  { name: 'fg-site-footer', element: 'The footer', description: 'A link at the start and a nav at the end.' },
+  { name: 'fg-site-sr-only', element: 'A span', description: 'Text for a screen reader only.' },
 ]
 
 export const componentDocs: readonly ComponentDoc[] = componentGroups.flatMap(group => group.components)

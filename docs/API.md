@@ -173,14 +173,39 @@ Import these from `@filipgutica/react-ui/site`, and load `site.css` after `style
 | Export | Props |
 | --- | --- |
 | `SiteHeader` | `project`, `links = []`: `{ label, href, current? }[]`, `projectsUrl`, `children` in place of the appearance picker |
-| `SiteNav` | `label`, `groups: { label?, items: { label, href, current?, code?, terms? }[] }[]`, `find: { label, noun? }`, `destinationRef` |
+| `SiteNav` | `label`, `groups: { label?, items: { label, href, current?, code?, terms? }[] }[]`, `contents`: the same shape, with `#id` links, `find: { label, noun? }`, `destinationRef` |
 | `SiteAppearancePicker` | `value`, `onValueChange(choice)`, `label`, `size` |
 | `SkipLink` | `targetId = 'main'` |
-| `CommandList` | `items: { command, description? }[]`, `copyable = true`, `commandHeader`, `descriptionHeader` |
+| `Capture` | `items: { id, label, html, command? }[]`, `label`, `idPrefix = 'frame-'`, `value`, `defaultValue`, `onValueChange(id)`, `renderCaption(item)` |
+| `CommandList` | `items: { command, description? }[]`, `copyable = true`, `commandHeader`, `descriptionHeader`, `renderCommand(item)` |
 | `Prose` | Type for native headings, paragraphs, and lists. `asChild` |
 | `Steps` | An `<ol>` of steps. Start each `<li>` with a heading. |
 | `useSiteAppearance` | Returns `choice`, `appearance`, and `chooseAppearance(choice)`. `applyToRoot = true` sets `data-theme` on `<html>`. |
 
-- **Project menu.** `project` is the id of your site in the [shared list](https://filipgutica.github.io/ui/projects.json). The menu shows its built-in copy first, then the shared list. When the shared list is older and lacks your site, the menu keeps your entry. `projectsUrl={null}` requests nothing.
+- **Project menu.** `project` is the id of your site in the [shared list](https://filipgutica.github.io/react-ui/projects.json). The menu shows its built-in copy first, then the shared list. When the shared list is older and lacks your site, the menu keeps your entry. `projectsUrl={null}` requests nothing.
 - **Appearance.** Every project site shares one choice, in `localStorage` under `tool-site-theme`. To apply it before the first paint, serve `siteThemeBootScript` as a blocking script in `<head>`. It is a file, not an inline script, when your policy has no inline scripts.
 - **Navigation.** At 800px and below `SiteNav` is a button that opens a drawer. Give `destinationRef` your page's heading with `tabIndex={-1}`, so focus goes there after the reader picks a page. `/` focuses Find. The reader can turn that key off, and every project site keeps the choice, under `tool-site-shortcuts`.
+- **On this page.** When `SiteNav` holds a site's pages, `contents` takes the open page's sections. In `fg-site-docs` they are a list beside `main` that marks the section in view, and a closed menu above `main` when the page is too narrow for three columns. On phones they come first in the drawer, and leave it while Find has a query. `SiteNav` then draws two elements, so put it directly in `fg-site-docs`, before `main`.
+- **Terminal captures.** `html` goes into the page unescaped. Pass only markup that is checked in with your site. It needs one root element, such as `<pre class="term">`, and can use the classes of the capture converter: `tf0` to `tf15`, `tb0` to `tb15`, `tf-dim`, `tf-bg`, `tb-fg`, `tbold`, `tital`, and `tul`. `#frame-<id>` opens a tab. Set `--site-capture-bg`, `--t-bg`, `--t-fg`, `--t-dim`, or `--t0` to `--t15` on `:root` for a palette of your own.
+- **Without JavaScript.** A server's markup shows everything that works without a script: the project menu, every capture, and the navigation, which on phones is a menu that opens in place. Copy, Wrap lines, and the appearance picker keep their room and stay hidden until the page hydrates. The tabs, Full size, Find, and the shortcuts switch are not there before that.
+
+### Page classes
+
+`site.css` also has classes for a page's own elements. The [example page](https://filipgutica.github.io/react-ui/project-site.html) uses them all but the frame.
+
+| Class | Use |
+| --- | --- |
+| `fg-site-docs` | Around the whole page. `SiteHeader`, `SiteNav`, `main`, and the footer are its direct children. |
+| `fg-site-frame`, `fg-site-frame--wide` | A centred frame, for a page without `fg-site-docs`. `--site-frame` and `--site-gutter` change it. |
+| `fg-site-hero`, `fg-site-hero__lede`, `fg-site-hero__aside` | The first section: a large `h1`, then two columns at 1024px and above. |
+| `fg-site-meta` | A small, muted label or note. |
+| `fg-site-facts` | A `<dl>` of short labels and values, with a `<div>` for each pair. |
+| `fg-site-definitions` | A `<dl>` of terms and meanings, with `<dt>` and `<dd>` as direct children. |
+| `fg-site-legend` | A `<dl>` that explains a capture, with a `<div>` for each pair. `--site-legend-column` is the least width of a column. |
+| `fg-site-steps__result` | The last paragraph in `Steps`. |
+| `fg-site-footer` | The footer: a link, then a `<nav>`. |
+| `fg-site-sr-only` | Text for a screen reader only. |
+
+- `fg-site-docs` also styles the native elements inside it: headings, paragraphs, links, `code`, `kbd`, and the focus ring. It sets the page's background and type on `<body>`, and makes in-page links glide unless the reader prefers reduced motion. A script that moves the page passes `behavior: 'instant'`.
+- Those element rules are in `@layer base`, so every component and every rule of yours outside that layer wins.
+- At 640px and below `fg-site-docs` hides one or two header links. Repeat them on the page, as a fact and in the footer.

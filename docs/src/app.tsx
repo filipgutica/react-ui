@@ -11,6 +11,7 @@ import { examplePages } from './examples.js'
 import { ComponentPage } from './pages/component-page.js'
 import { ExamplePage } from './pages/example-page.js'
 import { HomePage } from './pages/home-page.js'
+import { PageClassesPage } from './pages/page-classes.js'
 import { HeadingContext, PageHeader } from './pages/parts.js'
 import { SandboxPage } from './pages/sandbox-page.js'
 import { ThemesPage } from './pages/themes-page.js'
@@ -23,7 +24,7 @@ const links = [
 ] as const
 
 const navigation = (currentHref: string): SiteNavGroup[] => [
-  { items: [{ label: 'Introduction', href: '#/' }, { label: 'Themes', href: '#/themes', terms: 'dark light colour' }, ...examplePages.map(({ slug, title, terms }) => ({ label: title, href: `#/examples/${slug}`, terms }))] },
+  { items: [{ label: 'Introduction', href: '#/' }, { label: 'Themes', href: '#/themes', terms: 'dark light colour' }, { label: 'Page classes', href: '#/page-classes', terms: 'project site hero footer facts legend definitions fg-site-docs' }, ...examplePages.map(({ slug, title, terms }) => ({ label: title, href: `#/examples/${slug}`, terms }))] },
   ...componentGroups.map(({ label, components }) => ({ label, items: components.map(({ slug, title, terms }) => ({ label: title, href: `#/components/${slug}`, terms })) })),
 ].map(group => ({ ...group, items: group.items.map(item => ({ ...item, current: item.href === currentHref })) }))
 
@@ -45,6 +46,7 @@ export function App() {
   const example = examplePages.find(item => item.slug === slug)
   if (page === 'home') [href, title, content] = ['#/', 'Component library', <HomePage key="home" />]
   else if (page === 'themes') [href, title, content] = ['#/themes', 'Themes', <ThemesPage key="themes" theme={theme} onThemeChange={chooseTheme} />]
+  else if (page === 'page-classes') [href, title, content] = ['#/page-classes', 'Page classes', <PageClassesPage key="page-classes" />]
   else if (page === 'examples' && example) [href, title, content] = [`#/examples/${slug}`, example.title, <ExamplePage key={slug} {...example} />]
   else if (page === 'components' && doc) [href, title, content] = [`#/components/${slug}`, doc.title, <ComponentPage key={slug} doc={doc} />]
   else if (page === 'sandbox' && doc) [href, title, content] = [`#/components/${slug}`, `${doc.title} sandbox`, <SandboxPage key={`sandbox-${slug}`} doc={doc} />]

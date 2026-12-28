@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
 export interface Route {
-  page: 'home' | 'themes' | 'components' | 'sandbox' | 'examples' | 'not-found'
+  page: 'home' | 'themes' | 'page-classes' | 'components' | 'sandbox' | 'examples' | 'not-found'
   slug: string
 }
 
@@ -23,6 +23,7 @@ export const parseRoute = (hash: string): Route => {
   const path = (Object.hasOwn(oldAnchors, text) ? oldAnchors[text]! : text).replace(/\/+$/, '')
   if (path === '') return { page: 'home', slug: '' }
   if (path === '/themes') return { page: 'themes', slug: '' }
+  if (path === '/page-classes') return { page: 'page-classes', slug: '' }
   const [, page, slug] = /^\/(components|sandbox|examples)\/([a-z-]+)$/.exec(path) ?? []
   return page && slug ? { page: page as Route['page'], slug } : { page: 'not-found', slug: '' }
 }

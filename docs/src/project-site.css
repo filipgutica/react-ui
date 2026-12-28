@@ -1,0 +1,2 @@
+/* What the page classes leave to the page: the rhythm inside a section. */
+main > section:not(.fg-site-hero) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
