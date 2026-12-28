@@ -3,11 +3,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 
+import { MIN_FIT_SCALE } from '../lib/full-size.js'
 import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from './dialog.js'
 import type { DialogProps } from './dialog.js'
-
-/** Below this scale the text in a fitted screenshot is too small to read, so it pans at full size. */
-const MIN_FIT_SCALE = 0.7
 
 export interface ImageViewerProps extends Pick<DialogProps, 'open' | 'defaultOpen' | 'onOpenChange'> {
   /** The short name of what the image shows, such as "Ticket screenshot". */

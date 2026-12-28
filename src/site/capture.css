@@ -1,0 +1,94 @@
+@layer components {
+  /* Capture: tabs in the header, the terminal as the body, and the command and caption as the footer. The whole panel is the terminal
+   * plate in both appearances, so it has the palette of the dark theme. */
+  .fg-capture {
+    --color-accent: var(--color-project-dark);
+    --color-focus: var(--color-project-dark);
+    --color-text: var(--color-terminal-text);
+    --color-muted: var(--color-terminal-caption-text);
+    --color-border-subtle: var(--color-terminal-border);
+    --color-nav-current: color-mix(in srgb, var(--color-project-dark) 20%, transparent);
+    --color-nav-current-text: var(--color-project-dark);
+    --shadow-nav-current: var(--shadow-nav-current-dark);
+    --color-row-hover: color-mix(in srgb, var(--color-terminal-text) 4%, transparent);
+    position: relative;
+    min-width: 0;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-panel);
+    color: var(--color-text);
+    background: var(--color-terminal);
+  }
+  /* The margin keeps the room of Full size, so the tabs scroll and fade before it. */
+  .fg-capture .fg-tabs__list { width: auto; margin-block-end: 0; margin-inline-end: calc(var(--space-2) + 7rem); padding-inline: var(--space-2); }
+  .fg-capture .fg-tabs__tab { font-family: var(--font-mono); font-size: var(--text-sm); }
+  .fg-capture__full { position: absolute; top: var(--space-1); inset-inline-end: var(--space-2); display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); width: auto; min-width: var(--control-md); padding-inline: var(--space-2); font: var(--weight-regular) var(--text-sm) / var(--leading) var(--font-mono); }
+  /* Without JavaScript every capture shows, under a heading of its own. */
+  .fg-capture__heading { margin: 0; padding: var(--space-3) var(--space-4); font: var(--weight-semibold) var(--text-md) / var(--leading-tight) var(--font-ui); }
+  .fg-capture__section + .fg-capture__section { border-top: 1px solid var(--color-border-subtle); }
+  .fg-capture .fg-tabs__panel, .fg-capture__section:last-child { overflow: clip; border-end-start-radius: calc(var(--radius-panel) - 1px); border-end-end-radius: calc(var(--radius-panel) - 1px); }
+  .fg-capture__figure { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; margin: 0; }
+  .fg-capture__preview { position: relative; min-width: 0; }
+  .fg-capture__screen { min-width: 0; max-width: 100%; overflow-x: auto; color: var(--color-terminal-text); background: var(--site-capture-bg, var(--color-terminal)); scrollbar-width: thin; scrollbar-color: var(--color-terminal-ansi-8) transparent; }
+  .fg-capture__screen:has(> .term) { background: var(--site-capture-bg, var(--t-bg, var(--color-terminal))); }
+  .fg-capture__screen > * { width: max-content; margin: 0; }
+  .fg-capture__screen[data-fit] { overflow: hidden; }
+  .fg-capture__screen[data-fit] > * { transform: scale(var(--fg-capture-scale, 1)); transform-origin: top left; }
+  .fg-capture__expand { position: absolute; inset: 0; width: 100%; margin: 0; padding: 0; border: 0; background: transparent; cursor: zoom-in; }
+  /* A capture that scrolls needs the pointer itself. */
+  .fg-capture__screen:not([data-fit]) + .fg-capture__expand { pointer-events: none; }
+  .fg-capture__caption { display: grid; justify-items: start; gap: var(--space-1); padding: var(--space-3) var(--space-4); border-top: 1px solid var(--color-border-subtle); color: var(--color-terminal-caption-text); background: var(--color-terminal-caption); font: var(--weight-regular) var(--text-sm) / var(--leading) var(--font-mono); overflow-wrap: anywhere; }
+  .fg-capture__caption > code { color: inherit; font: inherit; }
+  .fg-capture__caption > p { margin: 0; }
+  /* Inset, because the panel clips what is inside it. */
+  :is(.fg-capture__full, .fg-capture__screen, .fg-capture .fg-tabs__panel):focus-visible { outline: var(--focus-width) solid var(--color-focus); outline-offset: calc(var(--focus-width) * -1); }
+  .fg-capture-viewer .fg-capture__screen { width: max-content; min-width: 100%; max-width: none; overflow: visible; border-radius: var(--radius-inline); }
+
+  /* The classes that the family's capture converter writes. A site's own --t values win over the design system's palette. */
+  .fg-capture__screen .term { padding: var(--space-4); color: var(--t-fg, var(--color-terminal-text)); font: var(--weight-regular) var(--text-sm) / 1 var(--font-mono); font-variant-ligatures: none; tab-size: 8; }
+  .fg-capture__screen .term i { display: inline-block; width: 1ch; overflow: visible; font-style: normal; }
+  .fg-capture__screen .tf0 { color: var(--t0, var(--color-terminal-ansi-0)); }
+  .fg-capture__screen .tf1 { color: var(--t1, var(--color-terminal-ansi-1)); }
+  .fg-capture__screen .tf2 { color: var(--t2, var(--color-terminal-ansi-2)); }
+  .fg-capture__screen .tf3 { color: var(--t3, var(--color-terminal-ansi-3)); }
+  .fg-capture__screen .tf4 { color: var(--t4, var(--color-terminal-ansi-4)); }
+  .fg-capture__screen .tf5 { color: var(--t5, var(--color-terminal-ansi-5)); }
+  .fg-capture__screen .tf6 { color: var(--t6, var(--color-terminal-ansi-6)); }
+  .fg-capture__screen .tf7 { color: var(--t7, var(--color-terminal-ansi-7)); }
+  .fg-capture__screen .tf8 { color: var(--t8, var(--color-terminal-ansi-8)); }
+  .fg-capture__screen .tf9 { color: var(--t9, var(--color-terminal-ansi-9)); }
+  .fg-capture__screen .tf10 { color: var(--t10, var(--color-terminal-ansi-10)); }
+  .fg-capture__screen .tf11 { color: var(--t11, var(--color-terminal-ansi-11)); }
+  .fg-capture__screen .tf12 { color: var(--t12, var(--color-terminal-ansi-12)); }
+  .fg-capture__screen .tf13 { color: var(--t13, var(--color-terminal-ansi-13)); }
+  .fg-capture__screen .tf14 { color: var(--t14, var(--color-terminal-ansi-14)); }
+  .fg-capture__screen .tf15 { color: var(--t15, var(--color-terminal-ansi-15)); }
+  .fg-capture__screen .tb0 { background: var(--t0, var(--color-terminal-ansi-0)); }
+  .fg-capture__screen .tb1 { background: var(--t1, var(--color-terminal-ansi-1)); }
+  .fg-capture__screen .tb2 { background: var(--t2, var(--color-terminal-ansi-2)); }
+  .fg-capture__screen .tb3 { background: var(--t3, var(--color-terminal-ansi-3)); }
+  .fg-capture__screen .tb4 { background: var(--t4, var(--color-terminal-ansi-4-bg)); }
+  .fg-capture__screen .tb5 { background: var(--t5, var(--color-terminal-ansi-5)); }
+  .fg-capture__screen .tb6 { background: var(--t6, var(--color-terminal-ansi-6)); }
+  .fg-capture__screen .tb7 { background: var(--t7, var(--color-terminal-ansi-7)); }
+  .fg-capture__screen .tb8 { background: var(--t8, var(--color-terminal-ansi-8)); }
+  .fg-capture__screen .tb9 { background: var(--t9, var(--color-terminal-ansi-9)); }
+  .fg-capture__screen .tb10 { background: var(--t10, var(--color-terminal-ansi-10)); }
+  .fg-capture__screen .tb11 { background: var(--t11, var(--color-terminal-ansi-11)); }
+  .fg-capture__screen .tb12 { background: var(--t12, var(--color-terminal-ansi-12)); }
+  .fg-capture__screen .tb13 { background: var(--t13, var(--color-terminal-ansi-13)); }
+  .fg-capture__screen .tb14 { background: var(--t14, var(--color-terminal-ansi-14)); }
+  .fg-capture__screen .tb15 { background: var(--t15, var(--color-terminal-ansi-15)); }
+  .fg-capture__screen .tf-dim { color: var(--t-dim, var(--color-terminal-ansi-8)); }
+  .fg-capture__screen .tf-bg { color: var(--t-bg, var(--color-terminal)); }
+  .fg-capture__screen .tb-fg { background: var(--t-fg, var(--color-terminal-text)); }
+  /* Text on the light selection row stays dark, whatever its own colour. */
+  .fg-capture__screen .tb8 { color: #1b1b1f; }
+  .fg-capture__screen .tbold { font-weight: var(--weight-semibold); }
+  .fg-capture__screen .tital { font-style: italic; }
+  .fg-capture__screen .tul { text-decoration: underline; text-underline-offset: 0.18em; }
+
+  @media (max-width: 640px) {
+    .fg-capture .fg-tabs__list { margin-inline-end: calc(var(--space-2) + var(--control-touch)); }
+    .fg-capture__full-label { display: none; }
+  }
+}
