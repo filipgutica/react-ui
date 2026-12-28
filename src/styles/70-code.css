@@ -26,10 +26,10 @@
   .fg-table__table :is(thead, tbody tr:not(:last-child)) :is(th, td):first-child { background-position: right bottom; background-size: calc(100% - var(--space-2)) 1px; }
   .fg-table__table :is(thead, tbody tr:not(:last-child)) :is(th, td):last-child { background-position: left bottom; background-size: calc(100% - var(--space-2)) 1px; }
   .fg-table__table :is(thead, tbody tr:not(:last-child)) :is(th, td):only-child { background-position: center bottom; background-size: calc(100% - 2 * var(--space-2)) 1px; }
-  /* The link in a row's name covers the row, so the row is one target. Any later link or control in the row sits above it. */
+  /* The link in a row's name covers the row, so the row is one target. Any other link or control in the row sits above it. */
   .fg-table__table tbody tr { position: relative; transition: background-color var(--duration-fast) var(--ease-out); }
   .fg-table__table tbody th:first-child > a::after { content: ""; position: absolute; inset: 0; }
-  :where(.fg-table__table td) :where(a, button, input, select, textarea, label, summary) { position: relative; }
+  :where(.fg-table__table tbody :is(a, button, input, select, textarea, label, summary):not(th:first-child > a)) { position: relative; }
   /* Plain links only: a link drawn as a button keeps its look. */
   :where(.fg-table__table a:not([class*="fg-"])) { color: inherit; text-decoration: underline; text-decoration-color: var(--color-border); text-underline-offset: 0.2em; }
   .fg-table__table tbody tr[aria-selected="true"] { background-color: var(--color-nav-current); box-shadow: var(--shadow-nav-current); }
@@ -45,7 +45,7 @@
   /* Too narrow for columns: each row stacks its values beside their names. Only a table that asks for it is a container, because a
    * container has no width of its own. A control in the header would leave the view, so such a table scrolls. 37rem is a place of
    * 36rem and the room at its sides. */
-  .fg-table[data-stack]:not(:has(thead :is(a, button, input, select))) { container: fg-table-stack / inline-size; }
+  .fg-table[data-stack]:not(:has(thead :is(a, button, input, select, textarea, summary))) { container: fg-table-stack / inline-size; }
   @container fg-table-stack (max-width: 37rem) {
     .fg-table__table, .fg-table__table :is(tbody, tbody tr, tbody th) { display: block; }
     .fg-table__table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
