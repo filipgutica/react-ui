@@ -3,7 +3,7 @@
 `CLAUDE.md` imports this file. Edit this one.
 
 - `pnpm verify` is the gate CI runs. See Develop in the README for a host without WebKit.
-- The design system owns the look. Read a component's section in `language/components.md` of `@filipgutica/design-system` before you build or change it. Match `@filipgutica/ui` in names and behaviour, and use React's prop pairs, such as `value` and `onValueChange`.
+- The design system owns the look. Read a component's section in `language/components.md` of `@filipgutica/design-system` before you build or change it. Use React's prop pairs, such as `value` and `onValueChange`.
 - Every selector in `src/styles` and `src/site/*.css` names an `fg-` class, and every rule is in `@layer components`. Only the element defaults of `fg-site-docs` are in `@layer base`. A test checks the class and that each rule has a layer.
 - Project sites render on a server. A control that needs JavaScript waits for `useHydrated`, and a server writes no `style` attribute for the parts in `src/site`.
 - The page classes in `src/site/page.css` are documented in `pageClasses` in `docs/src/component-docs.ts` and in `docs/API.md`. `docs/project-site.html` uses them on a server-rendered page, which the browser tests open.

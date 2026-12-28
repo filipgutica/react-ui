@@ -34,14 +34,14 @@ afterEach(() => {
 })
 
 describe('SiteHeader project menu', () => {
-  const list = [project('annoterm', 'annoterm'), project('wtree', 'wtree'), project('devps', 'devps'), project('pluginbench', 'PluginBench'), project('workbench', 'Workbench'), project('filip-stack', 'Filip Stack'), project('ui', 'UI')]
+  const list = [project('annoterm', 'annoterm'), project('wtree', 'wtree'), project('devps', 'devps'), project('pluginbench', 'PluginBench'), project('workbench', 'Workbench'), project('filip-stack', 'Filip Stack')]
   const last = project('design-system', 'Design system')
 
-  it('keeps React UI current, between UI and Design system, when the shared list is older', async () => {
+  it('keeps React UI current, between Filip Stack and Design system, when the shared list is older', async () => {
     vi.stubGlobal('fetch', answer([...list, last, project('new', 'New site')]))
     render(<SiteHeader project="react-ui" projectsUrl={nextUrl()} />)
     await settle()
-    expect(names().slice(-4)).toEqual(['UI', 'React UI', 'Design system', 'New site'])
+    expect(names().slice(-4)).toEqual(['Filip Stack', 'React UI', 'Design system', 'New site'])
     expect(current()).toEqual(['React UI'])
   })
 
@@ -49,7 +49,7 @@ describe('SiteHeader project menu', () => {
     vi.stubGlobal('fetch', answer([...list, project('react-ui', 'React UI'), last, project('new', 'New site')]))
     render(<SiteHeader project="react-ui" projectsUrl={nextUrl()} />)
     await settle()
-    expect(names().slice(-4)).toEqual(['UI', 'React UI', 'Design system', 'New site'])
+    expect(names().slice(-4)).toEqual(['Filip Stack', 'React UI', 'Design system', 'New site'])
     expect(current()).toEqual(['React UI'])
   })
 
@@ -68,7 +68,7 @@ describe('SiteHeader project menu', () => {
 
   it('drops an entry whose link is not https', async () => {
     vi.stubGlobal('fetch', answer([...list, { ...last, href: 'javascript:alert(1)' }]))
-    render(<SiteHeader project="ui" projectsUrl={nextUrl()} />)
+    render(<SiteHeader project="filip-stack" projectsUrl={nextUrl()} />)
     await settle()
     expect(names()).toEqual(list.map(({ label }) => label))
   })
@@ -242,7 +242,7 @@ it('header links with no width read no layout, also when only a link resizes', (
     observe() {}
     disconnect() {}
   })
-  render(<SiteHeader project="ui" projectsUrl={null} links={[{ label: 'Docs', href: '/docs' }]} />)
+  render(<SiteHeader project="filip-stack" projectsUrl={null} links={[{ label: 'Docs', href: '/docs' }]} />)
   const [strip, link] = [screen.getByRole('navigation', { name: 'Site links' }), screen.getByRole('link', { name: 'Docs' })]
   const read = vi.spyOn(strip, 'clientWidth', 'get')
   const report = (target: Element, width: number) => deliver([{ target, contentRect: { width } } as ResizeObserverEntry], {} as ResizeObserver)

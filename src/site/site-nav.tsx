@@ -57,6 +57,7 @@ export interface SiteNavProps extends Omit<ComponentProps<'aside'>, 'children'> 
 const shortcutChoice = createStoredChoice({ key: 'tool-site-shortcuts', values: ['on', 'off'] as const, fallback: 'on' })
 
 const CONTENTS_LABEL = 'On this page'
+const PHONE = '(max-width: 800px)'
 
 const isPlainClick = (event: MouseEvent) => event.button === 0 && !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey
 const isEditable = (target: EventTarget | null) => target instanceof Element && target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])') !== null
@@ -151,7 +152,7 @@ function Contents({ heading = false, ...groups }: Omit<NavGroupsProps, 'heading'
 export function SiteNav({ className, label, groups, contents = [], find, destinationRef, ...props }: SiteNavProps) {
   const id = useId()
   const hydrated = useHydrated()
-  const phone = useMediaQuery('(max-width: 800px)')
+  const phone = useMediaQuery(PHONE)
   const shortcuts = shortcutChoice.useChoice() === 'on'
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
@@ -209,8 +210,12 @@ export function SiteNav({ className, label, groups, contents = [], find, destina
     return () => observer.disconnect()
   }, [hasBeside])
 
-  const hasFocus = () => [toggle.current?.closest('.fg-site-rail'), content.current?.closest('.fg-site-rail'), beside.current?.parentElement]
-    .some(part => part?.contains(document.activeElement))
+  // The browser can apply the phone styles before React hears of the new width. That hides the list, and drops its focus.
+  const hiddenWithFocus = useRef(false)
+  useEffect(() => { hiddenWithFocus.current = false }, [phone])
+  const hasFocus = () => (hiddenWithFocus.current && document.activeElement === document.body)
+    || [toggle.current?.closest('.fg-site-rail'), content.current?.closest('.fg-site-rail'), beside.current?.parentElement]
+      .some(part => part?.contains(document.activeElement))
   const handOff = () => (toggle.current ?? content.current?.querySelector<HTMLElement>('nav a') ?? field.current)?.focus({ preventScroll: true })
 
   // Back and Forward show a page that the reader did not pick here.
@@ -374,7 +379,7 @@ export function SiteNav({ className, label, groups, contents = [], find, destina
                 <summary className="fg-button fg-site-rail__summary" data-variant="secondary" data-size="lg">{hydrated && section ? `${CONTENTS_LABEL}: ${section.label}` : CONTENTS_LABEL}</summary>
                 <Contents id={`${id}-contents-menu`} {...contentsRows} />
               </details>
-              <div ref={beside} className="fg-site-contents__beside" onPointerLeave={catchUp} onBlur={catchUp}>
+              <div ref={beside} className="fg-site-contents__beside" onPointerLeave={catchUp} onBlur={(event) => { hiddenWithFocus.current = event.target.getClientRects().length === 0 && matchMedia(PHONE).matches; catchUp() }}>
                 <Contents id={`${id}-contents`} heading {...contentsRows} />
               </div>
             </div>

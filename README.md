@@ -60,11 +60,9 @@ import { SiteHeader } from '@filipgutica/react-ui/site'
 
 The project menu loads the [shared list](https://filipgutica.github.io/react-ui/projects.json), which this repository's docs publish. To change it, edit `src/site/projects.json` and `SITE_PROJECTS` together. A test compares them. A strict policy needs `connect-src https://filipgutica.github.io`. Without it the menu keeps the list that this package holds.
 
-## Not in this package
+## Moving from @filipgutica/ui
 
-`@filipgutica/ui` has parts that this package does not have yet:
-
-- In `SiteNav`: `headerMenu`, which keeps every row in place on a phone without JavaScript, and `window.findScope`, which lets Find filter the page too.
+This package replaces `@filipgutica/ui`, the retired Vue library. Two parts of its `SiteNav` are not here: `headerMenu`, which keeps every row in place on a phone without JavaScript, and `window.findScope`, which lets Find filter the page too.
 
 Some parts have other names here. `UiSurface`'s `as` is `asChild` on `Surface`. `UiDrawer` is `SheetContent` with `side="left"`. `UiRowActions` is part of `ActionTaskRow`, so its swipes work only on a task row. The class `fg-site-nav` is `fg-site-links`, and the capture's `caption` slot and the command list's `command` slot are `renderCaption` and `renderCommand`.
 

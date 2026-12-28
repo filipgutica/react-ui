@@ -236,7 +236,7 @@ export const sandboxes: Readonly<Record<string, Sandbox>> = {
     props => <CommandList items={[{ command: 'pnpm build', description: 'Builds the package' }, { command: 'pnpm test', description: 'Runs the unit tests' }]} {...props} />,
   ),
   'site-header': sandbox(
-    { project: choose('Project', ['react-ui', 'ui', 'design-system'], 'annoterm' as never, 'react-ui'), links: toggle('Links', true) },
+    { project: choose('Project', ['react-ui', 'filip-stack', 'design-system'], 'annoterm' as never, 'react-ui'), links: toggle('Links', true) },
     ({ project = 'react-ui', links }) => <SiteHeader project={project} links={links && [{ label: 'Guide', href: '#/sandbox/site-header', current: true }]} />,
   ),
   'undo-bar': sandbox(

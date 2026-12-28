@@ -16,7 +16,6 @@ export const SITE_PROJECTS = [
   site('pluginbench', 'PluginBench'),
   site('workbench', 'Workbench', 't3code'),
   site('filip-stack', 'Filip Stack'),
-  site('ui', 'UI'),
   site('react-ui', 'React UI'),
   site('design-system', 'Design system'),
 ] as const satisfies readonly SiteProject[]

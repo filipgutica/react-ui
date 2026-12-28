@@ -203,6 +203,42 @@ test('focus in "On this page" moves to the drawer\'s button when the page gets n
   await expect(page.locator('.fg-site-rail__toggle')).toBeFocused()
 })
 
+test('focus moves to the drawer\'s button also when the browser hides "On this page" first', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'A phone has no wide window to narrow.')
+  // On a busy page React hears of the new width after the narrow styles apply, which drops the focus.
+  await page.addInitScript(() => {
+    const listen = MediaQueryList.prototype.addEventListener
+    MediaQueryList.prototype.addEventListener = function (type: string, listener: unknown) {
+      listen.call(this, type, (event: Event) => { setTimeout(() => { (listener as (event: Event) => void)(event) }, 200) })
+    }
+  })
+  await wide(page)
+  await page.goto(site)
+  await expect(fullSize(page)).toBeVisible()
+  await contents(page).getByRole('link', { name: 'Keys' }).focus()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(page.locator('.fg-site-rail__toggle')).toBeFocused()
+})
+
+test('focus stays where the reader put it after "On this page" hides', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'A phone has no wide window to narrow.')
+  await wide(page)
+  await page.goto(site)
+  await expect(fullSize(page)).toBeVisible()
+  await contents(page).getByRole('link', { name: 'Keys' }).focus()
+  await page.setViewportSize({ width: 1000, height: 800 })
+  await expect(contents(page)).toBeHidden()
+  const body = page.locator('body')
+  await expect(body).toBeFocused()
+  const toggle = page.locator('.fg-site-rail__toggle')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(toggle).toBeVisible()
+  await expect(body).toBeFocused()
+  await wide(page)
+  await expect(toggle).toHaveCount(0)
+  await expect(body).toBeFocused()
+})
+
 test('a navigation button keeps its padding when its label wraps', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(site)
