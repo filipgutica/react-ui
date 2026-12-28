@@ -189,7 +189,7 @@ A column has `id`, `header`, and `cell(row)`, and these options:
 
 | Option | What it does |
 | --- | --- |
-| `sortValue(row)` | Lets the column sort, by this text or number. `null`, `undefined`, and an empty text come last in both directions. Text ignores case, puts "Room 9" before "Room 10", and follows the language of the browser. |
+| `sortValue(row)` | Lets the column sort, by this text or number. `null`, `undefined`, and an empty text come last in both directions. Numbers come before text. Text ignores case, puts "Room 9" before "Room 10", and follows the language of the browser. |
 | `descendingFirst` | The first press sorts from high to low. |
 | `keepsGroups` | The group headings stay when the table is sorted by this column. |
 | `numeric` | Aligns the values, and the name, at the end. |
@@ -200,6 +200,7 @@ A column has `id`, `header`, and `cell(row)`, and these options:
 - **Sort.** `sort` is `{ id, direction }`, with `ascending` or `descending`, or `null` for the order of `data`. Presses on one column go to its first direction, the other one, and `null`. Equal rows keep the order of `data`. A new sort goes back to the first row.
 - **Groups.** `groupBy` returns `{ id, label }`. The groups stand in the order in which the sorted rows first name them. The headings show with no sort, and with a sort by a column with `keepsGroups`, so set it on the column that `groupBy` reads. Any other sort shows one list without headings.
 - **Open a row.** With `onRowOpen`, a press anywhere on a row opens it. The cell that names the row becomes a button, the row's one Tab stop for it, so it can hold no link or control. Controls in the other cells keep their own press. `selectedId` marks the open row.
+- **On a server.** The table sorts text as English does until the page hydrates, and then in the language of the browser. Its buttons show from then on.
 - **Loading.** Draw the table once its first load is done, because `empty` shows whenever `data` has no rows.
 
 **Scroll in place.** The rows scroll under the header when the table's parent is a column flex box with a height:

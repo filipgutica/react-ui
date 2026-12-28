@@ -40,6 +40,9 @@
     .fg-data-table .fg-data-table__row:hover:not([aria-selected="true"]) { background-color: var(--color-row-hover); }
     .fg-data-table .fg-data-table__row:is(:hover, :has(+ :hover)) { --fg-table-line: transparent; }
   }
+  @media (hover: none) {
+    .fg-data-table__sort > svg { opacity: 0.6; }
+  }
   @media (max-width: 800px) {
     .fg-data-table { --fg-data-table-head: var(--control-touch); flex: none; }
     .fg-data-table > .fg-table { max-height: none; }

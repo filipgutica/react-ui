@@ -7,6 +7,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import { cx } from '../lib/cx.js'
 import { SortIcon } from '../lib/icons.js'
 import { useControllable } from '../lib/use-controllable.js'
+import { useHydrated } from '../lib/use-hydrated.js'
 import { Table } from './table.js'
 
 export interface DataTableSort {
@@ -65,9 +66,17 @@ export interface DataTableProps<T extends object> extends Omit<ComponentProps<'d
 const features = tableFeatures({ rowSortingFeature, sortedRowModel: createSortedRowModel() })
 
 // Accents stay different letters. Case does not count, and "Room 9" comes before "Room 10".
-const text = new Intl.Collator(undefined, { numeric: true, sensitivity: 'accent' })
-const compare = (a: string | number, b: string | number): number =>
-  typeof a === 'number' && typeof b === 'number' ? Number(a > b) - Number(a < b) : text.compare(String(a), String(b))
+const textIn = (language?: string) => new Intl.Collator(language, { numeric: true, sensitivity: 'accent' })
+const readerText = textIn()
+/** A server does not know the reader's language, so the page hydrates in this one. */
+const serverText = textIn('en')
+
+/** Numbers come before text. */
+const compare = (text: Intl.Collator, a: string | number, b: string | number): number => {
+  if (typeof a === 'string' && typeof b === 'string') return text.compare(a, b)
+  if (typeof a === 'number' && typeof b === 'number') return Number(a > b) - Number(a < b)
+  return typeof a === 'number' ? -1 : 1
+}
 
 /** TanStack Table puts only `undefined` last whichever way a column is sorted. */
 const present = (value: string | number | null | undefined): string | number | undefined =>
@@ -91,6 +100,8 @@ export function DataTable<T extends object>({
 }: DataTableProps<T>) {
   const [sort, setSort] = useControllable({ value: sortProp, defaultValue: defaultSort, onChange: onSortChange })
   const table = useRef<HTMLTableElement>(null)
+  const hydrated = useHydrated()
+  const sortedBy = columns.find(({ id, headerHidden, sortValue }) => sortValue && !headerHidden && id === sort?.id)
 
   // TanStack Table keeps each row's values until `data` changes, so new columns take a copy of it. Then it reads a new `sortValue`.
   const [sortable, source] = useMemo(() => [
@@ -99,18 +110,18 @@ export function DataTable<T extends object>({
           id,
           accessorFn: (row: T) => present(sortValue(row)),
           sortFn: (a: { getValue: (id: string) => unknown }, b: { getValue: (id: string) => unknown }) =>
-            compare(a.getValue(id) as string | number, b.getValue(id) as string | number),
+            compare(hydrated ? readerText : serverText, a.getValue(id) as string | number, b.getValue(id) as string | number),
           sortUndefined: 'last' as const,
         }]
       : []),
     [...data],
-  ], [columns, data])
+  ], [columns, data, hydrated])
   const { rows } = useTable({
     features,
     columns: sortable,
     data: source,
     getRowId,
-    state: { sorting: sort ? [{ id: sort.id, desc: sort.direction === 'descending' }] : [] },
+    state: { sorting: sort && sortedBy ? [{ id: sort.id, desc: sort.direction === 'descending' }] : [] },
   }).getRowModel()
 
   const sortKey = sort && `${sort.direction} ${sort.id}`
@@ -128,7 +139,6 @@ export function DataTable<T extends object>({
   }
 
   const rowHeader = columns.find(column => column.rowHeader) ?? columns[0]
-  const sortedBy = columns.find(({ id, sortValue }) => sortValue && id === sort?.id)
   const groups = groupBy && (!sortedBy || sortedBy.keepsGroups) ? inGroups(rows, row => groupBy(row.original)) : undefined
 
   const drawRow = ({ id, original }: { id: string, original: T }) => {
@@ -140,7 +150,7 @@ export function DataTable<T extends object>({
           if (column !== rowHeader) return <td key={column.id} data-numeric={numeric}>{column.cell(original)}</td>
           return (
             <th key={column.id} scope="row" data-numeric={numeric}>
-              {onRowOpen
+              {onRowOpen && hydrated
                 ? <button type="button" className="fg-data-table__open" aria-current={selected} onClick={() => onRowOpen(original)}>{column.cell(original)}</button>
                 : column.cell(original)}
             </th>
@@ -161,7 +171,7 @@ export function DataTable<T extends object>({
               return (
                 <th key={id} scope="col" className="fg-data-table__head" data-numeric={numeric ? '' : undefined} aria-sort={sorted} style={width ? { width } : undefined}>
                   {headerHidden ? <span className="fg-sr-only">{header}</span> : null}
-                  {!headerHidden && sortValue
+                  {!headerHidden && sortValue && hydrated
                     ? (
                         // The arrow shows the sort, or the one that a press gives.
                         <button type="button" className="fg-data-table__sort" data-direction={sorted ?? (descendingFirst ? 'descending' : 'ascending')} onClick={() => press(column)}>
@@ -170,7 +180,7 @@ export function DataTable<T extends object>({
                         </button>
                       )
                     : null}
-                  {!headerHidden && !sortValue ? header : null}
+                  {!headerHidden && !(sortValue && hydrated) ? header : null}
                 </th>
               )
             })}

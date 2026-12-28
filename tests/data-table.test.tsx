@@ -1,11 +1,19 @@
 // @vitest-environment happy-dom
-import { cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import { StrictMode, useState } from 'react'
+import { hydrateRoot } from 'react-dom/client'
+import { renderToString } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { DataTable } from '@filipgutica/react-ui'
 import type { DataTableColumn, DataTableProps, DataTableSort } from '@filipgutica/react-ui'
+
+// The reader's language is Swedish, which puts Å after Z.
+vi.hoisted(() => {
+  const { Collator } = Intl
+  Intl.Collator = function (locale: string | undefined, options: Intl.CollatorOptions) { return new Collator(locale ?? 'sv', options) } as unknown as typeof Collator
+})
 
 afterEach(cleanup)
 
@@ -76,6 +84,21 @@ describe('sorting', () => {
     expect([order(), sortOf('Name')]).toEqual(['a b f d e c', 'descending'])
   })
 
+  it('puts numbers before text, whatever the order of data', () => {
+    const values: (string | number)[] = [-2, '-3', -10]
+    for (const data of [values, values.toReversed()]) {
+      render(<DataTable label="Mixed" data={data.map(value => ({ value }))} getRowId={({ value }) => `${typeof value} ${value}`} defaultSort={{ id: 'x', direction: 'ascending' }} columns={[{ id: 'x', header: 'X', cell: ({ value }) => value, sortValue: ({ value }) => value }]} />)
+      expect(order()).toBe('-10 -2 -3')
+      cleanup()
+    }
+  })
+
+  it('ignores a sort by a column that does not sort', () => {
+    const hidden = columns.map(column => column.id === 'name' ? { ...column, headerHidden: true } : column)
+    render(draw({ columns: hidden, sort: { id: 'name', direction: 'ascending' }, groupBy: item => ({ id: item.day, label: `[${item.day}]` }) }))
+    expect([order(), sortOf('Name')]).toEqual(['[Tue] a c [Mon] b d f [Wed] e', null])
+  })
+
   it('reads a new sortValue for the same data', () => {
     const by = (sortValue: (item: Item) => string | number) => draw({ sort: { id: 'x', direction: 'ascending' }, columns: [columns[0]!, { id: 'x', header: 'X', cell: () => null, sortValue }] })
     const { rerender } = render(by(item => item.id))
@@ -83,6 +106,22 @@ describe('sorting', () => {
     rerender(by(item => -item.id.charCodeAt(0)))
     expect(order()).toBe('f e d c b a')
   })
+})
+
+it('hydrates with no mismatch in another language, then sorts by it and shows its controls', async () => {
+  const people = ['Zoe', 'Åke'].map(name => ({ name }))
+  const table = <DataTable label="People" data={people} getRowId={({ name }) => name} onRowOpen={() => {}} defaultSort={{ id: 'name', direction: 'ascending' }} columns={[{ id: 'name', header: 'Name', cell: ({ name }) => name, sortValue: ({ name }) => name }]} />
+  const root = document.body.appendChild(document.createElement('div'))
+  root.innerHTML = renderToString(table)
+  expect(order()).toBe('Åke Zoe')
+  expect(screen.queryAllByRole('button')).toEqual([])
+  const onRecoverableError = vi.fn()
+  const page = await act(async () => hydrateRoot(root, table, { onRecoverableError }))
+  expect(onRecoverableError).not.toHaveBeenCalled()
+  expect(order()).toBe('Zoe Åke')
+  expect(screen.getAllByRole('button')).toHaveLength(3)
+  act(() => page.unmount())
+  root.remove()
 })
 
 describe('groups', () => {

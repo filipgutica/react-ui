@@ -94,7 +94,6 @@ test('scrolls the rows in place only with room, and the page otherwise', async (
     await open(page, query, size)
     expect({ rows: await scrolls(region(page)), page: await scrolls(main) }, name).toEqual(expected)
   }
-  await open(page, '&rows=3')
   const last = await box(page.locator('.fg-data-table__row').last())
   const table = await box(region(page))
   expect(table.y + table.height).toBeCloseTo(last.y + last.height, 0)
@@ -134,6 +133,11 @@ test('lines each name up with its values, and moves no column on a sort', async 
   await seats.getByRole('button').click()
   await expect(seats).toHaveAttribute('aria-sort', 'ascending')
   expect(await box(seats)).toEqual(before)
+})
+
+test('shows on touch that a column sorts', async ({ page, isMobile }) => {
+  await open(page)
+  await expect(page.getByRole('columnheader', { name: 'Guest' }).locator('svg')).toHaveCSS('opacity', isMobile ? '0.6' : '0')
 })
 
 for (const colorScheme of ['light', 'dark'] as const) {
