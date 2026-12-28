@@ -150,7 +150,7 @@ Keep it mounted and set `open`. It announces `message`, calls `onOpenChange(fals
 | `Progress` | `label`, `value: number \| null`, `max = 100`, `getValueLabel(value, max)`. `null` is indeterminate. |
 | `Score` | `score`, `max = 3` |
 | `Figure` | `caption`, `number`, `children` |
-| `Table` | `label` names the region that scrolls. Put a native `<thead>` and `<tbody>` inside. See [Table](#table). |
+| `Table` | `label` names the region that scrolls, `stack`. Put a native `<thead>` and `<tbody>` inside. See [Table](#table). |
 | `Kbd` | One key, as its text |
 | `CodeBlock` | `code`, `language = 'text'`, `title`, `copyable = true`, `lineNumbers`, `wrap`, `variant = 'default'`: `default`, `compact`, `embedded`. `actions` |
 | `Example` | `code`, `language = 'text'`, `caption`, and the live preview as `children` |
@@ -160,7 +160,8 @@ Keep it mounted and set `open`. It announces `message`, calls `onOpenChange(fals
 - Name each row in its first cell, a `<th scope="row">`. A link that is that cell's direct child opens the row: it covers the whole row, and only such a row has a hover fill. Other links and controls in the row stay above it.
 - `data-numeric` on a `th` or `td` aligns a number, and its column's name, at the end.
 - `aria-selected="true"` on a `tr` marks it as selected.
-- To stack the rows in a place of 36rem or less, give every `td` its column's name in `data-label`. Also give the parts their table roles: `table` on `Table`, `rowgroup`, `row`, `columnheader`, `rowheader`, and `cell`, because some browsers drop them when the layout changes. Without `data-label` the table scrolls sideways.
+- A narrow table scrolls sideways. With `stack`, each row stacks instead in a place of 36rem or less. Give every `td` its column's name in `data-label`, and give the parts their table roles: `rowgroup`, `row`, `columnheader`, `rowheader`, and `cell`, because some browsers drop them when the layout changes. A table with a link or control in its header scrolls even with `stack`.
+- With `stack` the table takes the width of its place. Do not put it in a place that takes its width from its content.
 - The box reaches 8px past its place on both sides, so the text lines up with the content above it. Put it where there is that much room, such as in a page's padding or a `CardBody`.
 
 ### CodeBlock

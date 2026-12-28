@@ -2,7 +2,7 @@ import { Badge, Table } from '@filipgutica/react-ui'
 
 export default function TableDemo() {
   return (
-    <Table label="Recent runs" role="table">
+    <Table label="Recent runs" stack>
       <thead role="rowgroup">
         <tr role="row"><th role="columnheader" scope="col">Run</th><th role="columnheader" scope="col">Result</th><th role="columnheader" scope="col" data-numeric="">Time</th></tr>
       </thead>

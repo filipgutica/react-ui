@@ -66,13 +66,13 @@ export function Dashboard() {
         </Tabs>
         <section>
           <h2>Workshops</h2>
-          <Table label="Workshops" role="table">
+          <Table label="Workshops" stack>
             <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Workshop</th><th role="columnheader" scope="col">Lead</th><th role="columnheader" scope="col">Room</th><th role="columnheader" scope="col" data-numeric="">Open</th></tr></thead>
             <tbody role="rowgroup">
               {workshops.map(({ name, lead, open, room }, index) => (
                 <tr key={name} role="row" aria-selected={index === 1 ? true : undefined}>
                   <th role="rowheader" scope="row">{index < 2 ? <a href={`#/workshops/${index}`}>{name}</a> : name}</th>
-                  <td role="cell" data-label="Lead"><a href={`#/people/${lead}`}>{lead}</a></td>
+                  <td role="cell" data-label="Lead">Led by <a href={`#/people/${lead}`}>{lead}</a></td>
                   <td role="cell" data-label="Room">{room}</td>
                   <td role="cell" data-label="Open" data-numeric="">{open}</td>
                 </tr>

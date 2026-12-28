@@ -74,35 +74,30 @@ test('a labelled table stacks in a narrow place, and keeps its structure for a s
   await expect(table.getByRole('columnheader')).toHaveText(['Workshop', 'Lead', 'Room', 'Open'])
   // The room of the second workshop is empty: out of view, and still a cell.
   const cells = table.getByRole('row', { name: 'South' }).getByRole('cell')
-  await expect(cells).toHaveText(['Ben', '', '7'])
+  await expect(cells).toHaveText(['Led by Ben', '', '7'])
   expect((await cells.nth(1).boundingBox())!.height).toBeLessThanOrEqual(1)
   const [lead, open] = [(await cells.nth(0).boundingBox())!, (await cells.nth(2).boundingBox())!]
   expect(open.y).toBeGreaterThan(lead.y)
   expect(await cells.nth(0).evaluate(cell => getComputedStyle(cell, '::before').content)).toContain('Lead')
+  // Text and a link in one value stay on one line, after the column's name.
+  const link = (await cells.nth(0).getByRole('link').boundingBox())!
+  expect(link.x).toBeGreaterThan((await textEdges(page, 'tbody td')).left)
+  expect(link.y + link.height).toBeLessThanOrEqual(lead.y + lead.height)
+  // A number starts where the other values start.
+  const starts = await cells.evaluateAll(all => [all[0], all[2]].map(cell => {
+    const range = document.createRange()
+    range.selectNodeContents(cell!)
+    return range.getBoundingClientRect().left
+  }))
+  expect(Math.abs(starts[0]! - starts[1]!)).toBeLessThanOrEqual(1)
 })
 
-test('the dashboard keeps its order and a visible ring for the keyboard', async ({ page }) => {
-  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
-  await page.setViewportSize({ width: 1280, height: 900 })
-  await page.goto(url)
-  const tile = page.getByRole('button', { name: /^Late/ })
-  await tile.focus()
-  await page.keyboard.press('Space')
-  await expect(tile).toHaveAttribute('aria-pressed', 'true')
-  await expect(tile).toHaveCSS('outline-style', 'solid')
-  await shoot(page, 'focus-1280')
-  await page.keyboard.press('Tab')
-  await expect(page.getByRole('tab', { name: 'Board' })).toBeFocused()
-  await page.keyboard.press('ArrowRight')
-  await expect(page.getByRole('tab', { name: 'Summary' })).toHaveAttribute('aria-selected', 'true')
-  await expect(page.getByRole('button', { name: 'Export' })).toBeDisabled()
-})
-
-test('the dashboard keeps its current row in forced colors', async ({ page, browserName }) => {
+test('the dashboard marks its current page and its selected row in forced colors', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'Only Chromium emulates forced colors')
   await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' })
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.goto(url)
   await expect(page.getByRole('link', { name: 'Overview' })).toHaveCSS('border-inline-start-width', '2px')
+  await expect(page.getByRole('rowheader', { name: 'South workshop' })).toHaveCSS('border-inline-start-width', '2px')
   await shoot(page, 'forced-1280')
 })

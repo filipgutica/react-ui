@@ -597,9 +597,9 @@ export const componentGroups: readonly ComponentGroup[] = [
         slug: 'table',
         title: 'Table',
         summary: 'A native table that scrolls inside its own place.',
-        usage: ['Use it to compare several records by the same columns.', 'Give each column header scope="col", and each row header scope="row".', 'In a narrow place a table scrolls sideways. Give each cell its column\'s name in data-label, and its rows stack instead.'],
+        usage: ['Use it to compare several records by the same columns.', 'Give each column header scope="col", and each row header scope="row".', 'In a narrow place a table scrolls sideways. With stack, and each column\'s name in data-label on its cells, the rows stack instead.'],
         example: 'Two runs and their results.',
-        parts: { Table: [need('label', 'string', 'Names the region that scrolls.')] },
+        parts: { Table: [need('label', 'string', 'Names the region that scrolls.'), prop('stack', 'boolean', 'Stacks each row in a place of 36rem or less. Each td needs its column\'s name in data-label, and each part its table role.', 'false')] },
         terms: 'grid data rows columns',
       }),
       core({
