@@ -152,6 +152,13 @@ test('a pasted VS Code theme keeps the page until the reader picks an appearance
   await dark()
   expect(await token('--color-accent')).not.toBe(plain)
 
+  // Another appearance ends the theme, and what the page says about it.
+  await page.getByRole('radio', { name: /^Dark/ }).check()
+  await expect(page.getByText(/^Applied Night test\./)).toHaveCount(0)
+  await page.getByRole('radio', { name: /^Light/ }).check()
+  await apply.click()
+  await dark()
+
   // This page's example has an appearance picker of its own, which sets data-theme.
   await page.evaluate(() => { location.hash = '#/components/site-header' })
   await expect(heading(page)).toHaveText('Site header')
@@ -171,14 +178,15 @@ test('a pasted VS Code theme keeps the page until the reader picks an appearance
 
 test('the skip link leaves the heading below the sticky bar', async ({ page, isMobile }) => {
   await page.goto('/#/components/button')
-  await page.getByRole('region', { name: 'Props', exact: true }).evaluate(element => element.scrollIntoView())
+  await page.getByRole('region', { name: 'Props', exact: true }).evaluate(element => element.scrollIntoView({ behavior: 'instant' }))
+  await expect(heading(page)).not.toBeInViewport()
   const link = page.locator('.fg-site-skip').first()
   await link.focus()
   await link.press('Enter')
   await expect(page.getByRole('main')).toBeFocused()
   await expect(heading(page)).toBeInViewport({ ratio: 1 })
   const bar = (await page.locator(isMobile ? '.docs-nav' : '.docs-header').boundingBox())!
-  expect((await heading(page).boundingBox())!.y).toBeGreaterThanOrEqual(bar.y + bar.height)
+  await expect.poll(async () => (await heading(page).boundingBox())!.y).toBeGreaterThanOrEqual(bar.y + bar.height)
 })
 
 test('the saved appearance applies before the app loads', async ({ page }) => {

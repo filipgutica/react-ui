@@ -58,6 +58,10 @@ export const parseVsCodeTheme = ({ source, fileName }: { source: string, fileNam
   }
 }
 
+const isProblem = (value: unknown): boolean =>
+  isRecord(value) && (value.kind === 'theme' || value.kind === 'core') && typeof value.check === 'string' && typeof value.mode === 'string'
+  && typeof value.ratio === 'number' && typeof value.min === 'number' && Array.isArray(value.pairs)
+
 /**
  * Whether a value, such as one read back from storage, is a theme `applySemanticTheme` can apply.
  * Themes stored in the shape of earlier versions return false.
@@ -69,7 +73,9 @@ export const isNormalizedTheme = (value: unknown): value is NormalizedTheme => {
     || value.name.trim().length === 0
     || value.name.length > 80
     || typeof value.highContrast !== 'boolean'
+    || !isRecord(value.syntax)
     || !Array.isArray(value.problems)
+    || !value.problems.every(isProblem)
   ) {
     return false
   }

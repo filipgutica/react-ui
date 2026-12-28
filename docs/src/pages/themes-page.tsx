@@ -28,17 +28,14 @@ const applyCode = `import { applySemanticTheme, parseVsCodeTheme } from '@filipg
 const theme = parseVsCodeTheme({ source, fileName: 'theme.json' })
 applySemanticTheme({ root: document.documentElement, theme })`
 
-function PasteTheme({ onPaste }: { onPaste: (theme: NormalizedTheme) => void }) {
+function PasteTheme({ applied, onPaste }: { applied: NormalizedTheme | null | undefined, onPaste: (theme: NormalizedTheme) => void }) {
   const [source, setSource] = useState('')
   const [error, setError] = useState('')
-  const [applied, setApplied] = useState<NormalizedTheme>()
   const field = useRef<HTMLTextAreaElement>(null)
   const apply = () => {
-    setApplied(undefined)
     try {
       const theme = parseVsCodeTheme({ source, fileName: 'Pasted theme.json' })
       setError('')
-      setApplied(theme)
       onPaste(theme)
     } catch (problem) {
       if (!(problem instanceof ThemeValidationError)) throw problem
@@ -87,7 +84,7 @@ export function ThemesPage({ theme, chooseTheme, pasted, pasteTheme }: DocsTheme
         </RadioCardGroup>
       </Section>
       <Section id="vs-code" title="Try a VS Code theme" intro="Paste a color theme file. It stays in this browser.">
-        <PasteTheme onPaste={pasteTheme} />
+        <PasteTheme applied={theme === 'pasted' ? pasted : null} onPaste={pasteTheme} />
       </Section>
       {theme === 'pasted'
         ? (
