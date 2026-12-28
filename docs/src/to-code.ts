@@ -17,13 +17,20 @@ const isPlain = (text: string) => !/["{}<>\n\\]/.test(text)
 const quote = (text: string) => `'${text.replaceAll('\\', '\\\\').replaceAll('\'', '\\\'').replaceAll('\n', '\\n')}'`
 const indent = (text: string) => text.replaceAll(/^(?=.)/gm, '  ')
 
+const printed = new WeakMap<object, string>()
+/** Gives a function the source that the printed code shows. Without it a function prints as `() => {}`. */
+export const printAs = <F extends (...args: never[]) => unknown>(source: string, run: F): F => {
+  printed.set(run, source)
+  return run
+}
+
 /** The TSX that draws a tree of library components, with its import. */
 export const toCode = (tree: ReactNode, { prefix = 'Dialog' }: { prefix?: string | undefined } = {}): string => {
   const imports = new Map<string, Set<string>>()
 
   const literal = (value: unknown): string => {
     if (typeof value === 'string') return quote(value)
-    if (typeof value === 'function') return '() => {}'
+    if (typeof value === 'function') return printed.get(value) ?? '() => {}'
     if (isValidElement(value)) return element(value)
     if (Array.isArray(value)) return `[\n${value.map(item => indent(literal(item))).join(',\n')},\n]`
     if (typeof value === 'object' && value !== null) {

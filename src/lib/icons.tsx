@@ -15,3 +15,5 @@ export const CopyIcon = () => <Icon><rect x="5.5" y="5.5" width="8" height="8" r
 export const WrapIcon = () => <Icon><path d="M2.5 4h11M2.5 8h9a2 2 0 0 1 0 4H8.5M10 10.5 8.5 12l1.5 1.5M2.5 12h3" /></Icon>
 export const ChevronIcon = () => <Icon><path d="m4 6 4 4 4-4" /></Icon>
 export const ExpandIcon = () => <Icon><path d="M10 2.5h3.5V6M6 13.5H2.5V10M13.5 2.5 9.5 6.5M2.5 13.5l4-4" /></Icon>
+/** Points up. Styles turn it for a descending sort. */
+export const SortIcon = () => <Icon><path d="M8 13V3M4 7l4-4 4 4" /></Icon>

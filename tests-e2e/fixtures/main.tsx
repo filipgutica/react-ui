@@ -9,6 +9,7 @@ import type { ComponentType } from 'react'
 import { Button, Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle, Field, Input, OverflowMenu, TaskList, TaskRow } from '@filipgutica/react-ui'
 
 import { Dashboard } from './dashboard.js'
+import { DataTablePage } from './data-table.js'
 import { Motion } from './motion.js'
 import { Narrow } from './narrow.js'
 
@@ -75,6 +76,7 @@ createRoot(document.getElementById('root')!).render(
     {name === 'stubborn' ? <Stubborn /> : null}
     {name === 'pages' ? <Pages /> : null}
     {name === 'dashboard' ? <Dashboard /> : null}
+    {name === 'data-table' ? <DataTablePage /> : null}
     {name === 'motion' ? <Motion /> : null}
     {name === 'narrow' ? <Narrow /> : null}
   </StrictMode>,

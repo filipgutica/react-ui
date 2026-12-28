@@ -1,0 +1,14 @@
+/* An application page as the docs describe it: a column flex box with a height, which scrolls when the table does not. */
+body:has(.table-page) { margin: 0; color: var(--color-text); background: var(--color-bg); font-family: var(--font-ui); font-size: var(--text-md); line-height: var(--leading); }
+.table-page, .table-page * { box-sizing: border-box; }
+.table-page { position: relative; display: flex; flex-direction: column; gap: var(--space-4); height: 100dvh; padding: var(--space-6); overflow-y: auto; }
+.table-page > header { flex: none; }
+.table-page :is(h1, p) { margin: 0; }
+.table-page h1 { font-size: var(--text-2xl); font-weight: var(--weight-semibold); line-height: var(--leading-tight); }
+.table-page header p { color: var(--color-muted); }
+.table-page > .fg-card, .table-page > .fg-card > .fg-card__body { display: flex; flex-direction: column; min-height: 0; }
+/* A card cuts off what does not fit, so its body scrolls when the table does not. */
+.table-page > .fg-card > .fg-card__body { overflow-y: auto; }
+/* On a phone, also on its side, the card is as tall as its rows and the page scrolls. */
+@media (width <= 800px), (height <= 40rem) { .table-page > .fg-card { flex: none; } }
+@media (width <= 800px) { .table-page { padding: var(--space-4); } }

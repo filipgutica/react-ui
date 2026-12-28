@@ -1,0 +1,48 @@
+@layer components {
+  /* Table draws the cells, the lines, and the open row. This adds a header that stays, group headings, and rows that open.
+   * In a column flex box with a height, the root takes the room that is left, up to the height of its rows. */
+  .fg-data-table { --fg-data-table-head: var(--row); --fg-data-table-group: var(--row); flex: 0 1 auto; min-width: 0; min-height: 0; }
+  /* With 20rem or more the rows scroll in that room. With less, the second length is huge, so the table is as tall as its rows and
+   * the page scrolls. In a place without a height, 100% has nothing to measure, so there is no limit. */
+  .fg-data-table > .fg-table { max-height: max(100%, (20rem - 100%) * 9999); scroll-padding-top: var(--fg-data-table-head); }
+  .fg-data-table[data-grouped] > .fg-table { scroll-padding-top: calc(var(--fg-data-table-head) + var(--fg-data-table-group)); }
+
+  /* A header over moving rows needs the fill of what the table sits on. An app sets the property on a panel of its own. */
+  :is(.fg-card, .fg-dialog, .fg-surface) { --fg-data-table-surface: var(--color-surface-raised); }
+  .fg-data-table .fg-table__table :is(.fg-data-table__head, .fg-data-table__group) { position: sticky; top: 0; z-index: 3; height: var(--fg-data-table-head); padding-block: 0; background-color: var(--fg-data-table-surface, var(--color-bg)); }
+  /* Over a row's own controls, and under an open menu. */
+  .fg-data-table .fg-table__table .fg-data-table__group { top: var(--fg-data-table-head); z-index: 2; height: var(--fg-data-table-group); font-weight: var(--weight-semibold); }
+  .fg-data-table__group-label { position: sticky; inset-inline-start: var(--space-2); }
+  .fg-data-table__empty { color: var(--color-muted); }
+
+  .fg-data-table .fg-data-table__head:has(> .fg-data-table__sort) { padding-inline: 0; }
+  .fg-data-table__sort, .fg-data-table__open { appearance: none; margin: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; letter-spacing: inherit; text-align: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  /* The whole header cell sorts. The pixel is the line under it. */
+  .fg-data-table__sort { display: flex; align-items: center; gap: var(--space-1); width: 100%; height: calc(var(--fg-data-table-head) - 1px); padding-inline: var(--space-2); white-space: nowrap; transition: color var(--duration-fast) var(--ease-out); }
+  .fg-data-table__sort > svg { flex: none; width: 0.75rem; height: 0.75rem; opacity: 0; }
+  .fg-data-table__sort[data-direction="descending"] > svg { transform: rotate(180deg); }
+  /* The arrow goes before the name of a number, so the name ends where the numbers end. */
+  .fg-data-table__head[data-numeric] > .fg-data-table__sort { flex-direction: row-reverse; }
+  .fg-data-table__head[aria-sort] > .fg-data-table__sort { color: var(--color-text); }
+  .fg-data-table__sort:focus-visible > svg { opacity: 0.6; }
+  .fg-data-table__head[aria-sort] > .fg-data-table__sort > svg { opacity: 1; }
+  .fg-data-table__sort:focus-visible { outline: var(--focus-width) solid var(--color-focus); outline-offset: calc(var(--focus-width) * -1); }
+
+  /* The button that names a row covers it, so the row is one target and one Tab stop. Table keeps the row's other controls above it. */
+  .fg-data-table .fg-data-table__open { position: static; z-index: auto; scroll-margin-block: var(--space-2); }
+  .fg-data-table__open::after { content: ""; position: absolute; inset: 0; }
+  .fg-data-table__open:focus-visible { outline: none; }
+  .fg-data-table__open:focus-visible::after { outline: var(--focus-width) solid var(--color-focus); outline-offset: calc(var(--focus-width) * -1); }
+
+  @media (hover: hover) {
+    .fg-data-table__sort:hover { color: var(--color-text); }
+    .fg-data-table__sort:hover > svg { opacity: 0.6; }
+    .fg-data-table .fg-data-table__row:hover:not([aria-selected="true"]) { background-color: var(--color-row-hover); }
+    .fg-data-table .fg-data-table__row:is(:hover, :has(+ :hover)) { --fg-table-line: transparent; }
+  }
+  @media (max-width: 800px) {
+    .fg-data-table { --fg-data-table-head: var(--control-touch); flex: none; }
+    .fg-data-table > .fg-table { max-height: none; }
+    .fg-data-table .fg-data-table__row > :is(th, td) { height: var(--control-touch); }
+  }
+}
