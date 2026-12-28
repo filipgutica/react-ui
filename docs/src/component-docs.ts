@@ -597,7 +597,7 @@ export const componentGroups: readonly ComponentGroup[] = [
         slug: 'table',
         title: 'Table',
         summary: 'A native table that scrolls inside its own place.',
-        usage: ['Use it to compare several records by the same columns.', 'Give each column header scope="col", and each row header scope="row".', 'A table that is too wide scrolls sideways, and a keyboard can reach it.'],
+        usage: ['Use it to compare several records by the same columns.', 'Give each column header scope="col", and each row header scope="row".', 'In a narrow place a table scrolls sideways. Give each cell its column\'s name in data-label, and its rows stack instead.'],
         example: 'Two runs and their results.',
         parts: { Table: [need('label', 'string', 'Names the region that scrolls.')] },
         terms: 'grid data rows columns',
