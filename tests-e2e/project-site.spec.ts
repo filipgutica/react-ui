@@ -127,7 +127,8 @@ test('nothing above the captures moves when the page hydrates', async ({ page })
   await wide(page)
   await page.goto(site, { waitUntil: 'commit' })
   await expect(page.locator('#frame-pick')).toBeVisible()
-  await page.evaluate(() => document.fonts.ready.then(() => undefined))
+  // Not document.fonts.ready: in WebKit it waits for the scripts too.
+  await page.waitForFunction(() => document.fonts.size > 0 && [...document.fonts].every(font => font.status !== 'loading'))
   const places = () => Promise.all([
     page.locator('.fg-site-header__links'), page.locator('.fg-site-hero .fg-code-block__pre'), page.locator('.fg-site-facts'), page.locator('.fg-capture'),
     page.getByRole('complementary').getByRole('link', { name: 'Project page' }), contents(page),
@@ -260,13 +261,17 @@ test('focus in the navigation crosses the phone breakpoint both ways, and focus 
   await toggle.press('Enter')
   await expect(page.getByRole('dialog')).toBeVisible()
   await wide(page)
+  // The drawer has the same links and field, so wait until the page has seen its new width.
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(first).toBeFocused()
   // With no match there is no row to take focus.
   const field = page.getByRole('searchbox')
   await narrow()
   await toggle.press('Enter')
+  await expect(page.getByRole('dialog').locator('a:focus')).toBeVisible()
   await field.fill('nothing')
   await wide(page)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(field).toBeFocused()
   const copy = page.getByRole('button', { name: 'Copy demo list' })
   await copy.focus()
