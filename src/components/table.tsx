@@ -7,7 +7,10 @@ export interface TableProps extends ComponentProps<'table'> {
   label: string
 }
 
-/** A native table. Its children are the usual `thead`, `tbody`, and rows. */
+/**
+ * A native table. Its children are the usual `thead`, `tbody`, and rows. In a narrow place it scrolls sideways, or stacks each
+ * row when its `td` cells carry their column's name in `data-label`.
+ */
 export function Table({ className, style, label, ...props }: TableProps) {
   return (
     // Focusable, so a keyboard can scroll a wide table.

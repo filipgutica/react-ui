@@ -2,13 +2,13 @@ import { Badge, Table } from '@filipgutica/react-ui'
 
 export default function TableDemo() {
   return (
-    <Table label="Recent runs">
-      <thead>
-        <tr><th scope="col">Run</th><th scope="col">Result</th><th scope="col">Time</th></tr>
+    <Table label="Recent runs" role="table">
+      <thead role="rowgroup">
+        <tr role="row"><th role="columnheader" scope="col">Run</th><th role="columnheader" scope="col">Result</th><th role="columnheader" scope="col" data-numeric="">Time</th></tr>
       </thead>
-      <tbody>
-        <tr><th scope="row">Build</th><td><Badge tone="success">Passed</Badge></td><td>42 s</td></tr>
-        <tr><th scope="row">Browser tests</th><td><Badge tone="danger">Failed</Badge></td><td>118 s</td></tr>
+      <tbody role="rowgroup">
+        <tr role="row"><th role="rowheader" scope="row">Build</th><td role="cell" data-label="Result"><Badge tone="success">Passed</Badge></td><td role="cell" data-label="Time" data-numeric="">42 s</td></tr>
+        <tr role="row"><th role="rowheader" scope="row">Browser tests</th><td role="cell" data-label="Result"><Badge tone="danger">Failed</Badge></td><td role="cell" data-label="Time" data-numeric="">118 s</td></tr>
       </tbody>
     </Table>
   )

@@ -1,7 +1,8 @@
 /* The page supplies the layout. Everything else is the library's. */
 body:has(.dashboard) { margin: 0; color: var(--color-text); background: var(--color-bg); font-family: var(--font-ui); font-size: var(--text-md); line-height: var(--leading); }
 .dashboard, .dashboard * { box-sizing: border-box; }
-.dashboard :is(h1, p) { margin: 0; }
+.dashboard :is(h1, p, section > h2) { margin: 0; }
+.dashboard section > h2 { margin-block-end: var(--space-2); font-size: var(--text-lg); font-weight: var(--weight-semibold); }
 .dashboard h1 { font-size: var(--text-2xl); font-weight: var(--weight-semibold); line-height: var(--leading-tight); }
 .dashboard-page { display: grid; align-content: start; gap: var(--space-6); min-width: 0; padding: var(--space-6); }
 .dashboard-page > header { display: grid; gap: var(--space-1); }

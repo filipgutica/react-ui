@@ -1,6 +1,6 @@
 import './dashboard.css'
 
-import { Badge, Breadcrumbs, Button, Card, CardActions, CardBody, CardFooter, CardHeader, CardTitle, Progress, StatTile, StatTiles, Tabs, TabsContent, TabsList, TabsTrigger } from '@filipgutica/react-ui'
+import { Badge, Breadcrumbs, Button, Card, CardActions, CardBody, CardFooter, CardHeader, CardTitle, Progress, StatTile, StatTiles, Table, Tabs, TabsContent, TabsList, TabsTrigger } from '@filipgutica/react-ui'
 import { SiteNav } from '@filipgutica/react-ui/site'
 import { useState } from 'react'
 
@@ -15,10 +15,13 @@ const cards = [
   { title: 'Label the paint store', state: 'Done', tone: 'success', detail: 'South workshop', due: 'Closed 1 March', owner: 'Chloe', progress: 100 },
 ] as const
 
-/**
- * A synthetic application page that puts the dashboard parts side by side: navigation, breadcrumbs, heading,
- * tiles, cards, and tabs. @filipgutica/ui draws the same content in its own dashboard fixture.
- */
+const workshops = [
+  { name: 'North workshop', lead: 'Ana', open: 9, room: 'Room 2' },
+  { name: 'South workshop', lead: 'Ben', open: 7, room: '' },
+  { name: 'Shared tools and equipment for every visiting group', lead: 'Chloe', open: 2, room: 'Room 5' },
+]
+
+/** A synthetic application page that puts the dashboard parts side by side: navigation, breadcrumbs, heading, tiles, cards, tabs, and a table. */
 export function Dashboard() {
   const [filtered, setFiltered] = useState(false)
   return (
@@ -61,6 +64,22 @@ export function Dashboard() {
           <TabsContent value="summary">Nothing recorded</TabsContent>
           <TabsContent value="history">Nothing recorded</TabsContent>
         </Tabs>
+        <section>
+          <h2>Workshops</h2>
+          <Table label="Workshops" role="table">
+            <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Workshop</th><th role="columnheader" scope="col">Lead</th><th role="columnheader" scope="col">Room</th><th role="columnheader" scope="col" data-numeric="">Open</th></tr></thead>
+            <tbody role="rowgroup">
+              {workshops.map(({ name, lead, open, room }, index) => (
+                <tr key={name} role="row" aria-selected={index === 1 ? true : undefined}>
+                  <th role="rowheader" scope="row">{index < 2 ? <a href={`#/workshops/${index}`}>{name}</a> : name}</th>
+                  <td role="cell" data-label="Lead"><a href={`#/people/${lead}`}>{lead}</a></td>
+                  <td role="cell" data-label="Room">{room}</td>
+                  <td role="cell" data-label="Open" data-numeric="">{open}</td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        </section>
         <div className="dashboard-actions">
           <Button>New request</Button>
           <Button variant="secondary" disabled>Export</Button>

@@ -60,8 +60,8 @@
 
   .fg-tabs { width: 100%; min-width: 0; }
   /* It scrolls, so it clips on every side: the padding keeps the selected tab's shadow whole. Fills stack under every label, so a
-   * gliding fill never covers a neighbour's. */
-  .fg-tabs__list { display: flex; width: max-content; max-width: 100%; margin-block-end: var(--space-3); padding: var(--space-1); overflow-x: auto; scroll-padding-inline: var(--space-6); isolation: isolate; }
+   * gliding fill never covers a neighbour's. The padding sits outside the content, so the first fill starts on the text edge. */
+  .fg-tabs__list { display: flex; width: max-content; max-width: calc(100% + 2 * var(--space-1)); margin-inline: calc(-1 * var(--space-1)); margin-block-end: var(--space-3); padding: var(--space-1); overflow-x: auto; scroll-padding-inline: var(--space-6); isolation: isolate; }
   .fg-tabs__tab { --fg-tabs-pad: 0.625rem; position: relative; display: inline-flex; flex: none; align-items: center; min-height: var(--control-md); padding: 0 var(--fg-tabs-pad); border: 0; border-radius: var(--radius-inline); color: var(--color-muted); font-weight: var(--weight-medium); line-height: 1; white-space: nowrap; transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out); }
   .fg-tabs__list[data-size="sm"] .fg-tabs__tab { --fg-tabs-pad: var(--space-2); min-height: var(--control-sm); font-size: var(--text-sm); }
   .fg-tabs__list[data-glide] .fg-tabs__tab { transition: color 260ms ease; }
