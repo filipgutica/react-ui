@@ -106,15 +106,18 @@ interface NavGroupsProps {
   id: string
   groups: readonly SiteNavGroup[]
   current: SiteNavItem | undefined
+  /** The heading that shows over the list. A group with the same label does not repeat it. */
+  heading?: string | undefined
   onFollow: (href: string) => void
 }
 
-function NavGroups({ id, groups, current, onFollow }: NavGroupsProps) {
+function NavGroups({ id, groups, current, heading, onFollow }: NavGroupsProps) {
   return groups.map((group, index) => {
     const labelId = `${id}-group-${index}`
+    const repeats = group.label !== undefined && group.label === heading
     return (
-      <div key={group.label ?? index} className="fg-site-rail__group" role={group.label ? 'group' : undefined} aria-labelledby={group.label ? labelId : undefined}>
-        {group.label ? <span id={labelId} className="fg-site-rail__group-label">{group.label}</span> : null}
+      <div key={group.label ?? index} className="fg-site-rail__group" role={group.label ? 'group' : undefined} aria-label={repeats ? group.label : undefined} aria-labelledby={group.label && !repeats ? labelId : undefined}>
+        {group.label && !repeats ? <span id={labelId} className="fg-site-rail__group-label">{group.label}</span> : null}
         <ul className="fg-site-rail__list">
           {group.items.map(item => (
             <li key={item.href}>
@@ -134,7 +137,7 @@ function NavGroups({ id, groups, current, onFollow }: NavGroupsProps) {
 }
 
 /** The open page's sections. `heading` shows the list's name, where nothing beside the list does. */
-function Contents({ heading = false, ...groups }: NavGroupsProps & { heading?: boolean }) {
+function Contents({ heading = false, ...groups }: Omit<NavGroupsProps, 'heading'> & { heading?: boolean }) {
   const labelId = `${groups.id}-label`
   return (
     <nav className="fg-site-contents__nav fg-site-links" aria-label={heading ? undefined : CONTENTS_LABEL} aria-labelledby={heading ? labelId : undefined}>
@@ -299,7 +302,7 @@ export function SiteNav({ className, label, groups, contents = [], find, destina
         : null}
       <nav className="fg-site-rail__nav fg-site-links fg-scroll-slim" aria-label={label}>
         {drawerContents ? <p className="fg-site-rail__label" aria-hidden="true">{label}</p> : null}
-        <NavGroups id={id} groups={shown} current={current} onFollow={follow} />
+        <NavGroups id={id} groups={shown} current={current} heading={phone ? label : undefined} onFollow={follow} />
         {count === 0 && query
           ? (
               <div className="fg-site-find__empty">

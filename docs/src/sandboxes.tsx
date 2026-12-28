@@ -2,7 +2,7 @@ import {
   ActionTaskRow, Alert, Badge, Breadcrumbs, Button, Card, CardActions, CardBody, CardFooter, CardHeader, CardTitle, Checkbox, ChipGroup, CodeBlock,
   Dialog, DialogBody, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, Example, Field,
   Figure, ImageViewer, Input, Kbd, OverflowMenu, Progress, QuickEntry, RadioCard, RadioCardGroup, Score, SearchField, SegmentedControl, Select,
-  Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle, SheetTrigger, Slider, StatTile, Switch, Table, Tabs, TabsContent, TabsList, TabsTrigger,
+  Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle, SheetTrigger, Slider, StatTile, Surface, Switch, Table, Tabs, TabsContent, TabsList, TabsTrigger,
   TaskList, TaskRow, Textarea, ToggleButton, UndoBar,
 } from '@filipgutica/react-ui'
 import { Capture, CommandList, Prose, SiteAppearancePicker, SiteHeader, SiteNav, SkipLink, Steps } from '@filipgutica/react-ui/site'
@@ -172,6 +172,10 @@ export const sandboxes: Readonly<Record<string, Sandbox>> = {
         {footer ? <CardFooter>{footer}</CardFooter> : null}
       </Card>
     ),
+  ),
+  'surface': sandbox(
+    { padding: choose('Padding', ['none', 'compact', 'default'], 'default'), text: needText('Text', 'Last checked at 9:41.') },
+    ({ text, ...props }) => <Surface {...props}>{text}</Surface>,
   ),
   'code-block': sandbox(
     { language: choose('Language', ['tsx', 'json', 'css', 'bash', 'text'], 'text', 'tsx'), variant: choose('Variant', ['default', 'compact'], 'default'), title: text('Title', ''), lineNumbers: toggle('Line numbers'), wrap: toggle('Wrap lines'), copyable: toggleOff('Copy button') },

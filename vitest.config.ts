@@ -9,6 +9,7 @@ export default defineConfig({
   resolve: {
     alias: [
       { find: /^@filipgutica\/react-ui\/site$/, replacement: src('site/index.ts') },
+      { find: /^@filipgutica\/react-ui\/theme$/, replacement: src('theme/index.ts') },
       { find: /^@filipgutica\/react-ui$/, replacement: src('index.ts') },
     ],
   },

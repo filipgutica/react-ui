@@ -13,6 +13,10 @@
   .fg-alert[data-tone="warning"] { background: var(--color-warning-surface); }
   .fg-alert[data-tone="danger"] { background: var(--color-error-surface); }
 
+  .fg-surface { min-width: 0; border: 1px solid transparent; border-radius: var(--radius-panel); color: var(--color-text); background: var(--color-surface-raised); box-shadow: var(--shadow-surface); }
+  .fg-surface[data-padding="compact"] { padding: var(--space-3); }
+  .fg-surface[data-padding="default"] { padding: var(--space-4); }
+
   .fg-card { min-width: 0; overflow: hidden; border: 1px solid transparent; border-radius: var(--radius-panel); color: var(--color-text); background: var(--color-surface-raised); box-shadow: var(--shadow-surface); }
   .fg-card__header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-4); }
   /* Actions wrap under the title, or an element around it, when they would leave it less than 8rem, or less than a shorter one needs. */

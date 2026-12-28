@@ -163,6 +163,11 @@
     .fg-command-list tbody .fg-command-list__description { grid-column: 1; }
     .fg-command-list tbody .fg-command-list__action { grid-area: 1 / 2 / span 2; }
   }
+  /* With scripts off nothing copies, so the column for Copy goes. Its heading is the only td in a thead. */
+  @media (scripting: none) {
+    .fg-command-list :is(thead td, .fg-command-list__action) { display: none; }
+    .fg-command-list tbody tr { column-gap: 0; }
+  }
 
   @media (forced-colors: active) {
     .fg-site-links a[aria-current] { border-inline-start: 2px solid Highlight; padding-inline-start: calc(var(--space-3) - 2px); }

@@ -26,7 +26,7 @@
   }
 
   /* Package-owned type keeps controls the same in every app. */
-  .fg-button, .fg-input, .fg-select, .fg-textarea, .fg-checkbox, .fg-field, .fg-radio-card, .fg-badge, .fg-alert, .fg-card,
+  .fg-button, .fg-input, .fg-select, .fg-textarea, .fg-checkbox, .fg-field, .fg-radio-card, .fg-badge, .fg-alert, .fg-surface, .fg-card,
   .fg-dialog, .fg-toggle-button, .fg-switch, .fg-segmented, .fg-overflow-menu__content, .fg-tabs, .fg-score, .fg-figure,
   .fg-task-list, .fg-quick-entry, .fg-chip-group, .fg-stat-tiles, .fg-stat-tile, .fg-undo-bar, .fg-breadcrumbs,
   .fg-code-block, .fg-example {
@@ -49,6 +49,8 @@
 
   /* A control that a server drew and no script runs yet. It keeps its room, so nothing moves when it appears. */
   .fg-needs-script { visibility: hidden; }
+  /* With scripts off it never appears, so it takes no room. !important outranks the display of each control. */
+  @media (scripting: none) { .fg-needs-script { display: none !important; } }
 
   /* An icon or short action inside a component: a dialog's close button, or a menu's trigger. */
   .fg-quiet-action {

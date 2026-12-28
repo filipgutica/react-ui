@@ -90,6 +90,43 @@ test.describe('without JavaScript', () => {
     })
   }
 
+  for (const width of [1280, 390]) {
+    test(`Copy leaves no empty column or gap at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto(site)
+      expect(await page.evaluate(() => matchMedia('(scripting: none)').matches)).toBe(true)
+      const block = page.locator('.fg-code-block')
+      /** The room beside the code at the start and the end, inside the frame. */
+      const sides = () => block.evaluate((element) => {
+        const [frame, code] = [element, element.querySelector('pre')!].map(part => part.getBoundingClientRect())
+        return [code!.left - frame!.left, frame!.right - code!.right].map(Math.round)
+      })
+      const variant = (name: string) => block.evaluate((element: HTMLElement, value) => { element.dataset.variant = value }, name)
+      for (const name of ['compact', 'embedded']) {
+        await variant(name)
+        const [start, end] = await sides()
+        expect(end, name).toBe(start)
+      }
+      // An app's own action, such as a link, works without a script and keeps its place.
+      await block.locator('.fg-code-block__actions').evaluate((element) => { element.insertAdjacentHTML('afterbegin', '<a href="#install">Source</a>') })
+      for (const name of ['compact', 'embedded']) {
+        await variant(name)
+        await expect(block.getByRole('link', { name: 'Source' })).toBeVisible()
+        const [start, end] = await sides()
+        expect(end, name).toBeGreaterThan(start!)
+      }
+
+      const list = page.locator('.fg-command-list').first()
+      const cells = list.locator('tr > *').filter({ visible: true })
+      expect(await cells.evaluateAll(all => all.filter(cell => !cell.textContent).length)).toBe(0)
+      // The last cell of each row reaches the end of the row.
+      expect(await list.locator('tbody tr').evaluateAll(rows => rows.map((row) => {
+        const last = [...row.children].filter(cell => cell.getClientRects().length > 0).at(-1)!
+        return Math.round(row.getBoundingClientRect().right - last.getBoundingClientRect().right)
+      }))).toEqual([0, 0])
+    })
+  }
+
   test('"On this page" is beside a wide page, and a closed menu after the first on a phone', async ({ page }) => {
     await wide(page)
     await page.goto(site)
@@ -235,6 +272,28 @@ test.describe('captures', () => {
     expect(await colors()).toEqual(own)
   })
 })
+
+for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+  test(`the skip link scrolls to the start of main and keeps the address, with motion ${reducedMotion}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion })
+    await page.setViewportSize({ width: 1280, height: 500 })
+    await page.goto(`${site}#keys`)
+    await expect(fullSize(page)).toBeAttached()
+    await expectAtTop(page.locator('#keys'))
+    if (reducedMotion === 'reduce') await page.evaluate(() => { document.documentElement.style.scrollBehavior = 'smooth' })
+    await page.getByRole('link', { name: 'Skip to content' }).focus()
+    // Reads the place in the same task as the click, so a glide has not moved yet.
+    const top = await page.getByRole('link', { name: 'Skip to content' }).evaluate((link: HTMLElement) => {
+      link.click()
+      return document.querySelector('main')!.getBoundingClientRect().top
+    })
+    if (reducedMotion === 'reduce') expect(Math.abs(top - INSET)).toBeLessThan(2)
+    else expect(top).toBeLessThan(0)
+    await expectAtTop(page.getByRole('main'))
+    await expect(page.getByRole('main')).toBeFocused()
+    await expect(page).toHaveURL(/#keys$/)
+  })
+}
 
 for (const menu of ['.fg-site-rail__menu', '.fg-site-contents__menu']) {
   test(`focus on ${menu} moves to the drawer's button when the page hydrates`, async ({ page }) => {

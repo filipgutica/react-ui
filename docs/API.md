@@ -144,6 +144,7 @@ Keep it mounted and set `open`. It announces `message`, calls `onOpenChange(fals
 | --- | --- |
 | `Alert` | `tone = 'neutral'`: `neutral`, `info`, `success`, `warning`, `danger`. `danger` is `role="alert"`; the others are `role="status"`. |
 | `Badge` | `tone`, as for `Alert` |
+| `Surface` | `padding = 'default'`: `none`, `compact`, `default`. `asChild`. A plain panel, drawn as a `<section>`. For a title, actions, or a footer, use `Card`. |
 | `Card` | Parts: `Card`, `CardHeader`, `CardTitle` (an `h3`; `asChild` for another level), `CardActions`, `CardBody`, `CardFooter`. Actions that do not fit beside the title wrap under it. |
 | `Tabs` | Parts: `Tabs` (`value`, `defaultValue`, `onValueChange`, `activationMode`, `orientation`), `TabsList` (`label`, `size`, `loop`), `TabsTrigger` (`value`), `TabsContent` (`value`, `forceMount`). Each takes `asChild`. The arrow keys pass disabled tabs and follow the page's direction. A list that does not fit scrolls sideways, fades the edges that hide tabs, and keeps the selected tab in view. |
 | `Breadcrumbs` | `items: { label, href? }[]`; the last item is the current page. `label = 'Breadcrumb'` |
@@ -166,6 +167,28 @@ Keep it mounted and set `open`. It announces `message`, calls `onOpenChange(fals
 
 `useActiveSection({ targetIds })` gives the id of the section that the reader is in. It follows scrolling, and the page's `scroll-padding-top`. `SiteNav` uses it for `#id` links.
 
+## VS Code themes
+
+`@filipgutica/react-ui/theme` applies a VS Code color theme to a page. It needs `@filipgutica/design-system`, whose mapper reads the file, so install that too.
+
+```ts
+import { applySemanticTheme, parseVsCodeTheme } from '@filipgutica/react-ui/theme'
+
+const theme = parseVsCodeTheme({ source, fileName: 'night-owl.json' })
+applySemanticTheme({ root: document.documentElement, theme })
+```
+
+| Export | What it does |
+| --- | --- |
+| `parseVsCodeTheme({ source, fileName })` | Reads JSON, with comments and trailing commas, and returns a `NormalizedTheme`. A file without a name takes `fileName`. |
+| `applySemanticTheme({ root, theme })` | Sets the theme's custom properties inline on `root`, `data-theme` to its appearance, and the class `high-contrast` for a high-contrast theme. `theme: null` clears what the last call set. |
+| `isNormalizedTheme(value)` | Whether a value that you stored is still a theme that `applySemanticTheme` can apply. |
+| `ThemeValidationError` | What `parseVsCodeTheme` throws. `code` is `malformed-json`, `invalid-shape`, or `missing-colors`. |
+
+- `theme.problems` lists the contrast checks that the theme fails. The theme still applies, in its own colours.
+- The package has no styles for `high-contrast`. The class is there for your own.
+- `useSiteAppearance` sets `data-theme` too. Pass it `applyToRoot: false`, apply your theme, and call `applySiteAppearance` after you clear it. `SiteHeader`'s own picker always sets it, so give the header `children` or apply your theme again after a choice.
+
 ## Project sites
 
 Import these from `@filipgutica/react-ui/site`, and load `site.css` after `styles.css`.
@@ -175,7 +198,7 @@ Import these from `@filipgutica/react-ui/site`, and load `site.css` after `style
 | `SiteHeader` | `project`, `links = []`: `{ label, href, current? }[]`, `projectsUrl`, `children` in place of the appearance picker |
 | `SiteNav` | `label`, `groups: { label?, items: { label, href, current?, code?, terms? }[] }[]`, `contents`: the same shape, with `#id` links, `find: { label, noun? }`, `destinationRef` |
 | `SiteAppearancePicker` | `value`, `onValueChange(choice)`, `label`, `size` |
-| `SkipLink` | `targetId = 'main'` |
+| `SkipLink` | `targetId = 'main'`. It moves focus and the page to the start of that element, below the page's `scroll-padding-top`, and leaves the address alone. |
 | `Capture` | `items: { id, label, html, command? }[]`, `label`, `idPrefix = 'frame-'`, `value`, `defaultValue`, `onValueChange(id)`, `renderCaption(item)` |
 | `CommandList` | `items: { command, description? }[]`, `copyable = true`, `commandHeader`, `descriptionHeader`, `renderCommand(item)` |
 | `Prose` | Type for native headings, paragraphs, and lists. `asChild` |
@@ -184,10 +207,10 @@ Import these from `@filipgutica/react-ui/site`, and load `site.css` after `style
 
 - **Project menu.** `project` is the id of your site in the [shared list](https://filipgutica.github.io/react-ui/projects.json). The menu shows its built-in copy first, then the shared list. When the shared list is older and lacks your site, the menu keeps your entry. `projectsUrl={null}` requests nothing.
 - **Appearance.** Every project site shares one choice, in `localStorage` under `tool-site-theme`. To apply it before the first paint, serve `siteThemeBootScript` as a blocking script in `<head>`. It is a file, not an inline script, when your policy has no inline scripts.
-- **Navigation.** At 800px and below `SiteNav` is a button that opens a drawer. Give `destinationRef` your page's heading with `tabIndex={-1}`, so focus goes there after the reader picks a page. `/` focuses Find. The reader can turn that key off, and every project site keeps the choice, under `tool-site-shortcuts`.
+- **Navigation.** At 800px and below `SiteNav` is a button that opens a drawer. Give `destinationRef` your page's heading with `tabIndex={-1}`, so focus goes there after the reader picks a page. `/` focuses Find. The reader can turn that key off, and every project site keeps the choice, under `tool-site-shortcuts`. In the drawer, a group with the same `label` as `SiteNav` shows no heading of its own, because the drawer's title says it.
 - **On this page.** When `SiteNav` holds a site's pages, `contents` takes the open page's sections. In `fg-site-docs` they are a list beside `main` that marks the section in view, and a closed menu above `main` when the page is too narrow for three columns. On phones they come first in the drawer, and leave it while Find has a query. `SiteNav` then draws two elements, so put it directly in `fg-site-docs`, before `main`.
 - **Terminal captures.** `html` goes into the page unescaped. Pass only markup that is checked in with your site. It needs one root element, such as `<pre class="term">`, and can use the classes of the capture converter: `tf0` to `tf15`, `tb0` to `tb15`, `tf-dim`, `tf-bg`, `tb-fg`, `tbold`, `tital`, and `tul`. `#frame-<id>` opens a tab. Set `--site-capture-bg`, `--t-bg`, `--t-fg`, `--t-dim`, or `--t0` to `--t15` on `:root` for a palette of your own.
-- **Without JavaScript.** A server's markup shows everything that works without a script: the project menu, every capture, and the navigation, which on phones is a menu that opens in place. Copy, Wrap lines, and the appearance picker keep their room and stay hidden until the page hydrates. The tabs, Full size, Find, and the shortcuts switch are not there before that.
+- **Without JavaScript.** A server's markup shows everything that works without a script: the project menu, every capture, and the navigation, which on phones is a menu that opens in place. Copy, Wrap lines, and the appearance picker keep their room and stay hidden until the page hydrates. With scripts turned off they take no room. The tabs, Full size, Find, and the shortcuts switch are not there before that.
 - **Astro.** Render `fg-site-docs` and its direct children in one React component, and give that component `client:load`. An island for each part puts an `<astro-island>` between them, and the page's layout does not reach through it. Page content can still come in as a slot in `main`. Set `renderCaption` and `renderCommand` in that component too, because an `.astro` file cannot pass a function to an island.
 
 ### Page classes
