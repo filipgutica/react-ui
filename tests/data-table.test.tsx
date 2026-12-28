@@ -95,8 +95,15 @@ describe('sorting', () => {
 
   it('ignores a sort by a column that does not sort', () => {
     const hidden = columns.map(column => column.id === 'name' ? { ...column, headerHidden: true } : column)
-    render(draw({ columns: hidden, sort: { id: 'name', direction: 'ascending' }, groupBy: item => ({ id: item.day, label: `[${item.day}]` }) }))
-    expect([order(), sortOf('Name')]).toEqual(['[Tue] a c [Mon] b d f [Wed] e', null])
+    const groupBy = (item: Item) => ({ id: item.day, label: `[${item.day}]` })
+    const sort: DataTableSort = { id: 'name', direction: 'ascending' }
+    const { rerender } = render(draw({ columns: hidden, groupBy }))
+    const region = screen.getByRole('region', { name: 'Items' })
+    region.scrollTop = 40
+    rerender(draw({ columns: hidden, groupBy, sort }))
+    expect([order(), sortOf('Name'), region.scrollTop]).toEqual(['[Tue] a c [Mon] b d f [Wed] e', null, 40])
+    rerender(draw({ groupBy, sort }))
+    expect([order(), sortOf('Name'), region.scrollTop]).toEqual(['d e b f a c', 'ascending', 0])
   })
 
   it('reads a new sortValue for the same data', () => {

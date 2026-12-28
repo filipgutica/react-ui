@@ -124,7 +124,7 @@ export function DataTable<T extends object>({
     state: { sorting: sort && sortedBy ? [{ id: sort.id, desc: sort.direction === 'descending' }] : [] },
   }).getRowModel()
 
-  const sortKey = sort && `${sort.direction} ${sort.id}`
+  const sortKey = sort && sortedBy ? `${sort.direction} ${sort.id}` : null
   const shownSort = useRef(sortKey)
   useEffect(() => {
     if (shownSort.current === sortKey) return
