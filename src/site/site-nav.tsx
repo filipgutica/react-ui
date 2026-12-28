@@ -209,8 +209,11 @@ export function SiteNav({ className, label, groups, contents = [], find, destina
     return () => observer.disconnect()
   }, [hasBeside])
 
-  const hasFocus = () => [toggle.current?.closest('.fg-site-rail'), content.current?.closest('.fg-site-rail'), beside.current?.parentElement]
-    .some(part => part?.contains(document.activeElement))
+  // The browser can apply the narrow styles before React hears of the new width. That hides the list, and drops its focus.
+  const hiddenWithFocus = useRef(false)
+  const hasFocus = () => (hiddenWithFocus.current && document.activeElement === document.body)
+    || [toggle.current?.closest('.fg-site-rail'), content.current?.closest('.fg-site-rail'), beside.current?.parentElement]
+      .some(part => part?.contains(document.activeElement))
   const handOff = () => (toggle.current ?? content.current?.querySelector<HTMLElement>('nav a') ?? field.current)?.focus({ preventScroll: true })
 
   // Back and Forward show a page that the reader did not pick here.
@@ -374,7 +377,7 @@ export function SiteNav({ className, label, groups, contents = [], find, destina
                 <summary className="fg-button fg-site-rail__summary" data-variant="secondary" data-size="lg">{hydrated && section ? `${CONTENTS_LABEL}: ${section.label}` : CONTENTS_LABEL}</summary>
                 <Contents id={`${id}-contents-menu`} {...contentsRows} />
               </details>
-              <div ref={beside} className="fg-site-contents__beside" onPointerLeave={catchUp} onBlur={catchUp}>
+              <div ref={beside} className="fg-site-contents__beside" onPointerLeave={catchUp} onBlur={(event) => { hiddenWithFocus.current = event.target.getClientRects().length === 0; catchUp() }}>
                 <Contents id={`${id}-contents`} heading {...contentsRows} />
               </div>
             </div>

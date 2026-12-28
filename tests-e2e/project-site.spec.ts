@@ -203,6 +203,19 @@ test('focus in "On this page" moves to the drawer\'s button when the page gets n
   await expect(page.locator('.fg-site-rail__toggle')).toBeFocused()
 })
 
+test('focus moves to the drawer\'s button also when the browser hides "On this page" first', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'A phone has no wide window to narrow.')
+  await wide(page)
+  await page.goto(site)
+  await expect(fullSize(page)).toBeVisible()
+  await contents(page).getByRole('link', { name: 'Keys' }).focus()
+  // A busy page can apply the narrow styles, which drops the focus, before React hears of the new width.
+  await page.locator('.fg-site-contents').evaluate((element) => { element.style.display = 'none' })
+  await expect(page.locator('body')).toBeFocused()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(page.locator('.fg-site-rail__toggle')).toBeFocused()
+})
+
 test('a navigation button keeps its padding when its label wraps', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(site)
