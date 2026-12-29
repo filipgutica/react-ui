@@ -31,8 +31,8 @@ importers:
         specifier: 10.0.1
         version: 10.0.1(eslint@10.9.1(jiti@2.7.0))
       '@filipgutica/design-system':
-        specifier: 1.0.66
-        version: 1.0.66
+        specifier: 1.0.71
+        version: 1.0.71
       '@playwright/test':
         specifier: 1.65.2
         version: 1.65.2
@@ -360,8 +360,8 @@ packages:
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
 
-  '@filipgutica/design-system@1.0.66':
-    resolution: {integrity: sha512-vNkaCNGo2oB+ggiI7Gg0STHf9xg1mb4gXI0ZmuIiHS66s7LdKDIJ1dcqqnZhnpRMEBiE0c5HwG0ZWvJPHGlG3g==}
+  '@filipgutica/design-system@1.0.71':
+    resolution: {integrity: sha512-9J0HJWS9LJJi7Vbn1tBnqZ4CLKKuhVE6XPLs8/zwc9GlkcAY2Zh06uD/TtZ3FZUlsQ/eX92L8VcTeHhWNzGRng==}
     engines: {node: '>=22.12'}
 
   '@floating-ui/core@1.8.1':
@@ -3189,7 +3189,7 @@ snapshots:
       '@eslint/core': 1.2.1
       levn: 0.4.1
 
-  '@filipgutica/design-system@1.0.66':
+  '@filipgutica/design-system@1.0.71':
     dependencies:
       jsonc-parser: 3.3.1
 

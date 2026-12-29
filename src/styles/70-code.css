@@ -43,15 +43,17 @@
     .fg-table__table tbody tr:is(:hover:has(> th:first-child > a), :has(+ :hover > th:first-child > a)) { --fg-table-line: transparent; }
   }
   /* Too narrow for columns: each row stacks its values beside their names. Only a table that asks for it is a container, because a
-   * container has no width of its own. A control in the header would leave the view, so such a table scrolls. 37rem is a place of
+   * container has no width of its own. A control in the header would leave the view, so such a table scrolls. DataTable hides its own. 37rem is a place of
    * 36rem and the room at its sides. */
-  .fg-table[data-stack]:not(:has(thead :is(a, button, input, select, textarea, summary))) { container: fg-table-stack / inline-size; }
+  :is(.fg-table[data-stack]:not(:has(thead :is(a, button, input, select, textarea, summary))), .fg-data-table > .fg-table) { container: fg-table-stack / inline-size; }
   @container fg-table-stack (max-width: 37rem) {
     .fg-table__table, .fg-table__table :is(tbody, tbody tr, tbody th) { display: block; }
     .fg-table__table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .fg-table__table tbody tr { padding-block: var(--space-2); }
     .fg-table__table tbody tr:not(:last-child) { background-image: linear-gradient(var(--fg-table-line), var(--fg-table-line)); background-position: bottom; background-size: calc(100% - 2 * var(--space-2)) 1px; background-repeat: no-repeat; }
-    .fg-table__table tbody tr > :is(th, td) { height: auto; background: none; }
+    .fg-table__table tbody tr > :is(th, td) { height: auto; }
+    /* :nth-child(n) is every row. It outweighs the rule that draws a line under each cell. */
+    .fg-table__table tbody tr:nth-child(n) > :is(th, td) { background: none; }
     /* The name floats in the cell's leading padding, so text, links, and controls in the value flow as they do in a column. */
     .fg-table__table tbody td { display: flow-root; padding-inline-start: 40cqi; }
     .fg-table__table tbody :is(td, [data-numeric]) { text-align: start; }

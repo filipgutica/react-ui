@@ -1,4 +1,4 @@
-import { DataTable, OverflowMenu } from '@filipgutica/react-ui'
+import { DataTable } from '@filipgutica/react-ui'
 import { useState } from 'react'
 
 const runs = [
@@ -21,8 +21,8 @@ export default function DataTableDemo() {
         { id: 'name', header: 'Run', cell: run => run.name, sortValue: run => run.name },
         { id: 'day', header: 'Day', cell: run => run.day, sortValue: run => run.finished, descendingFirst: true, keepsGroups: true },
         { id: 'time', header: 'Seconds', cell: run => run.seconds, sortValue: run => run.seconds, numeric: true },
-        { id: 'menu', header: 'Actions', headerHidden: true, width: '3rem', cell: run => <OverflowMenu label={`More actions for ${run.name}`} items={[{ id: 'log', label: 'Copy log' }, { id: 'again', label: 'Run again' }]} onSelect={() => {}} /> },
       ]}
+      rowActions={{ label: run => `Actions for ${run.name}`, items: () => [{ id: 'log', label: 'Copy log' }, { id: 'again', label: 'Run again' }], onSelect: () => {} }}
       selectedId={open}
       onRowOpen={run => setOpen(run.id)}
     />
