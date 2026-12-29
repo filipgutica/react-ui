@@ -20,12 +20,17 @@
       "types": "./dist/site/index.d.ts",
       "default": "./dist/site/index.js"
     },
+    "./charts": {
+      "types": "./dist/charts/index.d.ts",
+      "default": "./dist/charts/index.js"
+    },
     "./theme": {
       "types": "./dist/theme/index.d.ts",
       "default": "./dist/theme/index.js"
     },
     "./styles.css": "./dist/styles.css",
     "./site.css": "./dist/site.css",
+    "./charts.css": "./dist/charts.css",
     "./tokens.css": "./dist/tokens.css",
     "./package.json": "./package.json"
   },
@@ -68,7 +73,8 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "recharts": "^3.11.3"
   },
   "peerDependenciesMeta": {
     "@filipgutica/design-system": {
@@ -78,6 +84,9 @@
       "optional": true
     },
     "@types/react-dom": {
+      "optional": true
+    },
+    "recharts": {
       "optional": true
     }
   },
@@ -104,6 +113,8 @@
     "publint": "0.3.25",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "react-is": "19.3.1",
+    "recharts": "3.11.3",
     "semantic-release": "25.0.9",
     "typescript": "5.9.3",
     "typescript-eslint": "8.69.0",

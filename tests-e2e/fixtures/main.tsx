@@ -1,5 +1,6 @@
 import '@filipgutica/react-ui/tokens.css'
 import '@filipgutica/react-ui/styles.css'
+import '@filipgutica/react-ui/charts.css'
 import '@filipgutica/react-ui/site.css'
 import { SiteNav } from '@filipgutica/react-ui/site'
 import { StrictMode, useEffect, useRef, useState } from 'react'
@@ -8,6 +9,7 @@ import type { ComponentType } from 'react'
 
 import { Button, Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle, Field, Input, OverflowMenu, TaskList, TaskRow } from '@filipgutica/react-ui'
 
+import { Analytics } from './analytics.js'
 import { Dashboard } from './dashboard.js'
 import { DataTablePage } from './data-table.js'
 import { Motion } from './motion.js'
@@ -75,6 +77,7 @@ createRoot(document.getElementById('root')!).render(
     {shown.map(([path, { default: Example }]) => <Example key={path} />)}
     {name === 'stubborn' ? <Stubborn /> : null}
     {name === 'pages' ? <Pages /> : null}
+    {name === 'analytics' ? <Analytics /> : null}
     {name === 'dashboard' ? <Dashboard /> : null}
     {name === 'data-table' ? <DataTablePage /> : null}
     {name === 'motion' ? <Motion /> : null}

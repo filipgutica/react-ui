@@ -17,3 +17,7 @@ export const ChevronIcon = () => <Icon><path d="m4 6 4 4 4-4" /></Icon>
 export const ExpandIcon = () => <Icon><path d="M10 2.5h3.5V6M6 13.5H2.5V10M13.5 2.5 9.5 6.5M2.5 13.5l4-4" /></Icon>
 /** Points up. Styles turn it for a descending sort. */
 export const SortIcon = () => <Icon><path d="M8 13V3M4 7l4-4 4 4" /></Icon>
+export const InfoIcon = () => <Icon><circle cx="8" cy="8" r="5.5" /><path d="M8 7.5v3M8 5.25h.01" /></Icon>
+export const SuccessIcon = () => <Icon><circle cx="8" cy="8" r="5.5" /><path d="m5.5 8.25 1.75 1.75 3.25-3.75" /></Icon>
+export const WarningIcon = () => <Icon><path d="M8 2.75 14 13H2L8 2.75ZM8 6.75v2.75M8 11.25h.01" /></Icon>
+export const ErrorIcon = () => <Icon><circle cx="8" cy="8" r="5.5" /><path d="m6.25 6.25 3.5 3.5M9.75 6.25l-3.5 3.5" /></Icon>

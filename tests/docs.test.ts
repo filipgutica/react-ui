@@ -38,10 +38,10 @@ beforeAll(() => {
   host.fileExists = file => files.has(file) || fileExists(file)
   host.readFile = file => files.get(file) ?? readFile(file)
   host.getSourceFile = (file, target, ...rest) => files.has(file) ? ts.createSourceFile(file, files.get(file)!, target) : getSourceFile(file, target, ...rest)
-  const program = ts.createProgram([`${src}index.ts`, `${src}site/index.ts`, ...files.keys()], options, host)
+  const program = ts.createProgram([`${src}index.ts`, `${src}charts/index.ts`, `${src}site/index.ts`, ...files.keys()], options, host)
   const checker = program.getTypeChecker()
 
-  for (const [file, from] of [['index.ts', '@filipgutica/react-ui'], ['site/index.ts', '@filipgutica/react-ui/site']] as const) {
+  for (const [file, from] of [['index.ts', '@filipgutica/react-ui'], ['charts/index.ts', '@filipgutica/react-ui/charts'], ['site/index.ts', '@filipgutica/react-ui/site']] as const) {
     const source = program.getSourceFile(`${src}${file}`)!
     for (const symbol of checker.getExportsOfModule(checker.getSymbolAtLocation(source)!)) {
       const target = symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol

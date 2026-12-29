@@ -1,9 +1,10 @@
 import * as core from '@filipgutica/react-ui'
+import * as charts from '@filipgutica/react-ui/charts'
 import * as site from '@filipgutica/react-ui/site'
 import { Children, Fragment, isValidElement } from 'react'
 import type { ReactNode } from 'react'
 
-const entries = { '@filipgutica/react-ui': core, '@filipgutica/react-ui/site': site } as const
+const entries = { '@filipgutica/react-ui': core, '@filipgutica/react-ui/charts': charts, '@filipgutica/react-ui/site': site } as const
 
 /** Sheet's parts are Dialog's parts under another name, so the tree says which name to print. */
 const nameOf = (type: unknown, prefix: string): { name: string, from: string } => {

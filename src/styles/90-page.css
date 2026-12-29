@@ -1,0 +1,58 @@
+@layer components {
+  /* SkipLink, which an app and a project site both start with. */
+  .fg-site-skip { position: fixed; z-index: 60; top: var(--space-2); inset-inline-start: var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid transparent; border-radius: var(--radius-field); color: var(--color-text); background: var(--color-surface-raised); box-shadow: var(--shadow-dialog); font: var(--weight-regular) var(--text-md) / var(--leading) var(--font-ui); text-decoration: none; }
+  .fg-site-skip:not(:focus) { transform: translateY(-200%); box-shadow: none; }
+  .fg-site-skip:focus-visible { outline: var(--focus-width) solid var(--color-focus); outline-offset: var(--focus-offset); }
+
+  .fg-app-header { min-width: 0; border-bottom: 1px solid var(--color-border-subtle); color: var(--color-text); font: var(--weight-regular) var(--text-md) / var(--leading) var(--font-ui); }
+  /* Set --app-frame and --app-gutter on the header to line it up with your page. */
+  .fg-app-header__inner { display: flex; align-items: center; gap: var(--space-6); width: 100%; max-width: var(--app-frame, var(--page-wide)); min-height: 3.5rem; margin-inline: auto; padding-inline: var(--app-gutter, var(--space-6)); }
+  .fg-app-header__brand { flex: none; color: var(--color-text); font-weight: var(--weight-semibold); text-decoration: none; white-space: nowrap; }
+
+  .fg-app-header__links { display: flex; gap: 0.125rem; min-width: 0; padding: 0.125rem; overflow-x: auto; scroll-padding-inline: var(--space-6); scrollbar-width: none; }
+  .fg-app-header__links a { display: flex; flex: none; align-items: center; min-height: var(--control-md); padding-inline: var(--space-3); border-radius: var(--radius-inline); color: var(--color-muted); font-size: var(--text-sm); text-decoration: none; white-space: nowrap; transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out); }
+  @media (hover: hover) { .fg-app-header__links a:hover { color: var(--color-text); background: var(--color-row-hover); } }
+  .fg-app-header__links a[aria-current] { color: var(--color-nav-current-text); background: var(--color-nav-current); box-shadow: var(--shadow-nav-current); font-weight: var(--weight-medium); }
+  .fg-app-header__brand:focus-visible { outline: var(--focus-width) solid var(--color-focus); outline-offset: var(--focus-offset); }
+  /* Inset, because the links scroll. */
+  .fg-app-header__links a:focus-visible { outline: var(--focus-width) solid var(--color-focus); outline-offset: calc(var(--focus-width) * -1); }
+  /* A hidden copy of the label in the current link's weight sets the width, so becoming current moves nothing. */
+  @supports (margin-top: -1lh) {
+    .fg-app-header__links a { flex-direction: column; align-items: stretch; justify-content: center; }
+    .fg-app-header__links a::after { content: attr(data-label) / ""; display: block; margin-top: -1lh; font-weight: var(--weight-medium); visibility: hidden; }
+  }
+
+  .fg-section-header { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); color: var(--color-text); font-family: var(--font-ui); }
+  .fg-section-header__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+  .fg-section-header__title { min-width: 0; margin: 0; font: var(--weight-semibold) var(--text-lg) / var(--leading-tight) var(--font-ui); letter-spacing: normal; overflow-wrap: anywhere; }
+  h1.fg-section-header__title { font-size: var(--text-2xl); }
+  .fg-section-header__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-6); min-width: 0; }
+  .fg-section-header__meta { margin: 0; color: var(--color-muted); font-size: var(--text-sm); line-height: var(--leading); }
+
+  .fg-status-line { display: flex; align-items: flex-start; gap: var(--space-2); max-width: min(100%, var(--measure)); margin: 0; color: var(--color-text); font: var(--weight-regular) var(--text-md) / var(--leading) var(--font-ui); }
+  /* As tall as a line, so the icon is level with the first one. */
+  .fg-status-line__icon { display: grid; flex: none; place-items: center; height: 1lh; }
+  .fg-status-line[data-tone="info"] > .fg-status-line__icon { color: var(--color-info); }
+  .fg-status-line[data-tone="success"] > .fg-status-line__icon { color: var(--color-success); }
+  .fg-status-line[data-tone="warning"] > .fg-status-line__icon { color: var(--color-warning); }
+  .fg-status-line[data-tone="danger"] > .fg-status-line__icon { color: var(--color-error); }
+
+  .fg-sparkline { display: grid; gap: var(--space-1); min-width: 0; }
+  /* The drawing stretches to its place and its strokes do not. A lone value is a stroke of no length with a round cap. */
+  .fg-sparkline > svg { display: block; width: 100%; height: 2rem; overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .fg-sparkline path { vector-effect: non-scaling-stroke; }
+  .fg-sparkline__base { stroke: var(--color-border-subtle); stroke-width: 1; }
+  .fg-sparkline__line { stroke: var(--color-muted); stroke-width: 1.5; }
+  .fg-sparkline__point { stroke: var(--color-muted); stroke-width: 5; }
+  .fg-sparkline__label { color: var(--color-muted); font: var(--weight-regular) var(--text-xs) / var(--leading) var(--font-ui); }
+
+  @media (max-width: 640px) {
+    .fg-app-header__inner { flex-wrap: wrap; gap: 0 var(--space-4); padding: var(--space-2) var(--app-gutter, var(--space-4)); }
+    .fg-app-header__links { max-width: 100%; }
+    }
+  @media (forced-colors: active) {
+    .fg-app-header__links a[aria-current] { border: 2px solid Highlight; padding-inline: calc(var(--space-3) - 2px); }
+    .fg-sparkline__base { stroke: GrayText; }
+    .fg-sparkline__line, .fg-sparkline__point { stroke: CanvasText; }
+  }
+}

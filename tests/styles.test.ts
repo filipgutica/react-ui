@@ -7,7 +7,7 @@ import { pageClasses } from '../docs/src/component-docs.js'
 
 const parse = (file: string) => postcss.parse(readFileSync(new URL(`../dist/${file}`, import.meta.url), 'utf8'))
 
-describe.each(['styles.css', 'site.css'])('%s', (sheet) => {
+describe.each(['styles.css', 'charts.css', 'site.css'])('%s', (sheet) => {
   it('styles only the elements this package draws', () => {
     const outside: string[] = []
     parse(sheet).walkRules((rule) => {

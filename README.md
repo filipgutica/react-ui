@@ -34,6 +34,7 @@ The [docs site](https://filipgutica.github.io/react-ui/) shows each component li
 | --- | --- |
 | `tokens.css` | The design system's custom properties and colour scheme, and no other rules. Skip it when your app already loads `@filipgutica/design-system/tokens.css`. |
 | `styles.css` | Rules for the package's own `fg-` classes, in `@layer components`. |
+| `charts.css` | The same for the [charts](#charts). Import it after `styles.css`, and only when you use them. |
 | `site.css` | The same for the parts in `@filipgutica/react-ui/site`, and the [page classes](docs/API.md#page-classes). The element defaults of `fg-site-docs` are in `@layer base`. Import it after `styles.css`, and only when you use them. |
 
 - **Your own CSS wins.** Any rule outside a layer, and any Tailwind utility, overrides a component. So keep your element rules, such as `button {}` or `input {}`, in `@layer base`, or they restyle the components too.
@@ -42,8 +43,23 @@ The [docs site](https://filipgutica.github.io/react-ui/) shows each component li
 - **VS Code themes.** `@filipgutica/react-ui/theme` [applies a VS Code color theme](docs/API.md#vs-code-themes) to a page. It also needs `@filipgutica/design-system`.
 - **Scrollbars.** The parts that scroll, such as `Table`, `DataTable`, `CodeBlock`, and the `SiteNav` column, have a slim scrollbar in the theme's colours. Put the class `fg-scroll-slim` on an element of your own to match, or on `<html>` for the page. It only paints. No other element changes.
 - **Motion.** The selected tab and the segmented thumb glide to a new choice. Nothing glides on load, for a restored choice, or when the theme changes, and reduced motion moves them at once.
-- **Strict CSP.** Nothing writes a `<style>` element, so `style-src 'self'` works for components that the browser renders. `Progress`, `Slider`, `Switch`, and a `DataTable` column with a `width` write `style` attributes when a server renders them. That policy drops those, and hydration does not restore them, so render these on the client.
+- **Strict CSP.** Nothing writes a `<style>` element, so `style-src 'self'` works for components that the browser renders. `Progress`, `Slider`, `Switch`, the charts, and a `DataTable` column with a `width` write `style` attributes when a server renders them. That policy drops those, and hydration does not restore them, so render these on the client.
 - **Browsers.** Safari 16.4 and later, and current Chrome, Edge, and Firefox.
+
+## Charts
+
+`@filipgutica/react-ui/charts` has `LineChart` and `StackedBarChart`, which draw with [Recharts](https://recharts.github.io). It is an optional peer, so only an app with charts installs it:
+
+```sh
+pnpm add recharts react-is
+```
+
+```tsx
+import '@filipgutica/react-ui/charts.css'
+import { LineChart } from '@filipgutica/react-ui/charts'
+```
+
+The [API](docs/API.md#charts) has their props, and how they show a gap and read aloud.
 
 ## Project sites
 
@@ -65,6 +81,23 @@ The project menu loads the [shared list](https://filipgutica.github.io/react-ui/
 This package replaces `@filipgutica/ui`, the retired Vue library. Two parts of its `SiteNav` are not here: `headerMenu`, which keeps every row in place on a phone without JavaScript, and `window.findScope`, which lets Find filter the page too.
 
 Some parts have other names here. `UiSurface`'s `as` is `asChild` on `Surface`. `UiDrawer` is `SheetContent` with `side="left"`. `UiRowActions` is part of `ActionTaskRow`, so its swipes work only on a task row. The class `fg-site-nav` is `fg-site-links`, and the capture's `caption` slot and the command list's `command` slot are `renderCaption` and `renderCommand`.
+
+## Moving from @filipgutica/ui-react
+
+This package replaces `@filipgutica/ui-react` too. Import from `@filipgutica/react-ui` in place of `@filipgutica/ui-react/components/<name>`, and the charts from `@filipgutica/react-ui/charts`.
+
+| In `ui-react` | Here |
+| --- | --- |
+| `SectionHeader`, `StatusLine`, `Sparkline`, `Badge` | The same names and props |
+| `LineChart`, `StackedBarChart` | The same props, from `/charts` with `charts.css` |
+| `AppShell` | `AppHeader`, and your own `<main id="main">` with its layout |
+| `StatGrid`, `StatTile` | `StatTiles`, and `StatTile` with the sparkline in `trend` |
+| `Table` and its parts | `Table` around native `<thead>`, `<tr>`, and `<td>` |
+| `SegmentedControl` | `SegmentedControl` with `items` |
+| `Select` and its parts | `Select` around native `<option>`s |
+| `DropdownMenu` and its parts | `OverflowMenu` with `items` |
+
+Class names differ too, so check your own rules against them. For example, `.ui-stat` is `.fg-stat-tile` and `.ui-chart-plot` is `.fg-chart__plot`.
 
 ## Develop
 

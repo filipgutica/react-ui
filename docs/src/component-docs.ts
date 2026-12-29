@@ -10,7 +10,7 @@ export interface ComponentDoc {
   slug: string
   title: string
   /** The entry it comes from. */
-  from: '@filipgutica/react-ui' | '@filipgutica/react-ui/site'
+  from: '@filipgutica/react-ui' | '@filipgutica/react-ui/charts' | '@filipgutica/react-ui/site'
   summary: string
   usage: readonly string[]
   /** What the demo shows. */
@@ -39,6 +39,7 @@ const tone = prop('tone', "'neutral' | 'info' | 'success' | 'warning' | 'danger'
 const asChild = (what: string) => prop('asChild', 'boolean', `Draws the single child, such as ${what}, as this part.`, 'false')
 
 const core = (doc: Omit<ComponentDoc, 'from'>): ComponentDoc => ({ from: '@filipgutica/react-ui', ...doc })
+const chart = (doc: Omit<ComponentDoc, 'from'>): ComponentDoc => ({ from: '@filipgutica/react-ui/charts', ...doc })
 const site = (doc: Omit<ComponentDoc, 'from'>): ComponentDoc => ({ from: '@filipgutica/react-ui/site', ...doc })
 
 const dialogParts = (name: 'Dialog' | 'Sheet') => ({
@@ -67,6 +68,16 @@ const dialogParts = (name: 'Dialog' | 'Sheet') => ({
   [`${name}Footer`]: [],
   [`${name}Close`]: [asChild('a Button')],
 })
+
+const chartProps = [
+  need('title', 'string', 'The heading. It names the figure.'),
+  prop('headingLevel', '2 | 3', 'The level of the heading.', '2'),
+  need('data', 'readonly { label: string, [key]: number | null }[]', 'One row for each period or item, each with its own label. null, or a missing key, is a gap. 0 is a value.'),
+  need('series', 'readonly { key: string, label: string, slot?: 1 | 2 | 3 }[]', 'Up to three. slot sets the colour and the line, and is the position by default. Set it when a filter can hide another series.'),
+  prop('formatValue', '(value: number) => string', 'Writes a value on the axis, in the key, in the tooltip, and in View data. The default keeps two decimals.', 'defaultFormat'),
+  prop('unit', 'string', 'What the values count, for the caption of View data.'),
+  prop('note', 'ReactNode', 'A sentence under the key, such as why a value is missing.'),
+]
 
 const taskRowProps = [
   need('title', 'string', 'The task. It names the check.'),
@@ -398,6 +409,15 @@ export const componentGroups: readonly ComponentGroup[] = [
         terms: 'banner callout notice message',
       }),
       core({
+        slug: 'status-line',
+        title: 'Status line',
+        summary: 'The state of a page or a section in one sentence.',
+        usage: ['Write one sentence with the numbers behind it.', 'The icon repeats the tone in its shape and its name.', 'For a message that needs a panel or an action, use Alert.'],
+        example: 'A page whose data is complete.',
+        parts: { StatusLine: [need('tone', "'info' | 'success' | 'warning' | 'danger'", 'What the sentence means.')] },
+        terms: 'health state message',
+      }),
+      core({
         slug: 'badge',
         title: 'Badge',
         summary: 'A short label for a state or a category.',
@@ -641,6 +661,45 @@ export const componentGroups: readonly ComponentGroup[] = [
         terms: 'grid data rows columns sort group sticky tanstack',
       }),
       core({
+        slug: 'app-header',
+        title: 'App header',
+        summary: "The header of a small app: a skip link, the app's name, and its pages.",
+        usage: [
+          'Put the page after it in a main whose id is main, so the skip link reaches it.',
+          'Give it six pages at most. On a phone they move under the name, and scroll sideways when they do not fit.',
+          'For a project site, use Site header.',
+        ],
+        example: 'Three pages. Tab into it to see the skip link.',
+        parts: {
+          AppHeader: [
+            need('brand', 'ReactNode', "The app's name."),
+            prop('brandHref', 'string', 'Where the name links to.', "'/'"),
+            need('links', 'readonly { label, href, current? }[]', 'The pages. Set current on the one that is open.'),
+            prop('navLabel', 'string', 'Names the navigation.', "'Primary'"),
+            prop('mainId', 'string', "The id of the page's main element.", "'main'"),
+          ],
+        },
+        terms: 'shell frame navigation bar',
+      }),
+      core({
+        slug: 'section-header',
+        title: 'Section header',
+        summary: 'The title of a page or a section, with its status, one line of context, and its controls.',
+        usage: ['Use level 1 once on a page.', 'Give it an id, and name the section by it with aria-labelledby.', 'Put a StatusLine inside for the state of what follows.'],
+        example: 'A section with a status and one action.',
+        parts: {
+          SectionHeader: [
+            need('title', 'ReactNode', 'The heading.'),
+            prop('level', '1 | 2', 'The level of the heading.', '2'),
+            prop('id', 'string', 'The id of the heading.'),
+            prop('actions', 'ReactNode', "Controls at the end of the title's row."),
+            prop('meta', 'ReactNode', 'One muted line of context.'),
+            prop('children', 'ReactNode', 'What goes between the title and meta.'),
+          ],
+        },
+        terms: 'heading title page',
+      }),
+      core({
         slug: 'tabs',
         title: 'Tabs',
         summary: 'Switches between related views in one place.',
@@ -739,6 +798,7 @@ export const componentGroups: readonly ComponentGroup[] = [
             need('value', 'ReactNode', 'The count.'),
             prop('unit', 'string', 'A word after the count.'),
             prop('context', 'ReactNode', 'A line that says what the number means.'),
+            prop('trend', 'ReactNode', 'A Sparkline, at the foot of the tile.'),
             prop('icon', 'ReactNode', 'An icon before the label.'),
             prop('href', 'string', 'Draws a link.'),
             prop('onClick', 'MouseEventHandler', 'Draws a button.'),
@@ -750,6 +810,58 @@ export const componentGroups: readonly ComponentGroup[] = [
         },
         more: { example: 'stat-tiles', title: 'Links and filters', description: 'A link to a page, a filter that stays on, and a plain count.' },
         terms: 'metric kpi number count',
+      }),
+      core({
+        slug: 'sparkline',
+        title: 'Sparkline',
+        summary: 'A small trend, for the foot of a stat tile.',
+        usage: [
+          'Pass null for a period with no data. The line breaks there, and the name says how many are missing.',
+          'Put its period in label, so the reader knows what the line covers.',
+          'It shows no values. Put a line chart or a table with the same numbers on the page.',
+        ],
+        example: 'The second tile has two days with no data, and a measured zero.',
+        parts: {
+          Sparkline: [
+            need('values', 'readonly (number | null)[]', 'One value for each period, oldest first. null is a gap. 0 is a value.'),
+            need('label', 'string', 'The period. It shows under the line and names it.'),
+          ],
+        },
+        terms: 'trend chart graph dashboard',
+      }),
+      chart({
+        slug: 'line-chart',
+        title: 'Line chart',
+        summary: 'A trend over a few periods, with up to three lines.',
+        usage: [
+          'Install recharts and react-is, and load charts.css after styles.css.',
+          'Pass null for a period with no data. The line breaks there, and View data shows a dash.',
+          'The plot takes focus. The left and right arrow keys move between periods, a screen reader hears the values, and Escape closes the tooltip.',
+          'The key shows the latest value of each line, and its period when that is not the last one.',
+          'Render it on the client under a strict policy, because a server writes its sizes as style attributes.',
+        ],
+        example: 'One gap in week 7, and a measured zero in week 8.',
+        parts: { LineChart: [...chartProps, prop('categoryLabel', 'string', 'Names the first column of View data.', "'Period'")] },
+        terms: 'graph trend recharts dashboard analytics',
+      }),
+      chart({
+        slug: 'stacked-bar-chart',
+        title: 'Stacked bar chart',
+        summary: 'The parts of a whole, for each period or each item, with up to three parts.',
+        usage: [
+          'Use vertical bars for periods. Use horizontal bars for items, which show their totals.',
+          'View data adds a Total column. A total that lacks a part says partial, and a row with no values says no data.',
+          'It takes focus as a line chart does. With horizontal bars, the left arrow key moves down the rows and the right one moves up. It needs recharts, react-is, and charts.css too.',
+        ],
+        example: 'Open and closed requests, with a total for each workshop.',
+        parts: {
+          StackedBarChart: [
+            ...chartProps,
+            prop('orientation', "'vertical' | 'horizontal'", 'A column for each period, or a row for each item.', "'vertical'"),
+            prop('categoryLabel', 'string', 'Names the first column of View data. The default is Period, or Item when the bars are horizontal.', "orientation === 'vertical' ? 'Period' : 'Item'"),
+          ],
+        },
+        terms: 'graph bars columns recharts dashboard analytics',
       }),
       core({
         slug: 'task-row',

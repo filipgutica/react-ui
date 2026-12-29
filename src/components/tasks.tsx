@@ -221,6 +221,8 @@ export interface StatTileProps extends Omit<HTMLAttributes<HTMLElement>, 'onClic
   unit?: string | undefined
   /** A line that says what the number means. */
   context?: ReactNode | undefined
+  /** A `Sparkline`, at the foot of the tile. */
+  trend?: ReactNode | undefined
   icon?: ReactNode | undefined
   /** Draws a link to the records the tile counts. */
   href?: string | undefined
@@ -234,16 +236,23 @@ export interface StatTileProps extends Omit<HTMLAttributes<HTMLElement>, 'onClic
   ref?: Ref<HTMLElement> | undefined
 }
 
-export function StatTile({ className, label, value, unit, context, icon, href, onClick, current, asChild = false, children, ...props }: StatTileProps) {
+const isShown = (node: ReactNode): boolean => node !== undefined && node !== null && node !== false && node !== ''
+/** The name of a link or a button reads as one string, so its parts need a pause. */
+const Pause = () => <span className="fg-sr-only">, </span>
+
+export function StatTile({ className, label, value, unit, context, trend, icon, href, onClick, current, asChild = false, children, ...props }: StatTileProps) {
   const isLink = asChild || href !== undefined
   const isButton = !isLink && onClick !== undefined
   const Term: ElementType = isLink || isButton ? 'span' : 'dt'
   const Detail: ElementType = isLink || isButton ? 'span' : 'dd'
+  const pause = isLink || isButton ? <Pause /> : null
   const content = (
     <>
-      <Term className="fg-stat-tile__label">{label}{icon}</Term>{' '}
-      <Detail className="fg-stat-tile__value">{value}{unit ? <>{' '}<span className="fg-stat-tile__unit">{unit}</span></> : null}</Detail>{' '}
-      {context ? <Detail className="fg-stat-tile__context">{context}</Detail> : null}
+      <Term className="fg-stat-tile__label">{label}{icon}</Term>
+      {pause}
+      <Detail className="fg-stat-tile__value">{value}{unit ? <>{' '}<span className="fg-stat-tile__unit">{unit}</span></> : null}</Detail>
+      {isShown(context) ? <>{pause}<Detail className="fg-stat-tile__context">{context}</Detail></> : null}
+      {isShown(trend) ? <>{pause}<Detail className="fg-stat-tile__trend">{trend}</Detail></> : null}
     </>
   )
   const Comp: ElementType = asChild ? Slot : href !== undefined ? 'a' : isButton ? 'button' : 'dl'
