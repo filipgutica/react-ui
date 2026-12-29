@@ -226,7 +226,7 @@ A column has `id`, `header`, and `cell(row)`, and these options:
 - **Filter.** Draw a `SearchField` and give its text to `filter`. A row stays when its `filterText(row)` has every word, in any case. `noMatches` shows when none does, and `empty` when `data` has no rows.
 - **Pages.** `pageSize` shows the rows in pages, with the range and the total: "26 to 50 of 112". A new sort or filter goes to page 1.
 - **Load more.** `onLoadMore` adds a button under the rows and "50 of 90" beside it, until `data` has `total` rows. `loadOnScroll` also runs it near the last row. Add the new rows to the end of `data`. `pageSize` has no effect then.
-- **Rows from a server.** With `manual`, or with `onLoadMore`, the page holds only a part of the rows, so the table draws `data` as it is and does not sort, filter, or cut it. Set `sort`, `page`, and `total`, and load again in `onSortChange` and `onPageChange`.
+- **Rows from a server.** With `manual`, or with `onLoadMore`, the page holds only a part of the rows, so the table draws `data` as it is and does not sort, filter, or cut it. With `groupBy`, each run of rows from one group gets a heading, so send the rows in the order of their groups. Set `sort`, `page`, and `total`, and load again in `onSortChange` and `onPageChange`.
 - **Loading and errors.** `loading` shows "Loading…" in place of `empty`, and stops the buttons under the rows. `error` keeps the rows and shows its text with **Try again**, which runs `onRetry`, or else `onLoadMore`. A screen reader hears each new count and error.
 - **Narrow.** In a place of 36rem or less, each row stacks its values beside their column's names, and a "Sort by" list takes the place of the names that sort. A value that is empty leaves the view. The table takes the width of its place, so do not put it where the width comes from the content.
 
@@ -248,7 +248,7 @@ A column has `id`, `header`, and `cell(row)`, and these options:
 @media (width <= 800px), (height <= 40rem) { .table-card { flex: none; } }
 ```
 
-- The header and the group headings take the fill of the page, `--color-bg`, or of a `Card`, `Dialog`, or `Surface` around them. On a panel of your own, set `--fg-data-table-surface` to its fill.
+- The header takes the fill of the page, `--color-bg`, or of a `Card`, `Dialog`, or `Surface` around it. On a panel of your own, set `--fg-data-table-surface` to its fill. A group heading is a band of `--color-surface-muted`.
 
 As with `Table`, the box reaches 8px past its place on both sides.
 

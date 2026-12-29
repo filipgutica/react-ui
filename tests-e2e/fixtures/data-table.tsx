@@ -43,6 +43,7 @@ export function DataTablePage() {
   const [open, setOpen] = useState<string | null>('b1')
   const [last, setLast] = useState('')
   const [filter, setFilter] = useState('')
+  const [turned, setTurned] = useState(false)
   const parts = useParts()
   const inParts = list === 'parts' || list === 'scroll'
   const columns: DataTableColumn<Booking>[] = [
@@ -54,14 +55,14 @@ export function DataTablePage() {
   const table = (
     <DataTable
       label="Bookings"
-      data={inParts ? rows.slice(0, parts.count) : rows}
+      data={inParts ? (turned ? rows.toReversed() : rows).slice(0, parts.count) : rows}
       getRowId={booking => booking.id}
       columns={columns}
       groupBy={booking => ({ id: String(booking.day), label: days[booking.day]! })}
       selectedId={open}
       rowActions={{ label: booking => `More actions for ${booking.id}`, items: booking => booking.id === 'b4' ? [] : [{ id: 'move', label: 'Move' }, { id: 'copy', label: 'Copy' }], onSelect: (id, booking) => setLast(`${id} ${booking.id}`) }}
       {...list === 'pages' ? { pageSize: 25, filter, filterText: (booking: Booking) => `${booking.guest} ${booking.room}` } : {}}
-      {...inParts ? { total: rows.length, loading: parts.loading, error: parts.failed && 'The next bookings did not load.', onLoadMore: parts.load, loadOnScroll: list === 'scroll' } : {}}
+      {...inParts ? { total: rows.length, loading: parts.loading, error: parts.failed && 'The next bookings did not load.', onLoadMore: parts.load, loadOnScroll: list === 'scroll', onSortChange: () => setTurned(!turned) } : {}}
       onRowOpen={(booking) => { setOpen(booking.id); setLast(`open ${booking.id}`) }}
       empty="No bookings yet"
     />

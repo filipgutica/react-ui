@@ -191,6 +191,30 @@ test('stacks the rows in a narrow place, with a list of the sorts and each menu 
   await expect(page.locator('#last')).toHaveText(/^copy /)
 })
 
+test('keeps the focus in the table when a control that sorts makes way for the other kind', async ({ page }) => {
+  await open(page)
+  await page.getByRole('button', { name: 'Guest' }).focus()
+  await page.setViewportSize({ width: 390, height: 844 })
+  const list = page.getByRole('combobox', { name: 'Sort by' })
+  await expect(list).toBeVisible()
+  await expect(region(page)).toBeFocused()
+  await list.focus()
+  await page.setViewportSize({ width: 1280, height: 844 })
+  await expect(list).toHaveCount(0)
+  await expect(region(page)).toBeFocused()
+})
+
+test('loads on scroll after other rows took the place of as many', async ({ page }) => {
+  await open(page, '&list=scroll')
+  await page.getByRole('button', { name: 'Try again' }).click()
+  const status = page.locator('.fg-data-table__footer').getByRole('status')
+  await expect(status).toHaveText('30 of 60')
+  await page.getByRole('button', { name: 'Guest' }).click()
+  await expect(page.locator('.fg-data-table__row').first()).toContainText('Hugo')
+  await scrollTo(page, 9999)
+  await expect(status).toHaveText('45 of 60')
+})
+
 test('centres each menu under Actions, in a column as wide as that name', async ({ page }) => {
   await open(page)
   const name = await box(page.getByRole('columnheader', { name: 'Actions' }))

@@ -1,6 +1,6 @@
 // Installs the packed tarball in an empty app, as a consumer does, then typechecks, builds, and server-renders it.
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -139,7 +139,7 @@ const { appearance } = parseVsCodeTheme({ source: '{ "colors": { "editor.backgro
 if (appearance !== 'dark') throw new Error('The theme entry lost its mapper')
 `)
   // Every build above ran without Recharts, which only the charts entry needs.
-  if (existsSync(join(app, 'node_modules/recharts'))) throw new Error('The package installs Recharts in an app without charts')
+  if (readdirSync(join(app, 'node_modules/.pnpm')).some(name => name.startsWith('recharts@'))) throw new Error('The package installs Recharts in an app without charts')
   write('charts.tsx', `import '@filipgutica/react-ui/styles.css'
 import '@filipgutica/react-ui/charts.css'
 import { createRoot } from 'react-dom/client'

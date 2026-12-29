@@ -138,6 +138,18 @@ const inGroups = <R,>(rows: readonly R[], groupOf: (row: R) => DataTableGroup): 
   return [...groups.values()]
 }
 
+/** A band for each run of rows that share a group, in the order of the rows. */
+const inRuns = <R,>(rows: readonly R[], groupOf: (row: R) => DataTableGroup): (DataTableGroup & { rows: R[] })[] => {
+  const runs: (DataTableGroup & { rows: R[] })[] = []
+  for (const row of rows) {
+    const group = groupOf(row)
+    const last = runs.at(-1)
+    if (last?.id === group.id) last.rows.push(row)
+    else runs.push({ ...group, rows: [row] })
+  }
+  return runs
+}
+
 /** How far from the last row the next part starts to load. */
 const ROWS_AHEAD = 10
 
@@ -214,7 +226,7 @@ export function DataTable<T extends object>({
   const current = Math.min(Math.max(1, page), pages)
   const start = size ? (current - 1) * size : 0
   const rows = size && !asGiven ? ordered.slice(start, start + size) : ordered
-  const groups = groupBy ? inGroups(rows, row => groupBy(row.original)) : undefined
+  const groups = groupBy ? inRuns(rows, row => groupBy(row.original)) : undefined
   const more = onLoadMore !== undefined && (total === undefined || data.length < total)
 
   const sortKey = sort && sortedBy ? `${sort.direction} ${sort.id}` : null
@@ -232,6 +244,7 @@ export function DataTable<T extends object>({
   const load = useRef(onLoadMore)
   useEffect(() => { load.current = onLoadMore })
   const waits = loadOnScroll && more && !loading && !error
+  const tail = rows.slice(-ROWS_AHEAD).map(({ id }) => id).join('\n')
   useEffect(() => {
     if (!waits || typeof IntersectionObserver === 'undefined') return
     const observer = new IntersectionObserver((entries) => {
@@ -242,7 +255,7 @@ export function DataTable<T extends object>({
     // Each of the last rows, because a fast scroll can jump past the first of them.
     for (const row of [...table.current!.querySelectorAll('[data-row]')].slice(-ROWS_AHEAD)) observer.observe(row)
     return () => observer.disconnect()
-  }, [waits, rows.length])
+  }, [waits, rows.length, tail])
 
   const changeSort = (next: DataTableSort | null): void => {
     setSort(next)
@@ -255,14 +268,14 @@ export function DataTable<T extends object>({
   }
 
   const rowHeader = columns.find(column => column.rowHeader) ?? columns[0]
-  const actions = rowActions && hydrated ? new Map(rows.map(({ id, original }) => [id, rowActions.items(original)])) : undefined
-  const hasActions = rowActions !== undefined && rows.some(({ original }) => rowActions.items(original).length > 0)
+  const actions = new Map(rowActions ? rows.map(({ id, original }) => [id, rowActions.items(original)]) : [])
+  const hasActions = [...actions.values()].some(items => items.length > 0)
   const width = columns.length + (hasActions ? 1 : 0)
 
   // Explicit roles, because a browser can drop a table's own roles when the rows stack.
   const drawRow = ({ id, original }: { id: string, original: T }) => {
     const selected = id === selectedId || undefined
-    const items = actions?.get(id) ?? []
+    const items = hydrated ? actions.get(id) ?? [] : []
     return (
       <tr key={id} role="row" data-row="" className={onRowOpen && 'fg-data-table__row'} aria-selected={selected}>
         {columns.map((column) => {
@@ -292,21 +305,28 @@ export function DataTable<T extends object>({
   if (rows.length === 0) {
     if (failed) message = <>{error}{onRetry ? <Button size="sm" variant="secondary" loading={loading} onClick={onRetry}>Try again</Button> : null}</>
     else if (loading) message = 'Loading…'
-    else message = filter.trim() ? noMatches : empty
+    else message = filter.trim() && (asGiven || data.length > 0) ? noMatches : empty
   }
 
+  const parts = size !== undefined || onLoadMore !== undefined
   const known = counts.format(all)
   let range = known
   if (onLoadMore && total !== undefined) range = `${counts.format(data.length)} of ${known}`
   else if (filter.trim() && !asGiven) range = `${known} of ${counts.format(data.length)}`
-  if (size && rows.length) range = `${counts.format(start + 1)} to ${counts.format(start + rows.length)} of ${known}`
-  const parts = size !== undefined || onLoadMore !== undefined
-  const paged = rows.length > 0 && (parts || failed)
+  if (parts && rows.length === 0) range = `0 of ${known}`
+  else if (size) range = `${counts.format(start + 1)} to ${counts.format(start + rows.length)} of ${known}`
+  // Without rows the buttons stay while they lead somewhere, such as back from an empty page. A failed first load has its own.
+  const leads = size !== undefined ? pages > 1 : more && total !== undefined && !failed
+  const paged = rows.length > 0 ? parts || failed : leads
   const filtering = filterText !== undefined || filter !== ''
   const turn = (next: number) => { if (next >= 1 && next <= pages && !loading) setPage(next) }
 
+  const controls = [stacked, hydrated, more, failed, paged, ...rows.map(({ id }) => `${id} ${actions.get(id)?.length ?? 0}`)].join('\n')
+
   return (
     <div data-slot="data-table" className={cx('fg-data-table', className)} data-grouped={groups ? '' : undefined} data-footer={paged ? '' : undefined} {...props} ref={root}>
+      {/* A control can leave: a sort when the rows stack, a menu after its last action, Load more after the last part. */}
+      <FocusHandoff version={controls} hasFocus={() => root.current!.contains(document.activeElement)} handOff={() => (paged ? count.current! : table.current!.parentElement!).focus({ preventScroll: true })}>
       {stacked && sorting.length > 0
         ? (
             <div className="fg-data-table__sort-by">
@@ -353,7 +373,7 @@ export function DataTable<T extends object>({
           </tr>
         </thead>
         {groups?.map(group => (
-          <tbody key={group.id} role="rowgroup">
+          <tbody key={group.rows[0]!.id} role="rowgroup">
             <tr role="row"><th role="rowheader" scope="rowgroup" colSpan={width} className="fg-data-table__group"><span className="fg-data-table__group-label">{group.label}</span></th></tr>
             {group.rows.map(drawRow)}
           </tbody>
@@ -361,18 +381,16 @@ export function DataTable<T extends object>({
         {!groups && rows.length > 0 ? <tbody role="rowgroup">{rows.map(drawRow)}</tbody> : null}
         {message ? <tbody role="rowgroup"><tr role="row"><td role="cell" colSpan={width} className="fg-data-table__empty"><div role={failed ? 'alert' : undefined} className="fg-data-table__message">{message}</div></td></tr></tbody> : null}
       </Table>
-      {/* Load more leaves after the last part, and Try again once it worked. Focus then goes to the count. */}
-      <FocusHandoff version={`${rows.length === 0} ${more} ${failed}`} hasFocus={() => root.current?.contains(document.activeElement) ?? false} handOff={() => (count.current ?? table.current?.parentElement)?.focus()}>
         {parts || failed || filtering ? <div className={paged ? 'fg-data-table__footer' : 'fg-sr-only'}>
           {/* Always there, so a screen reader hears each change of it. */}
           <p ref={count} role="status" tabIndex={-1} className="fg-data-table__count">
-            {paged && failed ? <span className="fg-data-table__error">{error}</span> : null}
+            {rows.length > 0 && failed ? <span className="fg-data-table__error">{error}</span> : null}
             {(paged || filtering) && !(rows.length === 0 && loading) ? <span>{range}</span> : null}
           </p>
-          {paged && (more || failed) && onRetry
+          {paged && (failed ? onRetry && rows.length > 0 : more)
             ? <Button size="sm" variant="secondary" loading={loading} onClick={failed ? onRetry : onLoadMore}>{failed ? 'Try again' : 'Load more'}</Button>
             : null}
-          {paged && size !== undefined && !failed
+          {paged && size !== undefined
             ? (
                 // Not disabled at an end, because that would drop the focus of the press that got there.
                 <div role="group" aria-label={`Pages of ${label}`} className="fg-data-table__pages">

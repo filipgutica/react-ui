@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import { StrictMode, useState } from 'react'
 import { hydrateRoot } from 'react-dom/client'
@@ -143,6 +143,11 @@ describe('groups', () => {
     expect(order()).toBe('[Tue] a c [Mon] d b f [Wed] e')
   })
 
+  it('keeps the order of a server, with a heading for each run of a group', () => {
+    render(draw({ manual: true, data: items.slice(0, 3), groupBy: item => ({ id: item.day, label: `[${item.day}]` }) }))
+    expect(order()).toBe('[Tue] a [Mon] b [Tue] c')
+  })
+
   it('carries a group over to the next page', async () => {
     render(draw({ groupBy: item => ({ id: item.day, label: `[${item.day}]` }), pageSize: 3 }))
     expect(order()).toBe('[Tue] a c [Mon] b')
@@ -164,7 +169,7 @@ describe('filter', () => {
   it('tells no matches from no records', () => {
     const { rerender } = render(draw({ filterText, filter: 'attic', empty: 'No items', noMatches: 'No item has that' }))
     expect([order(), status()]).toEqual(['No item has that', '0 of 6'])
-    rerender(draw({ filterText, filter: '', data: [], empty: 'No items', noMatches: 'No item has that' }))
+    rerender(draw({ filterText, filter: 'attic', data: [], empty: 'No items', noMatches: 'No item has that' }))
     expect(order()).toBe('No items')
   })
 
@@ -211,6 +216,23 @@ describe('pages', () => {
   })
 })
 
+it('keeps the way on and back while a page has no rows', async () => {
+  const onPageChange = vi.fn()
+  const server = (props: Partial<DataTableProps<Item>>) => draw({ manual: true, total: 6, pageSize: 2, onPageChange, ...props })
+  const { rerender } = render(server({ data: items.slice(0, 2), page: 1 }))
+  await press('Next')
+  rerender(server({ data: [], page: 2, loading: true }))
+  expect([order(), status()]).toEqual(['Loading…', ''])
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Next' }))
+  rerender(server({ data: [], page: 2, empty: 'Nothing on this page' }))
+  expect([order(), status()]).toEqual(['Nothing on this page', '0 of 6'])
+  await press('Previous')
+  expect(onPageChange).toHaveBeenLastCalledWith(1)
+  cleanup()
+  render(draw({ data: [], total: 6, onLoadMore: () => {} }))
+  expect(screen.getByRole('button', { name: 'Load more' })).toBeTruthy()
+})
+
 describe('loading', () => {
   it('waits for the first rows without the empty text, and offers another try when they fail', async () => {
     const onRetry = vi.fn()
@@ -255,6 +277,21 @@ describe('row actions', () => {
     render(draw({ rowActions: rowActions('ac') }))
     expect(screen.getAllByRole('columnheader').at(-1)!.textContent).toBe('Actions')
     expect(screen.getAllByRole('button', { name: /^Actions for/ }).map(button => button.getAttribute('aria-label'))).toEqual(['Actions for a', 'Actions for c'])
+  })
+
+  it('keeps the focus in the table when an action takes the menu, or the row, away', async () => {
+    function Owner() {
+      const [left, setLeft] = useState(items)
+      const [done, setDone] = useState(false)
+      return draw({ data: left, rowActions: { items: item => item.id === 'a' && done ? [] : [{ id: 'act', label: 'Act' }], label: item => `Actions for ${item.id}`, onSelect: (_, item) => item.id === 'a' ? setDone(true) : setLeft(all => all.filter(({ id }) => id !== item.id)) } })
+    }
+    render(<Owner />)
+    for (const id of ['a', 'b']) {
+      await press(`Actions for ${id}`)
+      await userEvent.click(await screen.findByRole('menuitem', { name: 'Act' }))
+      await waitFor(() => expect(screen.queryByRole('button', { name: `Actions for ${id}` })).toBeNull())
+      expect(document.activeElement).toBe(screen.getByRole('region', { name: 'Items' }))
+    }
   })
 
   it('has no column when no row has actions', () => {
