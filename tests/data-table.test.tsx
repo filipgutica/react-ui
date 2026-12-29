@@ -143,6 +143,15 @@ describe('groups', () => {
     expect(order()).toBe('[Tue] a c [Mon] d b f [Wed] e')
   })
 
+  it('keeps what a row holds when a sort changes the first row of its group', async () => {
+    const drafts = [...columns, { id: 'note', header: 'Note', cell: (item: Item) => <input aria-label={`Note for ${item.id}`} /> }]
+    render(draw({ columns: drafts, groupBy: item => ({ id: item.day, label: `[${item.day}]` }) }))
+    await userEvent.type(screen.getByRole('textbox', { name: 'Note for b' }), 'draft')
+    await press('Name')
+    expect(order()).toBe('[Tue] a c [Mon] d b f [Wed] e')
+    expect((screen.getByRole('textbox', { name: 'Note for b' }) as HTMLInputElement).value).toBe('draft')
+  })
+
   it('keeps the order of a server, with a heading for each run of a group', () => {
     render(draw({ manual: true, data: items.slice(0, 3), groupBy: item => ({ id: item.day, label: `[${item.day}]` }) }))
     expect(order()).toBe('[Tue] a [Mon] b [Tue] c')
@@ -171,6 +180,8 @@ describe('filter', () => {
     expect([order(), status()]).toEqual(['No item has that', '0 of 6'])
     rerender(draw({ filterText, filter: 'attic', data: [], empty: 'No items', noMatches: 'No item has that' }))
     expect(order()).toBe('No items')
+    rerender(draw({ filterText, filter: 'attic', pageSize: 2 }))
+    expect(status()).toBe('0 of 6')
   })
 
   it('goes back to the first page', async () => {
@@ -229,8 +240,35 @@ it('keeps the way on and back while a page has no rows', async () => {
   await press('Previous')
   expect(onPageChange).toHaveBeenLastCalledWith(1)
   cleanup()
-  render(draw({ data: [], total: 6, onLoadMore: () => {} }))
-  expect(screen.getByRole('button', { name: 'Load more' })).toBeTruthy()
+  for (const [total, count] of [[6, '0 of 6'], [undefined, '0']] as const) {
+    render(draw({ data: [], total, onLoadMore: () => {} }))
+    expect([screen.queryAllByRole('button', { name: 'Load more' }).length, status()]).toEqual([1, count])
+    cleanup()
+  }
+})
+
+it('keeps the focus in the table when a column stops sorting', () => {
+  const { rerender } = render(draw())
+  screen.getByRole('button', { name: 'Name' }).focus()
+  rerender(draw({ columns: columns.map(column => ({ ...column, sortValue: undefined })) }))
+  expect(document.activeElement).toBe(screen.getByRole('region', { name: 'Items' }))
+})
+
+it('watches the rows that show after a server moves them to other bands', () => {
+  const watched = new Set<Element>()
+  vi.stubGlobal('IntersectionObserver', class {
+    own: Element[] = []
+    observe(row: Element) { this.own.push(row); watched.add(row) }
+    disconnect() { for (const row of this.own) watched.delete(row) }
+  })
+  const props = { onLoadMore: () => {}, loadOnScroll: true }
+  const byDay = (days: string) => draw({ ...props, groupBy: item => { const day = days[items.indexOf(item)]!; return { id: day, label: day } } })
+  const { rerender } = render(byDay('xxxyyy'))
+  for (const next of ['xxxyyy', 'zzzyyy', 'xyxyxy']) {
+    rerender(byDay(next))
+    expect([watched.size, [...watched].filter(row => row.isConnected).length]).toEqual([6, 6])
+  }
+  vi.unstubAllGlobals()
 })
 
 describe('loading', () => {

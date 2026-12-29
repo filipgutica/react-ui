@@ -138,14 +138,20 @@ const inGroups = <R,>(rows: readonly R[], groupOf: (row: R) => DataTableGroup): 
   return [...groups.values()]
 }
 
-/** A band for each run of rows that share a group, in the order of the rows. */
-const inRuns = <R,>(rows: readonly R[], groupOf: (row: R) => DataTableGroup): (DataTableGroup & { rows: R[] })[] => {
-  const runs: (DataTableGroup & { rows: R[] })[] = []
+/** A band for each run of rows that share a group, in the order of the rows. The key stays with a group whatever its rows are. */
+const inRuns = <R,>(rows: readonly R[], groupOf: (row: R) => DataTableGroup): (DataTableGroup & { key: string, rows: R[] })[] => {
+  const runs: (DataTableGroup & { key: string, rows: R[] })[] = []
+  const seen = new Map<string, number>()
   for (const row of rows) {
-    const group = groupOf(row)
+    const { id, label } = groupOf(row)
     const last = runs.at(-1)
-    if (last?.id === group.id) last.rows.push(row)
-    else runs.push({ ...group, rows: [row] })
+    if (last?.id === id) {
+      last.rows.push(row)
+      continue
+    }
+    const nth = seen.get(id) ?? 0
+    seen.set(id, nth + 1)
+    runs.push({ id, label, key: `${nth} ${id}`, rows: [row] })
   }
   return runs
 }
@@ -244,7 +250,8 @@ export function DataTable<T extends object>({
   const load = useRef(onLoadMore)
   useEffect(() => { load.current = onLoadMore })
   const waits = loadOnScroll && more && !loading && !error
-  const tail = rows.slice(-ROWS_AHEAD).map(({ id }) => id).join('\n')
+  // React draws a row again when its id or its band changes. The observer has to follow the new element.
+  const tail = (groups ?? [{ key: '', rows }]).flatMap(({ key, rows }) => rows.map(({ id }) => `${key} ${id}`)).slice(-ROWS_AHEAD).join('\n')
   useEffect(() => {
     if (!waits || typeof IntersectionObserver === 'undefined') return
     const observer = new IntersectionObserver((entries) => {
@@ -311,22 +318,19 @@ export function DataTable<T extends object>({
   const parts = size !== undefined || onLoadMore !== undefined
   const known = counts.format(all)
   let range = known
-  if (onLoadMore && total !== undefined) range = `${counts.format(data.length)} of ${known}`
+  if (size && rows.length > 0) range = `${counts.format(start + 1)} to ${counts.format(start + rows.length)} of ${known}`
   else if (filter.trim() && !asGiven) range = `${known} of ${counts.format(data.length)}`
-  if (parts && rows.length === 0) range = `0 of ${known}`
-  else if (size) range = `${counts.format(start + 1)} to ${counts.format(start + rows.length)} of ${known}`
+  else if (size || (onLoadMore && total !== undefined)) range = `${counts.format(data.length)} of ${known}`
   // Without rows the buttons stay while they lead somewhere, such as back from an empty page. A failed first load has its own.
-  const leads = size !== undefined ? pages > 1 : more && total !== undefined && !failed
+  const leads = size !== undefined ? pages > 1 : more && !failed
   const paged = rows.length > 0 ? parts || failed : leads
   const filtering = filterText !== undefined || filter !== ''
   const turn = (next: number) => { if (next >= 1 && next <= pages && !loading) setPage(next) }
 
-  const controls = [stacked, hydrated, more, failed, paged, ...rows.map(({ id }) => `${id} ${actions.get(id)?.length ?? 0}`)].join('\n')
-
   return (
     <div data-slot="data-table" className={cx('fg-data-table', className)} data-grouped={groups ? '' : undefined} data-footer={paged ? '' : undefined} {...props} ref={root}>
       {/* A control can leave: a sort when the rows stack, a menu after its last action, Load more after the last part. */}
-      <FocusHandoff version={controls} hasFocus={() => root.current!.contains(document.activeElement)} handOff={() => (paged ? count.current! : table.current!.parentElement!).focus({ preventScroll: true })}>
+      <FocusHandoff hasFocus={() => root.current!.contains(document.activeElement)} handOff={() => (paged ? count.current! : table.current!.parentElement!).focus({ preventScroll: true })}>
       {stacked && sorting.length > 0
         ? (
             <div className="fg-data-table__sort-by">
@@ -373,7 +377,7 @@ export function DataTable<T extends object>({
           </tr>
         </thead>
         {groups?.map(group => (
-          <tbody key={group.rows[0]!.id} role="rowgroup">
+          <tbody key={group.key} role="rowgroup">
             <tr role="row"><th role="rowheader" scope="rowgroup" colSpan={width} className="fg-data-table__group"><span className="fg-data-table__group-label">{group.label}</span></th></tr>
             {group.rows.map(drawRow)}
           </tbody>
