@@ -375,7 +375,7 @@ export function DataTable<T extends object>({
               <tbody role="rowgroup">
                 {groups
                   ? groups.flatMap(group => [
-                      <tr key={`group ${group.rows[0]!.id}`} role="row"><th role="rowheader" scope="colgroup" colSpan={width} className="fg-data-table__group"><span className="fg-data-table__group-label">{group.label}</span></th></tr>,
+                      <tr key={`group ${group.rows[0]!.id}`} role="row"><th role="rowheader" scope="col" colSpan={width} className="fg-data-table__group"><span className="fg-data-table__group-label">{group.label}</span></th></tr>,
                       ...group.rows.map(drawRow),
                     ])
                   : rows.map(drawRow)}
