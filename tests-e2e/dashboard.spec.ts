@@ -79,6 +79,8 @@ test('a labelled table stacks in a narrow place, and keeps its structure for a s
   const [lead, open] = [(await cells.nth(0).boundingBox())!, (await cells.nth(2).boundingBox())!]
   expect(open.y).toBeGreaterThan(lead.y)
   expect(await cells.nth(0).evaluate(cell => getComputedStyle(cell, '::before').content)).toContain('Lead')
+  // One line under the row, and none under each value.
+  expect(await cells.evaluateAll(all => all.map(cell => getComputedStyle(cell).backgroundImage))).toEqual(['none', 'none', 'none'])
   // Text and a link in one value stay on one line, after the column's name.
   const link = (await cells.nth(0).getByRole('link').boundingBox())!
   expect(link.x).toBeGreaterThan((await textEdges(page, 'tbody td')).left)

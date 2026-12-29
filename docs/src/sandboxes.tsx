@@ -288,8 +288,8 @@ export const sandboxes: Readonly<Record<string, Sandbox>> = {
     ),
   ),
   'data-table': sandbox(
-    { label: needText('Label', 'Recent runs'), sortable: toggle('Sortable', true), grouped: toggle('Groups'), opens: toggle('Rows open', true), selected: toggle('Open row', true) },
-    ({ label, sortable, grouped, opens, selected }) => (
+    { label: needText('Label', 'Recent runs'), sortable: toggle('Sortable', true), grouped: toggle('Groups'), pages: toggle('Pages'), loading: toggle('Loading'), opens: toggle('Rows open', true), selected: toggle('Open row', true) },
+    ({ label, sortable, grouped, pages, loading, opens, selected }) => (
       <DataTable
         label={label}
         data={[{ id: 'build', name: 'Build', day: 'Today', seconds: 42 }, { id: 'tests', name: 'Browser tests', day: 'Today', seconds: 118 }, { id: 'docs', name: 'Docs', day: 'Yesterday', seconds: 9 }]}
@@ -299,6 +299,8 @@ export const sandboxes: Readonly<Record<string, Sandbox>> = {
           { id: 'time', header: 'Seconds', cell: printAs('row => row.seconds', (row: Run) => row.seconds), sortValue: sortable && printAs('row => row.seconds', (row: Run) => row.seconds), numeric: true },
         ]}
         groupBy={grouped && printAs('row => ({ id: row.day, label: row.day })', (row: Run) => ({ id: row.day, label: row.day }))}
+        pageSize={pages && 2}
+        loading={loading}
         selectedId={selected && 'tests'}
         onRowOpen={opens && (() => {})}
       />

@@ -32,7 +32,10 @@ for (const place of ['', '&card']) {
     expect((await box(heading)).y).toBeCloseTo(y + height, 0)
     for (const part of [header, heading]) expect(await isOnTop(part)).toBe(true)
     const fill = await page.locator(place ? '.fg-card' : 'body').evaluate(element => getComputedStyle(element).backgroundColor)
-    for (const part of [header, heading]) await expect(part).toHaveCSS('background-color', fill)
+    await expect(header).toHaveCSS('background-color', fill)
+    // A band of its own, which is not see-through.
+    expect(await heading.evaluate(element => getComputedStyle(element).backgroundColor)).toMatch(/^rgb\(/)
+    await expect(heading).not.toHaveCSS('background-color', fill)
 
     await page.getByRole('button', { name: 'Day' }).click()
     await expect.poll(() => region(page).evaluate(element => element.scrollTop)).toBe(0)
@@ -59,7 +62,7 @@ for (const [cover, offset] of [['header', 4], ['group heading', 40]] as const) {
 test('opens a row from anywhere on it, and leaves its other controls their own press', async ({ page }) => {
   await open(page)
   const row = page.locator('.fg-data-table__row').nth(2)
-  const status = page.getByRole('status')
+  const status = page.locator('#last')
   // Forced, because the row's button covers the cell on purpose.
   await row.getByRole('cell').first().click({ force: true })
   await expect(status).toHaveText('open b2')
@@ -114,6 +117,88 @@ for (const [name, query, size] of [['a phone', '', { width: 390, height: 844 }],
   })
 }
 
+test('keeps the pages under the rows, in view with room and after the last row without', async ({ page }) => {
+  await open(page, '&list=pages')
+  const next = page.getByRole('button', { name: 'Next' })
+  const footer = page.locator('.fg-data-table__footer')
+  expect({ rows: await scrolls(region(page)), page: await scrolls(page.locator('.table-page')) }).toEqual({ rows: true, page: false })
+  await expect(next).toBeInViewport({ ratio: 1 })
+  await scrollTo(page, 800)
+  await next.click()
+  await expect(footer.getByRole('status')).toHaveText('26 to 50 of 60')
+  await expect.poll(() => region(page).evaluate(element => element.scrollTop)).toBe(0)
+  await page.getByRole('searchbox').fill('ana 9')
+  await expect(footer.getByRole('status')).toHaveText('1 to 3 of 3')
+  for (const [query, size] of [['&above=460', {}], ['', { width: 390, height: 844 }]] as const) {
+    await open(page, `&list=pages${query}`, size)
+    const last = await box(page.locator('.fg-data-table__row').last())
+    expect((await box(footer)).y).toBeGreaterThanOrEqual(last.y + last.height - 1)
+  }
+})
+
+test('loads more from the keyboard, and keeps the place, the focus, and the rows after an error', async ({ page }) => {
+  await open(page, '&list=parts', { height: 560 })
+  const status = page.locator('.fg-data-table__footer').getByRole('status')
+  const rows = page.locator('.fg-data-table__row')
+  await expect(status).toHaveText('15 of 60')
+  await scrollTo(page, 80)
+  await page.getByRole('button', { name: 'Load more' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(status).toHaveText('The next bookings did not load.15 of 60')
+  await expect(rows).toHaveCount(15)
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(status).toHaveText('30 of 60')
+  await expect(page.getByRole('button', { name: 'Load more' })).toBeFocused()
+  expect(await region(page).evaluate(element => element.scrollTop)).toBe(80)
+  for (const count of [45, 60]) {
+    await page.keyboard.press('Enter')
+    await expect(status).toHaveText(`${count} of 60`)
+  }
+  await expect(status).toBeFocused()
+})
+
+test('loads the next part as the reader comes near the end, and stops at an error', async ({ page }) => {
+  await open(page, '&list=scroll')
+  const status = page.locator('.fg-data-table__footer').getByRole('status')
+  await expect(status).toHaveText('The next bookings did not load.15 of 60')
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(status).toHaveText('30 of 60')
+  // The end is out of reach, so nothing loads yet.
+  await page.waitForTimeout(400)
+  await expect(status).toHaveText('30 of 60')
+  await scrollTo(page, 9999)
+  await expect(status).toHaveText('45 of 60')
+  await scrollTo(page, 9999)
+  await expect(status).toHaveText('60 of 60')
+})
+
+test('stacks the rows in a narrow place, with a list of the sorts and each menu on the line of its name', async ({ page }) => {
+  await open(page, '', { width: 390, height: 844 })
+  await expect(page.getByRole('columnheader')).toHaveText(['Guest', 'Day', 'Room', 'Seats', 'Actions'])
+  await expect(page.getByRole('button', { name: 'Guest' })).toHaveCount(0)
+  expect(await region(page).evaluate(element => element.scrollWidth - element.clientWidth)).toBe(0)
+  const row = page.locator('.fg-data-table__row').first()
+  const [name, menu, day] = [await box(row.getByRole('rowheader')), await box(row.getByRole('button', { name: 'More actions' })), await box(row.getByRole('cell').first())]
+  expect(Math.abs(menu.y + menu.height / 2 - (name.y + name.height / 2))).toBeLessThanOrEqual(1)
+  expect(menu.x).toBeGreaterThan(300)
+  expect(day.y).toBeGreaterThanOrEqual(name.y + name.height - 1)
+  await page.getByRole('combobox', { name: 'Sort by' }).selectOption('Seats, descending')
+  await expect(row.getByRole('cell').nth(2)).toHaveText('29')
+  // The menu is over the button that covers the row.
+  await row.getByRole('button', { name: 'More actions' }).click()
+  await page.getByRole('menuitem', { name: 'Copy' }).click()
+  await expect(page.locator('#last')).toHaveText(/^copy /)
+})
+
+test('centres each menu under Actions, in a column as wide as that name', async ({ page }) => {
+  await open(page)
+  const name = await box(page.getByRole('columnheader', { name: 'Actions' }))
+  const menu = await box(page.getByRole('button', { name: 'More actions for b0' }))
+  expect(name.width).toBeLessThan(70)
+  expect(menu.x + menu.width / 2).toBeCloseTo(name.x + name.width / 2, 0)
+})
+
 test('lines each name up with its values, and moves no column on a sort', async ({ page }) => {
   await open(page)
   const edges = (locator: Locator) => locator.evaluate((element) => {
@@ -144,7 +229,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
   test(`has no accessibility violations in ${colorScheme}, at any width`, async ({ page }) => {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
     // 640px is a 1280px window at 200% zoom.
-    for (const [query, width] of [['', 1280], ['&card', 1280], ['&rows=0', 1280], ['', 640], ['', 320]] as const) {
+    for (const [query, width] of [['', 1280], ['&card', 1280], ['&rows=0', 1280], ['&list=pages', 1280], ['&list=parts', 1280], ['', 640], ['', 320], ['&list=pages', 320]] as const) {
       await open(page, query, { width })
       if (width === 1280 && !query.includes('rows')) await scrollTo(page, 800)
       expect((await new AxeBuilder({ page }).analyze()).violations.map(({ id, nodes }) => [id, nodes.map(node => node.target)]), `${query} ${width}px`).toEqual([])

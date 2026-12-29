@@ -1,19 +1,39 @@
 @layer components {
   /* Table draws the cells, the lines, and the open row. This adds a header that stays, group headings, and rows that open.
    * In a column flex box with a height, the root takes the room that is left, up to the height of its rows. */
-  .fg-data-table { --fg-data-table-head: var(--row); --fg-data-table-group: var(--row); flex: 0 1 auto; min-width: 0; min-height: 0; }
+  .fg-data-table { --fg-data-table-head: var(--row); --fg-data-table-group: var(--row); --fg-data-table-foot: 0px; container: fg-data-table / inline-size; flex: 0 1 auto; min-width: 0; min-height: 0; }
+  .fg-data-table[data-footer] { --fg-data-table-foot: calc(var(--control-sm) + var(--space-3)); }
   /* With 20rem or more the rows scroll in that room. With less, the second length is huge, so the table is as tall as its rows and
    * the page scrolls. In a place without a height, 100% has nothing to measure, so there is no limit. */
-  .fg-data-table > .fg-table { max-height: max(100%, (20rem - 100%) * 9999); scroll-padding-top: var(--fg-data-table-head); }
+  .fg-data-table > .fg-table { max-height: max(100% - var(--fg-data-table-foot), (20rem - 100%) * 9999); scroll-padding-top: var(--fg-data-table-head); }
   .fg-data-table[data-grouped] > .fg-table { scroll-padding-top: calc(var(--fg-data-table-head) + var(--fg-data-table-group)); }
 
   /* A header over moving rows needs the fill of what the table sits on. An app sets the property on a panel of its own. */
   :is(.fg-card, .fg-dialog, .fg-surface) { --fg-data-table-surface: var(--color-surface-raised); }
   .fg-data-table .fg-table__table :is(.fg-data-table__head, .fg-data-table__group) { position: sticky; top: 0; z-index: 3; height: var(--fg-data-table-head); padding-block: 0; background-color: var(--fg-data-table-surface, var(--color-bg)); }
   /* Over a row's own controls, and under an open menu. */
-  .fg-data-table .fg-table__table .fg-data-table__group { top: var(--fg-data-table-head); z-index: 2; height: var(--fg-data-table-group); font-weight: var(--weight-semibold); }
+  .fg-data-table .fg-table__table .fg-data-table__group { top: var(--fg-data-table-head); z-index: 2; height: var(--fg-data-table-group); background: var(--color-surface-muted); font-weight: var(--weight-medium); }
+  /* The band is the edge under the column names, so they draw no line. */
+  .fg-data-table[data-grouped] .fg-table__table thead th { background-image: none; }
   .fg-data-table__group-label { position: sticky; inset-inline-start: var(--space-2); }
-  .fg-data-table__empty { color: var(--color-muted); }
+  .fg-data-table .fg-data-table__empty { color: var(--color-muted); }
+  .fg-data-table__message { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+
+  /* No wider than its name, which ends on the other edge, with each menu centred under it. */
+  .fg-data-table .fg-data-table__actions { width: 1px; text-align: center; }
+  .fg-data-table__actions .fg-overflow-menu { vertical-align: middle; }
+  /* Stacked dots, so they do not read as text cut short. */
+  .fg-data-table__actions .fg-overflow-menu__trigger > svg { transform: rotate(90deg); }
+
+  .fg-data-table__footer { display: flex; align-items: center; gap: var(--space-3); min-height: var(--fg-data-table-foot); padding-top: var(--space-3); color: var(--color-muted); font: var(--weight-regular) var(--text-sm) / var(--leading) var(--font-ui); font-variant-numeric: tabular-nums; }
+  .fg-data-table__count { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); min-width: 0; margin: 0; }
+  .fg-data-table__count:focus-visible { outline: var(--focus-width) solid var(--color-focus); outline-offset: var(--focus-offset); }
+  .fg-data-table__error { color: var(--color-text); }
+  .fg-data-table__pages { display: flex; gap: var(--space-2); margin-inline-start: auto; }
+  .fg-data-table__pages > [aria-disabled="true"] { opacity: 0.58; cursor: not-allowed; }
+
+  .fg-data-table__sort-by { display: flex; align-items: center; gap: var(--space-2); padding-bottom: var(--space-2); color: var(--color-muted); font: var(--weight-regular) var(--text-sm) / var(--leading) var(--font-ui); }
+  .fg-data-table__sort-by > .fg-select { width: auto; min-width: 0; }
 
   .fg-data-table .fg-data-table__head:has(> .fg-data-table__sort) { padding-inline: 0; }
   .fg-data-table__sort, .fg-data-table__open { appearance: none; margin: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; letter-spacing: inherit; text-align: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -47,5 +67,19 @@
     .fg-data-table { --fg-data-table-head: var(--control-touch); flex: none; }
     .fg-data-table > .fg-table { max-height: none; }
     .fg-data-table .fg-data-table__row > :is(th, td) { height: var(--control-touch); }
+  }
+
+  /* The place where Table stacks the rows. */
+  @container fg-data-table (max-width: 36rem) {
+    .fg-data-table > .fg-table { max-height: none; }
+    .fg-data-table .fg-table__table .fg-data-table__group { position: static; height: auto; padding-block: var(--space-2); }
+    .fg-data-table .fg-table__table tbody tr:has(> .fg-data-table__group) { padding: 0; }
+    .fg-data-table .fg-data-table__row > :is(th, td) { height: auto; }
+    .fg-data-table .fg-table__table .fg-data-table__empty { padding-inline: var(--space-2); }
+    .fg-data-table .fg-table__table .fg-data-table__empty::before { content: none; }
+    /* The menu is at the end of the line that names the row. */
+    .fg-data-table tr:has(> .fg-data-table__actions > *) > th { padding-inline-end: calc(var(--control-sm) + var(--space-2)); }
+    .fg-data-table .fg-table__table tbody .fg-data-table__actions { position: absolute; top: calc(var(--space-2) + var(--space-1) + 0.5lh - var(--control-sm) / 2); inset-inline-end: max(0px, var(--space-2) - (var(--control-sm) - 1rem) / 2); width: auto; padding: 0; }
+    .fg-data-table .fg-table__table tbody .fg-data-table__actions::before { content: none; }
   }
 }

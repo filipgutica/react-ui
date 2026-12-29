@@ -158,7 +158,7 @@ Keep it mounted and set `open`. It announces `message`, calls `onOpenChange(fals
 | `Score` | `score`, `max = 3` |
 | `Figure` | `caption`, `number`, `children` |
 | `Table` | `label` names the region that scrolls, `stack`. Put a native `<thead>` and `<tbody>` inside. See [Table](#table). |
-| `DataTable<T>` | `label`, `columns`, `data`, `getRowId(row)`, `sort`, `defaultSort`, `onSortChange(sort)`, `groupBy(row)`, `selectedId`, `onRowOpen(row)`, `empty`. See [DataTable](#datatable). |
+| `DataTable<T>` | `label`, `columns`, `data`, `getRowId(row)`, `sort`, `defaultSort`, `onSortChange(sort)`, `groupBy(row)`, `selectedId`, `onRowOpen(row)`, `rowActions`, `filter`, `filterText(row)`, `pageSize`, `page`, `defaultPage`, `onPageChange(page)`, `onLoadMore()`, `loadOnScroll`, `total`, `manual`, `loading`, `error`, `onRetry()`, `empty`, `noMatches`. See [DataTable](#datatable). |
 | `Kbd` | One key, as its text |
 | `CodeBlock` | `code`, `language = 'text'`, `title`, `copyable = true`, `lineNumbers`, `wrap`, `variant = 'default'`: `default`, `compact`, `embedded`. `actions` |
 | `Example` | `code`, `language = 'text'`, `caption`, and the live preview as `children` |
@@ -197,11 +197,11 @@ The header of a small app, with six pages at most. It starts with a skip link, s
   columns={[
     { id: 'name', header: 'Run', cell: run => run.name, sortValue: run => run.name },
     { id: 'day', header: 'Day', cell: run => run.day, sortValue: run => run.finishedAt, descendingFirst: true, keepsGroups: true },
-    { id: 'menu', header: 'Actions', headerHidden: true, cell: run => <RunMenu run={run} />, width: '3rem' },
   ]}
   groupBy={run => ({ id: run.day, label: run.day })}
   selectedId={openId}
   onRowOpen={run => setOpenId(run.id)}
+  rowActions={{ label: run => `Actions for ${run.name}`, items: run => [{ id: 'again', label: 'Run again' }], onSelect: (id, run) => act(id, run) }}
   empty="No runs yet"
 />
 ```
@@ -212,17 +212,23 @@ A column has `id`, `header`, and `cell(row)`, and these options:
 | --- | --- |
 | `sortValue(row)` | Lets the column sort, by this text or number. `null`, `undefined`, and an empty text come last in both directions. Numbers come before text. Text ignores case, puts "Room 9" before "Room 10", and follows the language of the browser. |
 | `descendingFirst` | The first press sorts from high to low. |
-| `keepsGroups` | The group headings stay when the table is sorted by this column. |
+| `keepsGroups` | A sort by this column also puts the groups in its order. |
 | `numeric` | Aligns the values, and the name, at the end. |
 | `rowHeader` | The column names the row. The default is the first column. |
 | `headerHidden` | Only screen readers get the name. The column does not sort. |
 | `width` | A CSS width. |
 
 - **Sort.** `sort` is `{ id, direction }`, with `ascending` or `descending`, or `null` for the order of `data`. Presses on one column go to its first direction, the other one, and `null`. Equal rows keep the order of `data`. A new sort goes back to the first row.
-- **Groups.** `groupBy` returns `{ id, label }`. The groups stand in the order in which the sorted rows first name them. The headings show with no sort, and with a sort by a column with `keepsGroups`, so set it on the column that `groupBy` reads. Any other sort shows one list without headings.
+- **Groups.** `groupBy` returns `{ id, label }`. The groups stand in the order in which `data` first names them, and a sort orders the rows inside each one. A sort by a column with `keepsGroups` also moves the groups, so set it on the column that `groupBy` reads.
 - **Open a row.** With `onRowOpen`, a press anywhere on a row opens it. The cell that names the row becomes a button, the row's one Tab stop for it, so it can hold no link or control. Controls in the other cells keep their own press. `selectedId` marks the open row.
 - **On a server.** The table sorts text as English does until the page hydrates, and then in the language of the browser. Its buttons show from then on.
-- **Loading.** Draw the table once its first load is done, because `empty` shows whenever `data` has no rows.
+- **Row actions.** `rowActions` is `{ items(row), label(row), onSelect(id, row) }`. `items` takes the items of an `OverflowMenu`, and `label` names the menu. The menus stand in a last column named Actions. A row without items has no menu, and a table without any has no such column.
+- **Filter.** Draw a `SearchField` and give its text to `filter`. A row stays when its `filterText(row)` has every word, in any case. `noMatches` shows when none does, and `empty` when `data` has no rows.
+- **Pages.** `pageSize` shows the rows in pages, with the range and the total: "26 to 50 of 112". A new sort or filter goes to page 1.
+- **Load more.** `onLoadMore` adds a button under the rows and "50 of 90" beside it, until `data` has `total` rows. `loadOnScroll` also runs it near the last row. Add the new rows to the end of `data`. `pageSize` has no effect then.
+- **Rows from a server.** With `manual`, or with `onLoadMore`, the page holds only a part of the rows, so the table draws `data` as it is and does not sort, filter, or cut it. Set `sort`, `page`, and `total`, and load again in `onSortChange` and `onPageChange`.
+- **Loading and errors.** `loading` shows "Loading…" in place of `empty`, and stops the buttons under the rows. `error` keeps the rows and shows its text with **Try again**, which runs `onRetry`, or else `onLoadMore`. A screen reader hears each new count and error.
+- **Narrow.** In a place of 36rem or less, each row stacks its values beside their column's names, and a "Sort by" list takes the place of the names that sort. A value that is empty leaves the view. The table takes the width of its place, so do not put it where the width comes from the content.
 
 **Scroll in place.** The rows scroll under the header when the table's parent is a column flex box with a height:
 
@@ -231,7 +237,7 @@ A column has `id`, `header`, and `cell(row)`, and these options:
 ```
 
 - When the box is itself inside flex parents, give each one `min-height: 0`. A `max-height` is not enough: the box needs a height, or `flex: 1` in a parent that has one.
-- The table takes the room its siblings leave, and a short table keeps its own height.
+- The table takes the room its siblings leave, and a short table keeps its own height. Its pages, or its Load more button, stay under the rows.
 - At 800px or less, and with less than 20rem of room, the table is as tall as its rows and the box around it scrolls, so give that box `overflow-y: auto`. In the second case the rows run past the place that the table has, so put nothing after the table.
 - In any other place the table is as tall as its rows.
 - A `Card` cuts off what does not fit, so a card around the table needs these rules. Without them the last rows can be out of reach. In a tall window with less than 20rem of room, the card's body scrolls, not the page.
@@ -244,7 +250,7 @@ A column has `id`, `header`, and `cell(row)`, and these options:
 
 - The header and the group headings take the fill of the page, `--color-bg`, or of a `Card`, `Dialog`, or `Surface` around them. On a panel of your own, set `--fg-data-table-surface` to its fill.
 
-As with `Table`, the box reaches 8px past its place on both sides, and a narrow table scrolls sideways.
+As with `Table`, the box reaches 8px past its place on both sides.
 
 ### CodeBlock
 
