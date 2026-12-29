@@ -124,6 +124,8 @@ type ChartDataProps<K extends string> = {
   withTotal: boolean
 }
 
+const NoData = () => <span role="img" aria-label="no data">–</span>
+
 /** Every value as a table, in a native disclosure. */
 export const ChartData = <K extends string>({ title, data, series, format, unit, categoryLabel, withTotal }: ChartDataProps<K>) => {
   const captionId = useId()
@@ -145,9 +147,9 @@ export const ChartData = <K extends string>({ title, data, series, format, unit,
               <th scope="row">{row.label}</th>
               {series.map((item) => {
                 const value = valueOf(row, item.key)
-                return <td key={item.key} data-numeric="">{value === null ? <span role="img" aria-label="no data">–</span> : format(value)}</td>
+                return <td key={item.key} data-numeric="">{value === null ? <NoData /> : format(value)}</td>
               })}
-              {withTotal ? <td data-numeric="">{format(rowTotal(row, series))}</td> : null}
+              {withTotal ? <td data-numeric="">{totalText(row, series, format) ?? <NoData />}</td> : null}
             </tr>
           ))}
         </tbody>
@@ -158,6 +160,13 @@ export const ChartData = <K extends string>({ title, data, series, format, unit,
 
 export const rowTotal = <K extends string>(row: ChartRow<K>, series: readonly ChartSeries<K>[]): number =>
   series.reduce((sum, item) => sum + (valueOf(row, item.key) ?? 0), 0)
+
+/** A row's total as text. It says when a series has no value, and is `null` when none has one, so a gap never reads as a measured zero. */
+export const totalText = <K extends string>(row: ChartRow<K>, series: readonly ChartSeries<K>[], format: (value: number) => string): string | null => {
+  const missing = series.filter(item => valueOf(row, item.key) === null).length
+  if (missing === series.length) return null
+  return missing ? `${format(rowTotal(row, series))} partial` : format(rowTotal(row, series))
+}
 
 /**
  * Tooltip content drawn as the design system's floating layer. Recharts hides its wrapper while inactive, so the
@@ -174,7 +183,7 @@ export const ChartTooltip = ({
   onAnnounce: (text: string) => void
 }) => {
   const shown = active && payload?.length ? payload : null
-  const valueText = (value: unknown) => (typeof value === 'number' ? format(value) : '–')
+  const valueText = (value: unknown) => (typeof value === 'number' ? format(value) : 'no data')
   const announcement = shown ? `${String(label)}: ${shown.map((entry) => `${entry.name} ${valueText(entry.value)}`).join(', ')}` : ''
   useEffect(() => onAnnounce(announcement), [announcement, onAnnounce])
   return (

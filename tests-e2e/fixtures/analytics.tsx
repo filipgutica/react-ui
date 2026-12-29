@@ -27,7 +27,7 @@ export function Analytics() {
         <div className="analytics-charts">
           <LineChart title="Closed each day" data={days} series={lines} unit="Requests" categoryLabel="Day" note="A gap is a day with no report." />
           <StackedBarChart title="Requests each week" data={[{ label: 'Week 9', open: 4, closed: 9 }]} series={[{ key: 'closed', label: 'Closed' }, { key: 'open', label: 'Open' }]} />
-          <StackedBarChart title="Requests by workshop" orientation="horizontal" categoryLabel="Workshop" data={[{ label: 'North', open: 9, closed: 28 }, { label: 'Tools', open: null, closed: 6 }]} series={[{ key: 'closed', label: 'Closed' }, { key: 'open', label: 'Open' }]} />
+          <StackedBarChart title="Requests by workshop" orientation="horizontal" categoryLabel="Workshop" data={[{ label: 'North', open: 9, closed: 28 }, { label: 'Tools', open: null, closed: 6 }, { label: 'Annex', open: null, closed: null }]} series={[{ key: 'closed', label: 'Closed' }, { key: 'open', label: 'Open' }]} />
         </div>
       </div>
     </>

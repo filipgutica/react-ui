@@ -37,9 +37,9 @@ describe('LineChart', () => {
   })
 })
 
-it('StackedBarChart totals each row in View data, with a gap as zero', () => {
-  render(<StackedBarChart title="Requests" data={[{ label: 'W1', north: 1500, south: null }]} series={series.slice(0, 2)} />)
-  expect(rows()[1]).toBe('W11,500–1,500')
+it('StackedBarChart tells a partial total and a missing one from a measured zero in View data', () => {
+  render(<StackedBarChart title="Requests" data={[{ label: 'W1', north: 1500, south: 20 }, { label: 'W2', north: 1500, south: null }, { label: 'W3' }, { label: 'W4', north: 0, south: 0 }]} series={series.slice(0, 2)} />)
+  expect(rows().slice(1)).toEqual(['W11,500201,520', 'W21,500–1,500 partial', 'W3–––', 'W4000'])
 })
 
 it('latestValue passes gaps and stops at zero', () => {

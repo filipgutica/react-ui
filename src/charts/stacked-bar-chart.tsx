@@ -16,6 +16,7 @@ import {
   TICK,
   rowTotal,
   seriesClass,
+  totalText,
   useChartTooltip,
 } from './chart.js'
 import type { ChartBaseProps, ChartRow } from './types.js'
@@ -49,7 +50,7 @@ export function StackedBarChart<K extends string>({
   if (isEmptyChart(data, series)) return <EmptyChart slot="stacked-bar-chart" titleId={titleId} title={title} headingLevel={headingLevel} />
   const top = niceMax(Math.max(0, ...data.map((row) => rowTotal(row, series))))
   const horizontal = orientation === 'horizontal'
-  const desc = `Stacked bar chart, ${series.map((item) => item.label).join(' and ')}, ${data.length} ${categoryLabel.toLowerCase()}s. Use the arrow keys to move between them, or open View data.`
+  const desc = `Stacked bar chart, ${series.map((item) => item.label).join(' and ')}, ${data.length} ${categoryLabel.toLowerCase()}s. ${horizontal ? 'Use the left arrow key to move down the rows and the right arrow key to move up' : 'Use the left and right arrow keys to move between them'}, or open View data.`
 
   const bars = series.map((item, index) => (
     <Bar
@@ -64,7 +65,7 @@ export function StackedBarChart<K extends string>({
     />
   ))
   // Horizontal bars carry two category axes (labels and totals); the tooltip reads the label axis.
-  const tooltip = <Tooltip isAnimationActive={false} content={tooltipParts.content} {...(horizontal ? { axisId: 'label' } : {})} />
+  const tooltip = <Tooltip isAnimationActive={false} filterNull={false} content={tooltipParts.content} {...(horizontal ? { axisId: 'label' } : {})} />
 
   return (
     <figure data-slot="stacked-bar-chart" data-orientation={orientation} className="fg-chart" aria-labelledby={titleId}>
@@ -86,7 +87,7 @@ export function StackedBarChart<K extends string>({
             <XAxis type="number" domain={[0, 'dataMax']} hide />
             <YAxis yAxisId="label" type="category" dataKey="label" axisLine={false} tickLine={false} width="auto" tick={TICK} className="fg-chart__axis-text" />
             {/* A function key reads the total without adding a field to the rows, where it could replace a series named "total". */}
-            <YAxis yAxisId="total" type="category" dataKey={(row: ChartRow<K>) => formatValue(rowTotal(row, series))} orientation="right" axisLine={false} tickLine={false} width="auto" tick={TICK} className="fg-chart__axis-text" />
+            <YAxis yAxisId="total" type="category" dataKey={(row: ChartRow<K>) => totalText(row, series, formatValue) ?? 'No data'} orientation="right" axisLine={false} tickLine={false} width="auto" tick={TICK} className="fg-chart__axis-text" />
             {tooltip}
             {bars}
           </BarChart>

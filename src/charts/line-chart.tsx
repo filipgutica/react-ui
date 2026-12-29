@@ -1,7 +1,7 @@
 'use client'
 
 import { useId } from 'react'
-import { CartesianGrid, Line, LineChart as RechartsLineChart, Tooltip, XAxis, YAxis } from 'recharts'
+import { Line, LineChart as RechartsLineChart, Tooltip, XAxis, YAxis } from 'recharts'
 
 import {
   ChartData,
@@ -55,13 +55,12 @@ export function LineChart<K extends string>({
           style={{ width: '100%', height: '100%' }}
           data={[...data]}
           title={title}
-          desc={`Line chart, ${series.map((item) => item.label).join(', ')}, ${first ?? ''} to ${last ?? ''}. Use the arrow keys to move between ${categoryLabel.toLowerCase()}s, or open View data.`}
+          desc={`Line chart, ${series.map((item) => item.label).join(', ')}, ${first ?? ''} to ${last ?? ''}. Use the left and right arrow keys to move between ${categoryLabel.toLowerCase()}s, or open View data.`}
           margin={{ top: 8, right: 12, bottom: 0, left: 0 }}
         >
-          <CartesianGrid horizontal={false} vertical={false} />
           <XAxis dataKey="label" tick={TICK} ticks={endTicks(data)} interval={0} tickLine={false} tickMargin={8} padding={{ left: 12, right: 12 }} />
           <YAxis domain={[0, top]} tick={TICK} ticks={[0, top]} tickFormatter={formatValue} tickLine={false} axisLine={false} width="auto" />
-          <Tooltip isAnimationActive={false} cursor={{ strokeWidth: 1 }} content={tooltip.content} />
+          <Tooltip isAnimationActive={false} filterNull={false} cursor={{ strokeWidth: 1 }} content={tooltip.content} />
           {series.map((item, index) => (
             <Line
               key={item.key}

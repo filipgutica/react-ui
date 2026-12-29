@@ -34,11 +34,27 @@ test('reads each period with the arrow keys, says when one has no data, and goes
   await page.keyboard.press('ArrowRight')
   await expect(status).toHaveText(/^2 March: North workshop 4, South workshop 3$/)
   await page.keyboard.press('ArrowRight')
-  await expect(status).toHaveText(/^3 March: .*South workshop 4$/)
+  await expect(status).toHaveText('3 March: North workshop no data, South workshop 4')
   await page.keyboard.press('ArrowRight')
   await expect(status).toHaveText(/^4 March: North workshop 0, South workshop 5$/)
   await page.keyboard.press('Escape')
   await expect(status).toBeEmpty()
+})
+
+test('moves down and up the rows of horizontal bars as its description says, and names what is missing', async ({ page }) => {
+  const chart = figure(page, 'Requests by workshop')
+  await expect(chart.locator('desc')).toContainText('left arrow key to move down the rows and the right arrow key to move up')
+  await expect(chart.locator('.recharts-cartesian-axis-tick-label', { hasText: 'partial' })).toHaveText(['6 partial'])
+  await expect(chart.locator('.recharts-cartesian-axis-tick-label', { hasText: 'No data' })).toHaveCount(1)
+  const status = chart.getByRole('status')
+  await plot(page, 'Requests by workshop').focus()
+  await expect(status).toHaveText('North: Closed 28, Open 9')
+  await page.keyboard.press('ArrowLeft')
+  await expect(status).toHaveText('Tools: Closed 6, Open no data')
+  await page.keyboard.press('ArrowLeft')
+  await expect(status).toHaveText('Annex: Closed no data, Open no data')
+  await page.keyboard.press('ArrowRight')
+  await expect(status).toHaveText('Tools: Closed 6, Open no data')
 })
 
 test('breaks a line at a gap, keeps a filtered line in its colour, and says when nothing is left', async ({ page }) => {

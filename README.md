@@ -97,7 +97,7 @@ This package replaces `@filipgutica/ui-react` too. Import from `@filipgutica/rea
 | `Select` and its parts | `Select` around native `<option>`s |
 | `DropdownMenu` and its parts | `OverflowMenu` with `items` |
 
-Classes that start with `ui-` start with `fg-` here.
+Class names differ too, so check your own rules against them. For example, `.ui-stat` is `.fg-stat-tile` and `.ui-chart-plot` is `.fg-chart__plot`.
 
 ## Develop
 

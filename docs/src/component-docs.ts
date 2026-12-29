@@ -836,7 +836,7 @@ export const componentGroups: readonly ComponentGroup[] = [
         usage: [
           'Install recharts and react-is, and load charts.css after styles.css.',
           'Pass null for a period with no data. The line breaks there, and View data shows a dash.',
-          'The plot takes focus. The arrow keys move between periods, a screen reader hears the values, and Escape closes the tooltip.',
+          'The plot takes focus. The left and right arrow keys move between periods, a screen reader hears the values, and Escape closes the tooltip.',
           'The key shows the latest value of each line, and its period when that is not the last one.',
           'Render it on the client under a strict policy, because a server writes its sizes as style attributes.',
         ],
@@ -850,8 +850,8 @@ export const componentGroups: readonly ComponentGroup[] = [
         summary: 'The parts of a whole, for each period or each item, with up to three parts.',
         usage: [
           'Use vertical bars for periods. Use horizontal bars for items, which show their totals.',
-          'View data adds a Total column, which counts a gap as zero.',
-          'It takes focus and keys as a line chart does, and needs recharts and charts.css too.',
+          'View data adds a Total column. A total that lacks a part says partial, and a row with no values says no data.',
+          'It takes focus as a line chart does. With horizontal bars, the left arrow key moves down the rows and the right one moves up. It needs recharts, react-is, and charts.css too.',
         ],
         example: 'Open and closed requests, with a total for each workshop.',
         parts: {

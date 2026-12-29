@@ -2,7 +2,7 @@
 
 Every component is a named export of `@filipgutica/react-ui`, of `@filipgutica/react-ui/charts` for [charts](#charts), or of `@filipgutica/react-ui/site` for [project sites](#project-sites). Importing JavaScript never loads CSS, and no component writes a `<style>` element, so they work under `style-src 'self'`.
 
-- Each component passes `className`, `style`, `ref`, `data-*`, `aria-*`, and its element's other native props to the element it draws. `SearchField`, `Checkbox`, `Switch`, and `RadioCard` draw a wrapper: it takes `className` and `style`, and the control takes the rest. `Table` does the same with the box that scrolls. `DataTable` passes them all to the box around its table.
+- Each component outside `/charts` passes `className`, `style`, `ref`, `data-*`, `aria-*`, and its element's other native props to the element it draws. `SearchField`, `Checkbox`, `Switch`, and `RadioCard` draw a wrapper: it takes `className` and `style`, and the control takes the rest. `Table` does the same with the box that scrolls. `DataTable` passes them all to the box around its table.
 - `sm`, `md` (the default), and `lg` are the control sizes. At 800px and below every size has a 44px target. A small filled button still draws 32px inside it.
 - State props are controlled or uncontrolled, as in React: `value` with `onValueChange`, `checked` with `onCheckedChange`, `open` with `onOpenChange`, or a `default*` prop.
 
@@ -278,11 +278,11 @@ import { LineChart } from '@filipgutica/react-ui/charts'
 | `LineChart<K>` | `title`, `headingLevel`: `2` or `3`, `data: { label, [key]: number \| null }[]`, `series: { key, label, slot? }[]`, `formatValue(value)`, `unit`, `note`, `categoryLabel = 'Period'` |
 | `StackedBarChart<K>` | The same, and `orientation = 'vertical'`: `vertical` for a column per period, `horizontal` for a row per item with its total. Then `categoryLabel` is `Item` by default. |
 
-- `null` or a missing value is a gap, and `0` is a value. View data shows a gap as a dash named "no data".
+- `null` or a missing value is a gap, and `0` is a value. View data shows a gap as a dash named "no data". A bar's total that lacks a part says "partial", and one with no parts says "No data".
 - Up to three series. More throws. With no series, such as after a filter, or no rows, the chart keeps its title and says "No data to show."
 - A series' `slot` sets its look: 1 is the accent colour and a solid line, 2 is success and dashed, 3 is warning and dotted. It defaults to the series' position. Set it when a filter can hide other series, so each keeps its look.
 - The legend of a line chart shows each series' latest value, and its period when that is not the last one.
-- The plot takes Tab focus. The arrow keys move between periods, a screen reader hears the values, and Escape hides them. View data has every value in a table.
+- The plot takes Tab focus. The left and right arrow keys move between periods. With horizontal bars, left moves down the rows and right moves up. A screen reader hears each value, or "no data", and Escape hides them. View data has every value in a table.
 - Nothing animates. A server writes `style` attributes for a chart, so render it on the client under a strict policy.
 
 ## VS Code themes
