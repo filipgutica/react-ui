@@ -109,9 +109,9 @@
 
   /* A strip that scrolls sideways fades each edge that hides items; useScrollStrip names them. Mask stops are alpha only: #000 keeps a
    * pixel and transparent hides it. */
-  :is(.fg-tabs__list, .fg-site-header__links)[data-clipped="left"] { mask-image: linear-gradient(to left, #000 calc(100% - var(--space-6)), transparent); }
-  :is(.fg-tabs__list, .fg-site-header__links)[data-clipped="right"] { mask-image: linear-gradient(to right, #000 calc(100% - var(--space-6)), transparent); }
-  :is(.fg-tabs__list, .fg-site-header__links)[data-clipped="both"] { mask-image: linear-gradient(to right, transparent, #000 var(--space-6), #000 calc(100% - var(--space-6)), transparent); }
+  :is(.fg-tabs__list, .fg-site-header__links, .fg-app-header__links)[data-clipped="left"] { mask-image: linear-gradient(to left, #000 calc(100% - var(--space-6)), transparent); }
+  :is(.fg-tabs__list, .fg-site-header__links, .fg-app-header__links)[data-clipped="right"] { mask-image: linear-gradient(to right, #000 calc(100% - var(--space-6)), transparent); }
+  :is(.fg-tabs__list, .fg-site-header__links, .fg-app-header__links)[data-clipped="both"] { mask-image: linear-gradient(to right, transparent, #000 var(--space-6), #000 calc(100% - var(--space-6)), transparent); }
 
   @media (prefers-reduced-motion: reduce) {
     :where([class^="fg-"], [class*=" fg-"]),

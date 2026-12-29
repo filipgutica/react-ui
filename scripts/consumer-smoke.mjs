@@ -1,6 +1,6 @@
 // Installs the packed tarball in an empty app, as a consumer does, then typechecks, builds, and server-renders it.
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -103,15 +103,30 @@ createRoot(document.getElementById('root')!).render(<><SiteHeader project={proje
   run('pnpm', ['exec', 'vite', 'build', '--logLevel', 'error'])
   run('node', ['server.mjs'])
   const assets = () => readdirSync(join(app, 'dist/assets'))
+  // The modules that a build ships, from its source maps.
+  const shipped = () => assets().filter(name => name.endsWith('.js.map')).flatMap(name => JSON.parse(readFileSync(join(app, 'dist/assets', name), 'utf8')).sources)
+  const buildPage = (entry) => {
+    write('index.html', `<!doctype html><title>Consumer</title><div id="root"></div><script type="module" src="/${entry}"></script>`)
+    run('pnpm', ['exec', 'vite', 'build', '--logLevel', 'error', '--sourcemap'])
+    return shipped()
+  }
   if (assets().some(name => name.startsWith('highlight'))) throw new Error('An app without a code block ships the highlighter')
   const css = readdirSync(join(app, 'dist/assets')).filter(name => name.endsWith('.css')).map(name => readFileSync(join(app, 'dist/assets', name), 'utf8')).join('')
   if (!css.includes('.fg-task-row') || !css.includes('--color-accent')) throw new Error('The build lost the stylesheets')
-  write('index.html', readFileSync(join(app, 'index.html'), 'utf8').replace('/main.tsx', '/site.tsx'))
-  run('pnpm', ['exec', 'vite', 'build', '--logLevel', 'error'])
+  buildPage('site.tsx')
   if (!assets().some(name => name.startsWith('highlight'))) throw new Error('The highlighter is not a chunk of its own')
   if (!assets().filter(name => name.endsWith('.css')).some(name => readFileSync(join(app, 'dist/assets', name), 'utf8').includes('.fg-site-header'))) throw new Error('The build lost site.css')
+  const usesTanStack = sources => sources.some(source => source.includes('@tanstack/'))
+  write('table.tsx', `import '@filipgutica/react-ui/styles.css'
+import { createRoot } from 'react-dom/client'
+import { Table } from '@filipgutica/react-ui'
+createRoot(document.getElementById('root')!).render(<Table label="Runs"><tbody><tr><th scope="row">Build</th></tr></tbody></Table>)
+`)
+  if (usesTanStack(buildPage('table.tsx'))) throw new Error('An app with only Table ships TanStack Table')
+  // The check above passes for nothing unless a build with a DataTable shows the library.
+  if (!usesTanStack(buildPage('main.tsx'))) throw new Error('The source maps do not show TanStack Table')
   const isClient = file => /^['"]use client['"]/.test(readFileSync(join(app, 'node_modules/@filipgutica/react-ui/dist', file), 'utf8'))
-  for (const file of ['components/tasks.js', 'components/data-table.js', 'site/capture.js', 'site/site-nav.js']) if (!isClient(file)) throw new Error(`The build lost "use client" in ${file}`)
+  for (const file of ['components/tasks.js', 'components/data-table.js', 'components/app-header.js', 'charts/line-chart.js', 'charts/stacked-bar-chart.js', 'site/capture.js', 'site/site-nav.js']) if (!isClient(file)) throw new Error(`The build lost "use client" in ${file}`)
   // In a client module, a server component would get a reference in place of the boot script's text.
   for (const file of ['index.js', 'site/index.js', 'site/appearance-boot.js', 'site/projects.js']) if (isClient(file)) throw new Error(`${file} must work on a server`)
   // The theme entry is the only one that needs the design system, so the app above runs without it.
@@ -123,9 +138,21 @@ applySemanticTheme({ root: document.documentElement, theme })
 const { appearance } = parseVsCodeTheme({ source: '{ "colors": { "editor.background": "#151515", "editor.foreground": "#eeeeee" } }', fileName: 'a.json' })
 if (appearance !== 'dark') throw new Error('The theme entry lost its mapper')
 `)
-  run('pnpm', ['add', '--ignore-workspace', pin('@filipgutica/design-system').join('@')])
+  // Every build above ran without Recharts, which only the charts entry needs.
+  if (existsSync(join(app, 'node_modules/recharts'))) throw new Error('The package installs Recharts in an app without charts')
+  write('charts.tsx', `import '@filipgutica/react-ui/styles.css'
+import '@filipgutica/react-ui/charts.css'
+import { createRoot } from 'react-dom/client'
+import { LineChart, StackedBarChart } from '@filipgutica/react-ui/charts'
+const data = [{ label: 'Week 9', closed: 3 }, { label: 'Week 10', closed: null }]
+const series = [{ key: 'closed', label: 'Closed' }] as const
+createRoot(document.getElementById('root')!).render(<><LineChart title="Closed" data={data} series={series} /><StackedBarChart title="Closed" data={data} series={series} orientation="horizontal" /></>)
+`)
+  run('pnpm', ['add', '--ignore-workspace', ...['@filipgutica/design-system', 'recharts', 'react-is'].map(name => pin(name).join('@'))])
   run('pnpm', ['exec', 'tsc'])
   run('node', ['theme.mjs'])
+  if (!buildPage('charts.tsx').some(source => source.includes('/recharts/'))) throw new Error('The charts entry lost Recharts')
+  if (!assets().filter(name => name.endsWith('.css')).some(name => readFileSync(join(app, 'dist/assets', name), 'utf8').includes('.fg-chart__plot'))) throw new Error('The build lost charts.css')
   console.log(`Consumer smoke passed with ${tarball}`)
 } finally {
   rmSync(app, { recursive: true, force: true })

@@ -1,10 +1,11 @@
 import {
-  ActionTaskRow, Alert, Badge, Breadcrumbs, Button, Card, CardActions, CardBody, CardFooter, CardHeader, CardTitle, Checkbox, ChipGroup, CodeBlock,
+  ActionTaskRow, Alert, AppHeader, Badge, Breadcrumbs, Button, Card, CardActions, CardBody, CardFooter, CardHeader, CardTitle, Checkbox, ChipGroup, CodeBlock,
   DataTable, Dialog, DialogBody, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, Example, Field,
-  Figure, ImageViewer, Input, Kbd, OverflowMenu, Progress, QuickEntry, RadioCard, RadioCardGroup, Score, SearchField, SegmentedControl, Select,
-  Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle, SheetTrigger, Slider, StatTile, Surface, Switch, Table, Tabs, TabsContent, TabsList, TabsTrigger,
+  Figure, ImageViewer, Input, Kbd, OverflowMenu, Progress, QuickEntry, RadioCard, RadioCardGroup, Score, SearchField, SectionHeader, SegmentedControl, Select,
+  Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle, SheetTrigger, Slider, Sparkline, StatTile, StatusLine, Surface, Switch, Table, Tabs, TabsContent, TabsList, TabsTrigger,
   TaskList, TaskRow, Textarea, ToggleButton, UndoBar,
 } from '@filipgutica/react-ui'
+import { LineChart, StackedBarChart } from '@filipgutica/react-ui/charts'
 import { Capture, CommandList, Prose, SiteAppearancePicker, SiteHeader, SiteNav, SkipLink, Steps } from '@filipgutica/react-ui/site'
 import type { ReactElement } from 'react'
 
@@ -222,6 +223,32 @@ export const sandboxes: Readonly<Record<string, Sandbox>> = {
   'quick-entry': sandbox(
     { label: text('Label', 'New task'), addLabel: text('Button', 'Add'), busy: toggle('Busy') },
     ({ label = '', ...props }) => <QuickEntry label={label} placeholder={label} onAdd={() => {}} {...props} />,
+  ),
+  'app-header': sandbox(
+    { brand: needText('Name', 'Workshop desk'), many: toggle('Six pages') },
+    ({ brand, many }) => <AppHeader brand={brand} brandHref="#/sandbox/app-header" navLabel="Example pages" links={[{ label: 'Overview', href: '#/sandbox/app-header', current: true }, { label: 'Requests', href: '#/sandbox/section-header' }, ...many ? [{ label: 'Workshops', href: '#/sandbox/card' }, { label: 'Equipment', href: '#/sandbox/table' }, { label: 'Reports', href: '#/sandbox/line-chart' }, { label: 'Settings', href: '#/sandbox/switch' }] : []]} />,
+  ),
+  'section-header': sandbox(
+    { title: needText('Title', 'Open requests'), meta: text('Meta', '1 to 7 March'), action: toggle('Action', true), status: toggle('Status', true) },
+    ({ action, status, ...props }) => <SectionHeader actions={action && <Button size="sm" variant="secondary">Export</Button>} {...props}>{status && <StatusLine tone="info">Two workshops reported today.</StatusLine>}</SectionHeader>,
+  ),
+  'status-line': sandbox(
+    { tone: needChoice('Tone', ['success', 'info', 'warning', 'danger']), message: text('Message', 'All three workshops reported today.') },
+    ({ tone, message }) => <StatusLine tone={tone}>{message}</StatusLine>,
+  ),
+  'sparkline': sandbox(
+    { label: needText('Period', 'Daily, 1 to 7 March'), gap: toggle('Gap', true) },
+    ({ label, gap }) => <Sparkline label={label} values={[3, 4, gap ? null : 2, 0, 5, 6, 7]} />,
+  ),
+  'line-chart': sandbox(
+    { title: needText('Title', 'Requests closed'), note: text('Note', ''), second: toggle('Second line', true), gap: toggle('Gap', true) },
+    ({ second, gap, ...props }) => second
+      ? <LineChart series={[{ key: 'north', label: 'North' }, { key: 'south', label: 'South' }]} data={[{ label: 'Week 7', north: 11, south: 5 }, { label: 'Week 8', north: 6, south: gap ? null : 7 }, { label: 'Week 9', north: 9, south: 12 }]} {...props} />
+      : <LineChart series={[{ key: 'north', label: 'North' }]} data={[{ label: 'Week 7', north: 11 }, { label: 'Week 8', north: gap ? null : 6 }, { label: 'Week 9', north: 9 }]} {...props} />,
+  ),
+  'stacked-bar-chart': sandbox(
+    { title: needText('Title', 'Requests'), orientation: choose('Direction', ['vertical', 'horizontal'], 'vertical'), note: text('Note', '') },
+    props => <StackedBarChart series={[{ key: 'closed', label: 'Closed' }, { key: 'open', label: 'Open' }]} data={[{ label: 'North', closed: 28, open: 9 }, { label: 'South', closed: 24, open: 7 }]} {...props} />,
   ),
   'stat-tile': sandbox(
     { label: text('Label', 'Today'), value: range('Value', 0, 20, 5), context: text('Context', '2 overdue'), current: toggle('Current') },

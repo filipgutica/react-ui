@@ -1,6 +1,6 @@
 # API
 
-Every component is a named export of `@filipgutica/react-ui`, or of `@filipgutica/react-ui/site` for [project sites](#project-sites). Importing JavaScript never loads CSS, and no component writes a `<style>` element, so they work under `style-src 'self'`.
+Every component is a named export of `@filipgutica/react-ui`, of `@filipgutica/react-ui/charts` for [charts](#charts), or of `@filipgutica/react-ui/site` for [project sites](#project-sites). Importing JavaScript never loads CSS, and no component writes a `<style>` element, so they work under `style-src 'self'`.
 
 - Each component passes `className`, `style`, `ref`, `data-*`, `aria-*`, and its element's other native props to the element it draws. `SearchField`, `Checkbox`, `Switch`, and `RadioCard` draw a wrapper: it takes `className` and `style`, and the control takes the rest. `Table` does the same with the box that scrolls. `DataTable` passes them all to the box around its table.
 - `sm`, `md` (the default), and `lg` are the control sizes. At 800px and below every size has a 44px target. A small filled button still draws 32px inside it.
@@ -16,7 +16,7 @@ Every component is a named export of `@filipgutica/react-ui`, or of `@filipgutic
 | `QuickEntry` | `label`, `onAdd(text)`, `value`, `defaultValue`, `onValueChange(text)`, `placeholder`, `addLabel = 'Add'`, `busy`, `inputRef`, `inputProps`, `children` |
 | `ChipGroup<T>` | `label`, `items: { value, label, detail?, dateTime?, disabled? }[]`, `value`, `defaultValue`, `onValueChange(value)`, `disabled` |
 | `StatTiles` | A grid for tiles: two to a row on phones. |
-| `StatTile` | `label`, `value`, `unit`, `context`, `icon`, `current`, and one of `href`, `onClick`, or `asChild` |
+| `StatTile` | `label`, `value`, `unit`, `context`, `trend`, `icon`, `current`, and one of `href`, `onClick`, or `asChild` |
 | `UndoBar` | `open`, `onOpenChange(open)`, `message`, `onUndo()`, `undoLabel = 'Undo'`, `duration = 10000` |
 | `SearchField` | `label`, `value`, `defaultValue`, `onValueChange(text)`, `size`, `invalid`, `shortcut`, and native input props. `shortcut` shows a key and names it for a screen reader. Your page handles the key. |
 
@@ -86,6 +86,8 @@ For due presets, make "No date" the first item. It is the reset: select it at th
 
 `href` draws a link and `current` sets `aria-current="page"`. `onClick` draws a button and `current` sets `aria-pressed`. `asChild` draws your router's link: `<StatTile asChild label="Today" value={3}><Link to="/today" /></StatTile>`. With none of them the tile is static.
 
+`trend` takes a [`Sparkline`](#sparkline), at the foot of the tile. A tile that is a link or a button reads it too, so put no other control in it.
+
 ### UndoBar
 
 Keep it mounted and set `open`. It announces `message`, calls `onOpenChange(false)` after `duration` milliseconds, and pauses while the pointer or focus is on it or the page is hidden. A new `message` restarts the time. Undo calls `onUndo`, then `onOpenChange(false)`, and the button leaves the page, so move focus in `onUndo` when the reader needs it, such as to the restored row.
@@ -144,6 +146,10 @@ Keep it mounted and set `open`. It announces `message`, calls `onOpenChange(fals
 | --- | --- |
 | `Alert` | `tone = 'neutral'`: `neutral`, `info`, `success`, `warning`, `danger`. `danger` is `role="alert"`; the others are `role="status"`. |
 | `Badge` | `tone`, as for `Alert` |
+| `StatusLine` | `tone`: `info`, `success`, `warning`, `danger`. The state of a page or a section, as one sentence in `children`. An icon names the tone. It is not a live region: use `Alert` for news. |
+| `AppHeader` | `brand`, `brandHref = '/'`, `links: { label, href, current? }[]`, `navLabel = 'Primary'`, `mainId = 'main'`. See [AppHeader](#appheader). |
+| `SectionHeader` | `title`, `level = 2`: `1` or `2`, `id`, `actions`, `meta`, and `children` between the title and `meta`, such as a `StatusLine`. `id` goes on the heading. |
+| `Sparkline` | `values: (number \| null)[]`, `label`. See [Sparkline](#sparkline). |
 | `Surface` | `padding = 'default'`: `none`, `compact`, `default`. `asChild`. A plain panel, drawn as a `<section>`. For a title, actions, or a footer, use `Card`. |
 | `Card` | Parts: `Card`, `CardHeader`, `CardTitle` (an `h3`; `asChild` for another level), `CardActions`, `CardBody`, `CardFooter`. Actions that do not fit beside the title wrap under it. |
 | `Tabs` | Parts: `Tabs` (`value`, `defaultValue`, `onValueChange`, `activationMode`, `orientation`), `TabsList` (`label`, `size`, `loop`), `TabsTrigger` (`value`), `TabsContent` (`value`, `forceMount`). Each takes `asChild`. The arrow keys pass disabled tabs and follow the page's direction. A list that does not fit scrolls sideways, fades the edges that hide tabs, and keeps the selected tab in view. |
@@ -156,6 +162,21 @@ Keep it mounted and set `open`. It announces `message`, calls `onOpenChange(fals
 | `Kbd` | One key, as its text |
 | `CodeBlock` | `code`, `language = 'text'`, `title`, `copyable = true`, `lineNumbers`, `wrap`, `variant = 'default'`: `default`, `compact`, `embedded`. `actions` |
 | `Example` | `code`, `language = 'text'`, `caption`, and the live preview as `children` |
+
+### AppHeader
+
+The header of a small app, with six pages at most. It starts with a skip link, so give the page's `<main>` the id in `mainId`. Pages that do not fit scroll sideways, and the open one stays in view. A project site takes `SiteHeader` instead.
+
+```tsx
+<AppHeader brand="Workshop desk" links={[{ label: 'Overview', href: '/', current: true }, { label: 'Requests', href: '/requests' }]} />
+<main id="main">…</main>
+```
+
+### Sparkline
+
+- `null` is a gap that keeps its place, and `0` is a value. A value with a gap on both sides is a dot. The scale includes zero.
+- `label` is the period, such as "Daily, 1 to 7 March". It shows under the line. A screen reader hears it with the number of gaps.
+- It shows no values, so put a chart or a table with them on the page.
 
 ### Table
 
@@ -235,6 +256,34 @@ As with `Table`, the box reaches 8px past its place on both sides, and a narrow 
 ### useActiveSection
 
 `useActiveSection({ targetIds })` gives the id of the section that the reader is in. It follows scrolling, and the page's `scroll-padding-top`. `SiteNav` uses it for `#id` links.
+
+## Charts
+
+`@filipgutica/react-ui/charts` draws with [Recharts](https://recharts.github.io). Install `recharts` and `react-is`, and import `charts.css` after `styles.css`. An app without charts needs none of them.
+
+```tsx
+import '@filipgutica/react-ui/charts.css'
+import { LineChart } from '@filipgutica/react-ui/charts'
+
+<LineChart
+  title="Closed each week"
+  categoryLabel="Week"
+  data={[{ label: 'Week 9', north: 12, south: 7 }, { label: 'Week 10', north: null, south: 9 }]}
+  series={[{ key: 'north', label: 'North' }, { key: 'south', label: 'South' }]}
+/>
+```
+
+| Component | Props |
+| --- | --- |
+| `LineChart<K>` | `title`, `headingLevel`: `2` or `3`, `data: { label, [key]: number \| null }[]`, `series: { key, label, slot? }[]`, `formatValue(value)`, `unit`, `note`, `categoryLabel = 'Period'` |
+| `StackedBarChart<K>` | The same, and `orientation = 'vertical'`: `vertical` for a column per period, `horizontal` for a row per item with its total. Then `categoryLabel` is `Item` by default. |
+
+- `null` or a missing value is a gap, and `0` is a value. View data shows a gap as a dash named "no data".
+- Up to three series. More throws. With no series, such as after a filter, or no rows, the chart keeps its title and says "No data to show."
+- A series' `slot` sets its look: 1 is the accent colour and a solid line, 2 is success and dashed, 3 is warning and dotted. It defaults to the series' position. Set it when a filter can hide other series, so each keeps its look.
+- The legend of a line chart shows each series' latest value, and its period when that is not the last one.
+- The plot takes Tab focus. The arrow keys move between periods, a screen reader hears the values, and Escape hides them. View data has every value in a table.
+- Nothing animates. A server writes `style` attributes for a chart, so render it on the client under a strict policy.
 
 ## VS Code themes
 

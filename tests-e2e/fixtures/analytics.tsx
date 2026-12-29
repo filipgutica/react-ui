@@ -1,0 +1,35 @@
+import './analytics.css'
+
+import { AppHeader, SectionHeader, SegmentedControl, Sparkline, StatTile, StatTiles, StatusLine } from '@filipgutica/react-ui'
+import { LineChart, StackedBarChart } from '@filipgutica/react-ui/charts'
+import { useState } from 'react'
+
+const pages = ['Overview', 'Requests', 'Workshops', 'Equipment', 'Reports', 'Settings']
+const days = [3, 4, null, 0, 5, 6, 7].map((north, index) => ({ label: `${index + 1} March`, north, south: index < 5 ? index + 2 : null }))
+const series = [{ key: 'north', label: 'North workshop', slot: 1 }, { key: 'south', label: 'South workshop', slot: 2 }] as const
+
+/** An analytics page: the app's header, a page title with its status, tiles with trends, and charts with a filter. */
+export function Analytics() {
+  const [shown, setShown] = useState<'both' | 'south' | 'none'>('both')
+  const lines = shown === 'both' ? series : shown === 'south' ? series.slice(1) : []
+  return (
+    <>
+      <AppHeader brand="Workshop desk" links={pages.map((label, index) => ({ label, href: `#/${label.toLowerCase()}`, current: index === 0 }))} />
+      {/* The fixture page is a main already. */}
+      <div id="main" className="analytics">
+        <SectionHeader level={1} title="Overview" meta="1 to 7 March" actions={<SegmentedControl label="Workshops" size="sm" value={shown} onValueChange={setShown} items={[{ value: 'both', label: 'Both' }, { value: 'south', label: 'South' }, { value: 'none', label: 'None' }]} />}>
+          <StatusLine tone="warning">One workshop sent no report on 3 March.</StatusLine>
+        </SectionHeader>
+        <StatTiles>
+          <StatTile label="Closed" value={25} context="6 of 7 days recorded" href="#/requests" trend={<Sparkline label="Daily, 1 to 7 March" values={days.map(({ north }) => north)} />} />
+          <StatTile label="Late" value={0} context="No change vs prior 7 days" trend={<Sparkline label="Daily, 1 to 7 March" values={[0, 0, 0, 0, 0, 0, 0]} />} />
+        </StatTiles>
+        <div className="analytics-charts">
+          <LineChart title="Closed each day" data={days} series={lines} unit="Requests" categoryLabel="Day" note="A gap is a day with no report." />
+          <StackedBarChart title="Requests each week" data={[{ label: 'Week 9', open: 4, closed: 9 }]} series={[{ key: 'closed', label: 'Closed' }, { key: 'open', label: 'Open' }]} />
+          <StackedBarChart title="Requests by workshop" orientation="horizontal" categoryLabel="Workshop" data={[{ label: 'North', open: 9, closed: 28 }, { label: 'Tools', open: null, closed: 6 }]} series={[{ key: 'closed', label: 'Closed' }, { key: 'open', label: 'Open' }]} />
+        </div>
+      </div>
+    </>
+  )
+}

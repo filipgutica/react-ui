@@ -16,8 +16,10 @@ export const prerender = (pages: Readonly<Record<string, ReactElement>>): Plugin
 export const alias = [
   { find: '@filipgutica/react-ui/styles.css', replacement: dist('styles.css') },
   { find: '@filipgutica/react-ui/site.css', replacement: dist('site.css') },
+  { find: '@filipgutica/react-ui/charts.css', replacement: dist('charts.css') },
   { find: '@filipgutica/react-ui/tokens.css', replacement: dist('tokens.css') },
   { find: /^@filipgutica\/react-ui\/site$/, replacement: dist('site/index.js') },
+  { find: /^@filipgutica\/react-ui\/charts$/, replacement: dist('charts/index.js') },
   { find: /^@filipgutica\/react-ui\/theme$/, replacement: dist('theme/index.js') },
   { find: /^@filipgutica\/react-ui$/, replacement: dist('index.js') },
 ]

@@ -4,6 +4,7 @@ import { useId } from 'react'
 import type { ComponentProps, ReactNode } from 'react'
 
 import { cx } from '../lib/cx.js'
+import { ErrorIcon, InfoIcon, SuccessIcon, WarningIcon } from '../lib/icons.js'
 import { Slot } from '../lib/slot.js'
 import type { Tone } from '../lib/types.js'
 
@@ -21,6 +22,24 @@ export interface BadgeProps extends ComponentProps<'span'> {
 
 export function Badge({ className, tone = 'neutral', ...props }: BadgeProps) {
   return <span data-slot="badge" data-tone={tone} className={cx('fg-badge', className)} {...props} />
+}
+
+const statusIcons = { info: InfoIcon, success: SuccessIcon, warning: WarningIcon, danger: ErrorIcon }
+const statusNames = { info: 'Note', success: 'OK', warning: 'Warning', danger: 'Error' }
+
+export interface StatusLineProps extends ComponentProps<'p'> {
+  tone: Exclude<Tone, 'neutral'>
+}
+
+/** The state of a page or a section in one sentence. An icon repeats the tone in its shape and its name. */
+export function StatusLine({ className, tone, children, ...props }: StatusLineProps) {
+  const Icon = statusIcons[tone]
+  return (
+    <p data-slot="status-line" data-tone={tone} className={cx('fg-status-line', className)} {...props}>
+      <span role="img" aria-label={statusNames[tone]} className="fg-status-line__icon"><Icon /></span>
+      <span>{children}</span>
+    </p>
+  )
 }
 
 export interface SurfaceProps extends ComponentProps<'section'> {

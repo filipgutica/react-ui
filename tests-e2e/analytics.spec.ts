@@ -1,0 +1,73 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test } from '@playwright/test'
+import type { Page } from '@playwright/test'
+
+const figure = (page: Page, name: string) => page.getByRole('figure', { name })
+/** The drawing of a chart, which takes focus. */
+const plot = (page: Page, name: string) => figure(page, name).locator('.recharts-surface').first()
+
+test.beforeEach(async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/?example=analytics')
+  await expect(plot(page, 'Closed each day')).toBeVisible()
+})
+test.afterEach(async ({ page }) => {
+  expect(await page.evaluate(() => window.violations)).toEqual([])
+})
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`fits every width and is accessible in ${colorScheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
+    for (const summary of await page.getByText('View data', { exact: true }).all()) await summary.click()
+    for (const width of [1280, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 })
+      expect((await new AxeBuilder({ page }).analyze()).violations.map(({ id, nodes }) => [id, nodes.map(node => node.target)]), `${width}px`).toEqual([])
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${width}px`).toBeLessThanOrEqual(width)
+    }
+  })
+}
+
+test('reads each period with the arrow keys, says when one has no data, and goes quiet on Escape', async ({ page }) => {
+  const status = figure(page, 'Closed each day').getByRole('status')
+  await plot(page, 'Closed each day').focus()
+  await expect(plot(page, 'Closed each day')).toHaveCSS('outline-style', 'solid')
+  await page.keyboard.press('ArrowRight')
+  await expect(status).toHaveText(/^2 March: North workshop 4, South workshop 3$/)
+  await page.keyboard.press('ArrowRight')
+  await expect(status).toHaveText(/^3 March: .*South workshop 4$/)
+  await page.keyboard.press('ArrowRight')
+  await expect(status).toHaveText(/^4 March: North workshop 0, South workshop 5$/)
+  await page.keyboard.press('Escape')
+  await expect(status).toBeEmpty()
+})
+
+test('breaks a line at a gap, keeps a filtered line in its colour, and says when nothing is left', async ({ page }) => {
+  const chart = figure(page, 'Closed each day')
+  const line = chart.locator('.recharts-line-curve')
+  // Two runs, so the path moves twice.
+  expect((await line.first().getAttribute('d'))!.match(/M/g)).toHaveLength(2)
+  const green = await line.nth(1).evaluate(element => getComputedStyle(element).stroke)
+  await page.getByRole('button', { name: 'South' }).click()
+  await expect(line).toHaveCount(1)
+  await expect(line).toHaveCSS('stroke', green)
+  await page.getByRole('button', { name: 'None' }).click()
+  await expect(chart).toHaveText('Closed each dayNo data to show.')
+})
+
+test('names a lone period once under the axis', async ({ page }) => {
+  await expect(figure(page, 'Requests each week').locator('.recharts-cartesian-axis-tick-label', { hasText: 'Week' })).toHaveText(['Week 9'])
+})
+
+test('gets past the header, and keeps every page of it within reach', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 })
+  const nav = page.getByRole('navigation', { name: 'Primary' })
+  await expect(nav).toHaveAttribute('data-clipped', 'right')
+  await nav.getByRole('link', { name: 'Equipment' }).focus()
+  // From the keyboard, because a strip that moves under a pointer would lose the click.
+  await page.keyboard.press('Shift+Tab')
+  await page.keyboard.press('Tab')
+  await expect(nav.getByRole('link', { name: 'Equipment' })).toBeInViewport({ ratio: 1 })
+  await page.getByRole('link', { name: 'Skip to content' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#main')).toBeFocused()
+})
