@@ -138,20 +138,14 @@ const inGroups = <R,>(rows: readonly R[], groupOf: (row: R) => DataTableGroup): 
   return [...groups.values()]
 }
 
-/** A band for each run of rows that share a group, in the order of the rows. The key stays with a group whatever its rows are. */
-const inRuns = <R,>(rows: readonly R[], groupOf: (row: R) => DataTableGroup): (DataTableGroup & { key: string, rows: R[] })[] => {
-  const runs: (DataTableGroup & { key: string, rows: R[] })[] = []
-  const seen = new Map<string, number>()
+/** A band for each run of rows that share a group, in the order of the rows. */
+const inRuns = <R,>(rows: readonly R[], groupOf: (row: R) => DataTableGroup): (DataTableGroup & { rows: R[] })[] => {
+  const runs: (DataTableGroup & { rows: R[] })[] = []
   for (const row of rows) {
-    const { id, label } = groupOf(row)
+    const group = groupOf(row)
     const last = runs.at(-1)
-    if (last?.id === id) {
-      last.rows.push(row)
-      continue
-    }
-    const nth = seen.get(id) ?? 0
-    seen.set(id, nth + 1)
-    runs.push({ id, label, key: `${nth} ${id}`, rows: [row] })
+    if (last?.id === group.id) last.rows.push(row)
+    else runs.push({ ...group, rows: [row] })
   }
   return runs
 }
@@ -250,8 +244,7 @@ export function DataTable<T extends object>({
   const load = useRef(onLoadMore)
   useEffect(() => { load.current = onLoadMore })
   const waits = loadOnScroll && more && !loading && !error
-  // React draws a row again when its id or its band changes. The observer has to follow the new element.
-  const tail = (groups ?? [{ key: '', rows }]).flatMap(({ key, rows }) => rows.map(({ id }) => `${key} ${id}`)).slice(-ROWS_AHEAD).join('\n')
+  const tail = JSON.stringify(rows.slice(-ROWS_AHEAD).map(({ id }) => id))
   useEffect(() => {
     if (!waits || typeof IntersectionObserver === 'undefined') return
     const observer = new IntersectionObserver((entries) => {
@@ -284,7 +277,7 @@ export function DataTable<T extends object>({
     const selected = id === selectedId || undefined
     const items = hydrated ? actions.get(id) ?? [] : []
     return (
-      <tr key={id} role="row" data-row="" className={onRowOpen && 'fg-data-table__row'} aria-selected={selected}>
+      <tr key={`row ${id}`} role="row" data-row="" className={onRowOpen && 'fg-data-table__row'} aria-selected={selected}>
         {columns.map((column) => {
           const numeric = column.numeric ? '' : undefined
           if (column !== rowHeader) return <td key={column.id} role="cell" data-label={column.headerHidden ? undefined : column.header} data-numeric={numeric}>{column.cell(original)}</td>
@@ -376,13 +369,19 @@ export function DataTable<T extends object>({
             {hasActions ? <th role="columnheader" scope="col" className="fg-data-table__head fg-data-table__actions">Actions</th> : null}
           </tr>
         </thead>
-        {groups?.map(group => (
-          <tbody key={group.key} role="rowgroup">
-            <tr role="row"><th role="rowheader" scope="rowgroup" colSpan={width} className="fg-data-table__group"><span className="fg-data-table__group-label">{group.label}</span></th></tr>
-            {group.rows.map(drawRow)}
-          </tbody>
-        ))}
-        {!groups && rows.length > 0 ? <tbody role="rowgroup">{rows.map(drawRow)}</tbody> : null}
+        {/* One body for every group, so a row that moves to another one keeps what is typed in it. */}
+        {rows.length > 0
+          ? (
+              <tbody role="rowgroup">
+                {groups
+                  ? groups.flatMap(group => [
+                      <tr key={`group ${group.rows[0]!.id}`} role="row"><th role="rowheader" scope="colgroup" colSpan={width} className="fg-data-table__group"><span className="fg-data-table__group-label">{group.label}</span></th></tr>,
+                      ...group.rows.map(drawRow),
+                    ])
+                  : rows.map(drawRow)}
+              </tbody>
+            )
+          : null}
         {message ? <tbody role="rowgroup"><tr role="row"><td role="cell" colSpan={width} className="fg-data-table__empty"><div role={failed ? 'alert' : undefined} className="fg-data-table__message">{message}</div></td></tr></tbody> : null}
       </Table>
         {parts || failed || filtering ? <div className={paged ? 'fg-data-table__footer' : 'fg-sr-only'}>

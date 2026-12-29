@@ -13,8 +13,9 @@
   .fg-data-table .fg-table__table :is(.fg-data-table__head, .fg-data-table__group) { position: sticky; top: 0; z-index: 3; height: var(--fg-data-table-head); padding-block: 0; background-color: var(--fg-data-table-surface, var(--color-bg)); }
   /* Over a row's own controls, and under an open menu. */
   .fg-data-table .fg-table__table .fg-data-table__group { top: var(--fg-data-table-head); z-index: 2; height: var(--fg-data-table-group); background: var(--color-surface-muted); font-weight: var(--weight-medium); }
-  /* The band is the edge under the column names, so they draw no line. */
+  /* The band is the edge under the column names, and under the last row of a group, so they draw no line. */
   .fg-data-table[data-grouped] .fg-table__table thead th { background-image: none; }
+  .fg-data-table .fg-table__table tbody tr:has(+ tr > .fg-data-table__group) { --fg-table-line: transparent; }
   .fg-data-table__group-label { position: sticky; inset-inline-start: var(--space-2); }
   .fg-data-table .fg-data-table__empty { color: var(--color-muted); }
   .fg-data-table__message { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }

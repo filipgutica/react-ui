@@ -152,6 +152,16 @@ describe('groups', () => {
     expect((screen.getByRole('textbox', { name: 'Note for b' }) as HTMLInputElement).value).toBe('draft')
   })
 
+  it('keeps what a row holds when a server takes away the group before it', async () => {
+    const drafts = [...columns, { id: 'note', header: 'Note', cell: (item: Item) => <input aria-label={`Note for ${item.id}`} /> }]
+    const server = (data: Item[]) => draw({ manual: true, data, columns: drafts, groupBy: item => ({ id: item.day, label: `[${item.day}]` }) })
+    const { rerender } = render(server(items.slice(0, 3)))
+    await userEvent.type(screen.getByRole('textbox', { name: 'Note for c' }), 'draft')
+    rerender(server(items.slice(1, 3)))
+    expect(order()).toBe('[Mon] b [Tue] c')
+    expect((screen.getByRole('textbox', { name: 'Note for c' }) as HTMLInputElement).value).toBe('draft')
+  })
+
   it('keeps the order of a server, with a heading for each run of a group', () => {
     render(draw({ manual: true, data: items.slice(0, 3), groupBy: item => ({ id: item.day, label: `[${item.day}]` }) }))
     expect(order()).toBe('[Tue] a [Mon] b [Tue] c')
