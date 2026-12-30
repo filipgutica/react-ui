@@ -193,7 +193,7 @@ The header of a small app, with six pages at most. It starts with a skip link, s
   items={[{ value: 'north', label: 'North', amount: 28 }, { value: 'tools', label: 'Tools', amount: 6 }, { value: 'annex', label: 'Annex', amount: null }]} />
 ```
 
-- The bars share one scale from zero, and keep the order of `items`. `null` says `emptyLabel` and has no bar. `0` shows its value and an empty bar.
+- Amounts are zero or more. The bars share one scale from zero, and keep the order of `items`. `null` says `emptyLabel` and has no bar. `0` shows its value and an empty bar.
 - With `onValueChange` each row is a button that filters what is beside it. The one in `value` is on. Without it the rows are plain text.
 - `total` is a first row without a bar, for the whole or to clear the filter.
 - The rows reach 8px past the list on both sides, so put it where there is that much room.

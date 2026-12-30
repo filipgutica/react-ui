@@ -83,6 +83,11 @@ test('filters a chart from a bar list, with a target a finger can hit, and text 
   for (const row of await list.getByRole('button').all()) expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(24)
   const [text, strip] = [(await south.locator('.fg-bar-list__label').boundingBox())!, (await page.locator('.fg-coverage-strip').boundingBox())!]
   expect(Math.abs(text.x - strip.x)).toBeLessThanOrEqual(0.5)
+  // In forced colours the selected row still shows where focus is.
+  await page.emulateMedia({ forcedColors: 'active' })
+  await expect(south).toHaveCSS('outline-style', 'solid')
+  await south.evaluate((row: HTMLElement) => row.blur())
+  await expect(south).toHaveCSS('outline-style', 'none')
 })
 
 test('names a lone period once under the axis', async ({ page }) => {

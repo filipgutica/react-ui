@@ -69,18 +69,18 @@ describe('CoverageStrip', () => {
 
 describe('BarList', () => {
   const items = [{ value: 'north', label: 'North', amount: 8 }, { value: 'tools', label: 'Tools', amount: 0 }, { value: 'south', label: 'South', amount: 2 }, { value: 'annex', label: 'Annex', amount: null }]
-  const widths = (container: HTMLElement) => [...container.querySelectorAll<HTMLElement>('.fg-bar-list__bar')].map(bar => bar.style.inlineSize)
+  const widths = (container: HTMLElement) => [...container.querySelectorAll('.fg-bar-list__bar')].map(bar => Number(bar.getAttribute('width')))
 
   it('scales bars to the largest item, not the total, and tells zero from no data', () => {
     const { container } = render(<BarList label="By workshop" total={{ value: 'all', label: 'All', amount: 10 }} items={items} formatValue={amount => `${amount} h`} />)
     expect(screen.getAllByRole('listitem').map(row => row.textContent)).toEqual(['All 10 h', 'North 8 h', 'Tools 0 h', 'South 2 h', 'Annex No data'])
-    expect(widths(container)).toEqual(['100%', '0%', '25%'])
+    expect(widths(container)).toEqual([100, 0, 25])
     expect(screen.queryByRole('button')).toBeNull()
   })
 
   it('draws empty bars when every amount is zero', () => {
     const { container } = render(<BarList label="By workshop" items={items.slice(1, 2)} />)
-    expect(widths(container)).toEqual(['0%'])
+    expect(widths(container)).toEqual([0])
   })
 
   it('filters from the keyboard, and stays quiet for the row that is on', async () => {

@@ -7,7 +7,7 @@ import { cx } from '../lib/cx.js'
 export interface BarListItem<T extends string = string> {
   value: T
   label: string
-  /** `null` is no data, which has no bar. 0 is a value. */
+  /** Zero or more. `null` is no data, which has no bar. 0 is a value. */
   amount: number | null
 }
 
@@ -38,7 +38,8 @@ export function BarList<T extends string = string>({
         {' '}
         <span className="fg-bar-list__value">{amount === null ? emptyLabel : formatValue(amount)}</span>
         {bar && amount !== null
-          ? <span className="fg-bar-list__track" aria-hidden="true"><span className="fg-bar-list__bar" style={{ inlineSize: `${top > 0 ? (Math.max(0, amount) / top) * 100 : 0}%` }} /></span>
+          // The width is an attribute, because a strict style policy drops a server's style attributes.
+          ? <svg className="fg-bar-list__track" aria-hidden="true" viewBox="0 0 100 1" preserveAspectRatio="none"><rect className="fg-bar-list__bar" width={top > 0 ? (Math.max(0, amount) / top) * 100 : 0} height={1} /></svg>
           : null}
       </>
     )
@@ -51,7 +52,8 @@ export function BarList<T extends string = string>({
     )
   }
   return (
-    <ul data-slot="bar-list" aria-label={label} className={cx('fg-bar-list', className)} {...props}>
+    // Safari drops the role of a list without markers.
+    <ul role="list" data-slot="bar-list" aria-label={label} className={cx('fg-bar-list', className)} {...props}>
       {total ? row(total, false) : null}
       {items.map(item => row(item, true))}
     </ul>
