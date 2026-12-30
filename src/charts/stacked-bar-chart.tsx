@@ -42,6 +42,7 @@ export function StackedBarChart<K extends string>({
   const horizontal = orientation === 'horizontal'
   const height = horizontal ? Math.max(data.length * ROW_HEIGHT, MIN_ROWS_HEIGHT) : undefined
   const parts = stack<ChartRow<K>, K>().keys(series.map(({ key }) => key)).value((row, key) => valueOf(row, key) ?? 0).offset(stackOffsetDiverging)([...data])
+  const ends = parts.flatMap((part) => part.flatMap(([from, to]) => [from, to]))
   // A measured row of nothing but zeros keeps a mark on the baseline, from its first measured part, so it differs from a gap.
   const zeroMarks = data.map((row) => (series.some(({ key }) => valueOf(row, key)) ? undefined : series.find(({ key }) => valueOf(row, key) === 0)?.key))
 
@@ -58,7 +59,7 @@ export function StackedBarChart<K extends string>({
           title={title}
           description={`Stacked bar chart, ${series.map((item) => item.label).join(' and ')}, ${data.length} ${categoryLabel.toLowerCase()}s. Use the ${horizontal ? 'up and down' : 'left and right'} arrow keys to move between them, or turn on View data.`}
           format={formatValue}
-          values={parts.flatMap((part) => part.flatMap(([from, to]) => [from, to]))}
+          values={ends}
           category="band"
           rows={height === undefined ? undefined : { height, end: (row) => totalText(row, series, formatValue) ?? 'No data' }}
         >
@@ -67,6 +68,8 @@ export function StackedBarChart<K extends string>({
             const bar = (row: number, from: number, to: number) => horizontal
               ? { x: Math.min(from, to), y: at(row) - thickness / 2, width: Math.abs(to - from), height: thickness }
               : { x: at(row) - thickness / 2, y: Math.min(from, to), width: thickness, height: Math.abs(to - from) }
+            // Toward the bars, which are all on the other side when every value is negative.
+            const zeroEnd = along(0) + ZERO_MARK * (horizontal ? 1 : -1) * (Math.min(...ends) < 0 && Math.max(...ends) === 0 ? -1 : 1)
             return parts.map((part, index) => {
               const item = series[index]
               if (!item) return null
@@ -74,7 +77,7 @@ export function StackedBarChart<K extends string>({
                 <g key={item.key} className={`fg-chart__bar ${seriesClass(item, index)}`}>
                   {part.map(([from, to], row) => {
                     if (from !== to) return <rect key={row} {...bar(row, along(from), along(to))} rx={2} />
-                    return zeroMarks[row] === item.key ? <rect key={row} className="fg-chart__zero" {...bar(row, along(0), along(0) + (horizontal ? ZERO_MARK : -ZERO_MARK))} /> : null
+                    return zeroMarks[row] === item.key ? <rect key={row} className="fg-chart__zero" {...bar(row, along(0), zeroEnd)} /> : null
                   })}
                 </g>
               )

@@ -130,3 +130,10 @@ it('View data follows a filter when two rows share a label', () => {
   rerender(chart([day('Tue', 3)]))
   expect(within(screen.getByRole('table')).getAllByRole('row').map(row => row.textContent)).toEqual(['PeriodNorth', 'Tue3'])
 })
+
+it('keeps the mark of a measured zero inside a plot whose other bars are negative', () => {
+  sizePlots()
+  const { container } = render(<StackedBarChart title="Change" orientation="horizontal" data={[{ label: 'W1', north: -5 }, { label: 'W2', north: 0 }]} series={series.slice(0, 1)} />)
+  const mark = container.querySelector('.fg-chart__zero')!
+  expect(Number(mark.getAttribute('x')) + Number(mark.getAttribute('width'))).toBe(300)
+})
