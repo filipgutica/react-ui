@@ -69,7 +69,7 @@
     "shiki": "^4.8.2"
   },
   "peerDependencies": {
-    "@filipgutica/design-system": "~1.0.56",
+    "@filipgutica/design-system": "~1.0.74",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "react": "^19.0.0",
@@ -95,7 +95,7 @@
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
     "@eslint/js": "10.0.1",
-    "@filipgutica/design-system": "1.0.71",
+    "@filipgutica/design-system": "1.0.74",
     "@playwright/test": "1.65.2",
     "@testing-library/dom": "^10.4.0",
     "@testing-library/react": "16.3.3",
