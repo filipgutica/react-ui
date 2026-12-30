@@ -151,7 +151,7 @@ Keep it mounted and set `open`. It announces `message`, calls `onOpenChange(fals
 | `SectionHeader` | `title`, `level = 2`: `1` or `2`, `id`, `actions`, `meta`, and `children` between the title and `meta`, such as a `StatusLine`. `id` goes on the heading. |
 | `Sparkline` | `values: (number \| null)[]`, `label`. See [Sparkline](#sparkline). |
 | `CoverageStrip` | `values: (boolean \| null)[]`, `label`. See [CoverageStrip](#coveragestrip). |
-| `InfoTip` | `label`, and the explanation as `children`. A definition or a method note behind an information icon, which opens on a press. |
+| `InfoTip` | `label`, and the explanation as `children`. A definition or a method note behind an information icon, which opens on a press. It needs JavaScript, and a page without it shows no button. |
 | `BarList<T>` | `label`, `items: { value, label, amount: number \| null }[]`, `total`, `formatValue(amount)`, `emptyLabel = 'No data'`, `value`, `onValueChange(value)`. See [BarList](#barlist). |
 | `Surface` | `padding = 'default'`: `none`, `compact`, `default`. `asChild`. A plain panel, drawn as a `<section>`. For a title, actions, or a footer, use `Card`. |
 | `Card` | Parts: `Card`, `CardHeader`, `CardTitle` (an `h3`; `asChild` for another level), `CardActions`, `CardBody`, `CardFooter`. Actions that do not fit beside the title wrap under it. |
@@ -305,7 +305,7 @@ import { LineChart } from '@filipgutica/react-ui/charts'
 | `LineChart<K>` | `title`, `headingLevel`: `2` or `3`, `value`, `context`, `info`, `data: { label, [key]: number \| null }[]`, `series: { key, label, slot?, quiet? }[]`, `formatValue(value)`, `unit`, `note`, `categoryLabel = 'Period'` |
 | `StackedBarChart<K>` | The same, and `orientation = 'vertical'`: `vertical` for a column per period, `horizontal` for a row per item with its total. Then `categoryLabel` is `Item` by default. |
 
-- `null` or a missing value is a gap, and `0` is a value. View data shows a gap as a dash named "no data". A bar's total that lacks a part says "partial", and one with no parts says "No data". A bar whose total is zero keeps a thin mark on the baseline.
+- `null` or a missing value is a gap, and `0` is a value. View data shows a gap as a dash named "no data". A bar's total that lacks a part says "partial", and one with no parts says "No data". A bar with nothing but zeros keeps a thin mark on the baseline. A part of zero in a taller bar has no mark, and the readout and View data give its value.
 - Up to three series. More throws. With no series, such as after a filter, or no rows, the chart keeps its title and says "No data to show."
 - A series' `slot` sets its colour and its mark: 1 is `--color-series-1` and a dot, 2 is `--color-series-2` and a square, 3 is `--color-series-3` and a diamond. It defaults to the series' position. Set it when a filter can hide other series, so each keeps its look. `quiet` draws a series in grey, such as the period before. A quiet line also sits under the others, without a mark at its end. A quiet bar keeps its place in the stack.
 - Lines have a mark only at the latest value, and at a value with a gap on both sides. With two or more series, the key names them with their latest values, and the period of one that is not the last.

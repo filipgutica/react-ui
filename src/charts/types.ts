@@ -11,7 +11,7 @@ export interface ChartSeries<K extends string> {
   key: K
   label: string
   slot?: 1 | 2 | 3 | undefined
-  /** Draws it in grey under the others, for what the reader compares with, such as the period before. */
+  /** Draws it in grey, for what the reader compares with, such as the period before. A quiet line goes under the others. */
   quiet?: boolean | undefined
 }
 

@@ -1,14 +1,24 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { renderToString } from 'react-dom/server'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { LineChart, StackedBarChart } from '@filipgutica/react-ui/charts'
 
 import { defaultFormat, latestValue, niceMax, valueAxis } from '../src/charts/chart.js'
 import { axisRows } from '../src/charts/plot.js'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+/** Gives plots a size, which this DOM does not have. */
+const sizePlots = () => vi.stubGlobal('ResizeObserver', class {
+  constructor(private readonly onSize: (entries: { contentRect: { width: number; height: number } }[]) => void) {}
+  observe() { this.onSize([{ contentRect: { width: 300, height: 200 } }]) }
+  disconnect() {}
+})
 
 const series = [{ key: 'north', label: 'North' }, { key: 'south', label: 'South' }, { key: 'shared', label: 'Shared' }] as const
 const data = [{ label: 'W1', north: 2, south: 3, shared: null }, { label: 'W2', north: 0, south: null }]
@@ -73,7 +83,7 @@ it('valueAxis keeps three gridlines, tells a small value from zero, and goes bel
 })
 
 it('a server shows every value in the table, with no button that needs a script and no style attribute', () => {
-  for (const html of [<LineChart title="Closed" data={data} series={series} />, <StackedBarChart title="Closed" data={data} series={series} orientation="horizontal" />].map(chart => renderToString(chart))) {
+  for (const html of [<LineChart title="Closed" info="By day." data={data} series={series} />, <StackedBarChart title="Closed" data={data} series={series} orientation="horizontal" />].map(chart => renderToString(chart))) {
     expect(html).toContain('<table')
     expect(html).not.toContain('<button')
     expect(html).not.toContain('style=')
@@ -84,4 +94,39 @@ it('names a chart of one series only in its title, and shows its figure and chan
   render(<LineChart title="Closed" value="34" context="+4 vs prior week" data={data} series={series.slice(0, 1)} />)
   expect(screen.queryByRole('list', { name: 'Key' })).toBeNull()
   expect(screen.getByRole('figure', { name: 'Closed' }).textContent).toContain('Closed34+4 vs prior week')
+})
+
+it.each(['vertical', 'horizontal'] as const)('keeps %s bars with parts on both sides of zero inside the plot, and apart', (orientation) => {
+  sizePlots()
+  const { container } = render(<StackedBarChart title="Change" orientation={orientation} data={[{ label: 'W1', north: 10, south: -10 }]} series={series.slice(0, 2)} />)
+  const [start, size, room] = orientation === 'vertical' ? ['y', 'height', 200] as const : ['x', 'width', 300] as const
+  const bars = [...container.querySelectorAll('.fg-chart__bar rect')].map(bar => [Number(bar.getAttribute(start)), Number(bar.getAttribute(start)) + Number(bar.getAttribute(size))] as const).sort(([a], [b]) => a - b)
+  expect(bars).toHaveLength(2)
+  expect(bars[0]![0]).toBeGreaterThanOrEqual(0)
+  expect(bars[1]![0]).toBeGreaterThanOrEqual(bars[0]![1])
+  expect(bars[1]![1]).toBeLessThanOrEqual(room)
+})
+
+it('keeps the row that is read out while its values change, and ends it when a filter takes it away', () => {
+  sizePlots()
+  const weeks = (values: number[]) => values.map((north, index) => ({ label: `W${index + 1}`, north }))
+  const chart = (values: number[]) => <LineChart title="Closed" data={weeks(values)} series={series.slice(0, 1)} />
+  const { rerender } = render(chart([1, 2, 3]))
+  const plot = screen.getByRole('application', { name: 'Closed' })
+  fireEvent.focus(plot)
+  fireEvent.keyDown(plot, { key: 'ArrowRight' })
+  rerender(chart([1, 5, 3]))
+  expect(screen.getByRole('status').textContent).toBe('W2: North 5')
+  rerender(chart([1]))
+  rerender(chart([1, 5, 3]))
+  expect(screen.getByRole('status').textContent).toBe('')
+})
+
+it('View data follows a filter when two rows share a label', () => {
+  const day = (label: string, north: number) => ({ label, north })
+  const chart = (rows: ReturnType<typeof day>[]) => <LineChart title="Closed" data={rows} series={series.slice(0, 1)} />
+  const { rerender } = render(chart([day('Mon', 1), day('Mon', 2), day('Tue', 3)]))
+  expect(rows()).toHaveLength(4)
+  rerender(chart([day('Tue', 3)]))
+  expect(within(screen.getByRole('table')).getAllByRole('row').map(row => row.textContent)).toEqual(['PeriodNorth', 'Tue3'])
 })

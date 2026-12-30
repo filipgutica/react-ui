@@ -160,6 +160,24 @@ test('keeps its height when the data of horizontal bars takes the plot\'s place'
   expect(Math.abs((await chart.boundingBox())!.height - height)).toBeLessThanOrEqual(1)
 })
 
+test('scrolls to the row that the arrow keys reach, and cuts long period labels short', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 240 })
+  const chart = figure(page, 'Requests by workshop')
+  await plot(page, 'Requests by workshop').focus()
+  await chart.locator('.fg-chart__scale').evaluate(rows => window.scrollBy({ top: rows.getBoundingClientRect().top - 200, behavior: 'instant' }))
+  await expect(chart.locator('.fg-chart__scale span').last()).not.toBeInViewport()
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('ArrowDown')
+  await expect(chart.locator('.fg-chart__scale span').last()).toBeInViewport({ ratio: 1 })
+  await expect(chart.locator('.fg-chart__tooltip')).toBeInViewport({ ratio: 1 })
+  const periods = figure(page, 'Closed each day').locator('.fg-chart__periods')
+  const widths = await periods.evaluate((axis) => {
+    for (const label of axis.children) label.textContent = 'A period with a very long name indeed, longer than half of any plot on this page'
+    return [axis.clientWidth, ...[...axis.children].map(label => label.getBoundingClientRect().width)]
+  })
+  for (const width of widths.slice(1)) expect(width).toBeLessThan(widths[0]! / 2)
+})
+
 test('reads the row under the pointer, inside the plot, and keeps the period labels apart', async ({ page }) => {
   for (const width of [1280, 320]) {
     await page.setViewportSize({ width, height: 900 })

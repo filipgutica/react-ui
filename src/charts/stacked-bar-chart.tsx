@@ -1,9 +1,9 @@
 'use client'
 
-import { stack } from 'd3-shape'
+import { stack, stackOffsetDiverging } from 'd3-shape'
 import { useId } from 'react'
 
-import { ChartData, ChartHead, ChartLegend, checkSeries, defaultFormat, EmptyChart, isEmptyChart, rowTotal, seriesClass, totalText, useDataView, valueOf } from './chart.js'
+import { ChartData, ChartHead, ChartLegend, checkSeries, defaultFormat, EmptyChart, isEmptyChart, seriesClass, totalText, useDataView, valueOf } from './chart.js'
 import { ChartPlot } from './plot.js'
 import type { ChartBaseProps, ChartRow } from './types.js'
 
@@ -41,8 +41,9 @@ export function StackedBarChart<K extends string>({
   if (isEmptyChart(data, series)) return <EmptyChart slot="stacked-bar-chart" titleId={titleId} title={title} headingLevel={headingLevel} />
   const horizontal = orientation === 'horizontal'
   const height = horizontal ? Math.max(data.length * ROW_HEIGHT, MIN_ROWS_HEIGHT) : undefined
-  const totals = data.map((row) => rowTotal(row, series))
-  const parts = stack<ChartRow<K>, K>().keys(series.map(({ key }) => key)).value((row, key) => valueOf(row, key) ?? 0)([...data])
+  const parts = stack<ChartRow<K>, K>().keys(series.map(({ key }) => key)).value((row, key) => valueOf(row, key) ?? 0).offset(stackOffsetDiverging)([...data])
+  // A measured row of nothing but zeros keeps a mark on the baseline, from its first measured part, so it differs from a gap.
+  const zeroMarks = data.map((row) => (series.some(({ key }) => valueOf(row, key)) ? undefined : series.find(({ key }) => valueOf(row, key) === 0)?.key))
 
   return (
     <figure data-slot="stacked-bar-chart" data-orientation={orientation} className="fg-chart" aria-labelledby={titleId}>
@@ -57,7 +58,7 @@ export function StackedBarChart<K extends string>({
           title={title}
           description={`Stacked bar chart, ${series.map((item) => item.label).join(' and ')}, ${data.length} ${categoryLabel.toLowerCase()}s. Use the ${horizontal ? 'up and down' : 'left and right'} arrow keys to move between them, or turn on View data.`}
           format={formatValue}
-          values={totals}
+          values={parts.flatMap((part) => part.flatMap(([from, to]) => [from, to]))}
           category="band"
           rows={height === undefined ? undefined : { height, end: (row) => totalText(row, series, formatValue) ?? 'No data' }}
         >
@@ -73,9 +74,7 @@ export function StackedBarChart<K extends string>({
                 <g key={item.key} className={`fg-chart__bar ${seriesClass(item, index)}`}>
                   {part.map(([from, to], row) => {
                     if (from !== to) return <rect key={row} {...bar(row, along(from), along(to))} rx={2} />
-                    // A measured total of zero keeps a mark on the baseline, from its first measured part, so it differs from a gap.
-                    const marksZero = totals[row] === 0 && data[row] && series.find(({ key }) => valueOf(data[row]!, key) !== null)?.key === item.key
-                    return marksZero ? <rect key={row} className="fg-chart__zero" {...bar(row, along(0), along(0) + (horizontal ? ZERO_MARK : -ZERO_MARK))} /> : null
+                    return zeroMarks[row] === item.key ? <rect key={row} className="fg-chart__zero" {...bar(row, along(0), along(0) + (horizontal ? ZERO_MARK : -ZERO_MARK))} /> : null
                   })}
                 </g>
               )

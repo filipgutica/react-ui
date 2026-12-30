@@ -19,9 +19,9 @@
   .fg-chart__scale { display: grid; align-items: start; justify-items: end; }
   .fg-chart__scale span { position: relative; grid-area: 1 / 1; transform: translateY(-50%); }
   .fg-chart__periods { position: relative; grid-column: 2; height: 1lh; margin-top: var(--space-2); }
-  .fg-chart__periods span { position: absolute; }
+  .fg-chart__periods span { position: absolute; max-width: calc(50% - var(--space-1)); overflow: hidden; text-overflow: ellipsis; }
   .fg-chart__plot[data-rows] .fg-chart__scale, .fg-chart__ends { display: grid; grid-auto-rows: minmax(0, 1fr); align-items: center; color: var(--color-text); font-size: var(--text-sm); line-height: var(--leading-tight); white-space: nowrap; }
-  .fg-chart__plot[data-rows] .fg-chart__scale span { grid-area: auto; max-width: 100%; overflow: hidden; text-overflow: ellipsis; transform: none; }
+  .fg-chart__plot[data-rows] .fg-chart__scale span { grid-area: auto; max-width: 100%; overflow: hidden; text-overflow: ellipsis; transform: none; /* Room for the values under a row. */ scroll-margin-block: var(--space-2) 8rem; }
   .fg-chart__grid { stroke: var(--color-border-subtle); }
   .fg-chart__cursor { stroke: var(--color-border); }
   rect.fg-chart__cursor { stroke: none; fill: color-mix(in srgb, var(--color-text) 6%, transparent); }

@@ -77,8 +77,12 @@ const CategoryAxis = ({ labels, width }: { labels: readonly { row: number; text:
 export const ChartPlot = <K extends string>({ data, series, title, description, format, values, category, rows, children }: ChartPlotProps<K>) => {
   const descriptionId = useId()
   const { ref, width, height } = useSize()
-  const [picked, setPicked] = useState<number | null>(null)
-  const active = picked !== null && picked < data.length ? picked : null
+  const scaleRef = useRef<HTMLDivElement>(null)
+  const [picked, setPicked] = useState<{ row: number; label: string } | null>(null)
+  // New values keep the row that is read out. A filter that takes its category away ends it.
+  const active = picked && data[picked.row]?.label === picked.label ? picked.row : null
+  if (picked && active === null) setPicked(null)
+  const pick = (index: number) => setPicked({ row: index, label: data[index]?.label ?? '' })
   const row = active === null ? undefined : data[active]
 
   const indexes = data.map((_, index) => index)
@@ -87,8 +91,9 @@ export const ChartPlot = <K extends string>({ data, series, title, description, 
     : scalePoint(indexes, [SIDE, Math.max(SIDE, width - SIDE)])
   const at = (index: number) => (scale(index) ?? 0) + scale.bandwidth() / 2
   const axis = valueAxis(values, format)
+  const [lowest, highest] = [Math.min(0, ...values), Math.max(0, ...values)]
   const value = rows
-    ? scaleLinear([0, Math.max(...values) || 1], [0, width])
+    ? scaleLinear([lowest, highest === lowest ? 1 : highest], [0, width])
     : scaleLinear([axis.bottom, axis.top], [height - 1, TOP])
 
   // Escape hides the values wherever focus is, as a tooltip has to.
@@ -104,13 +109,16 @@ export const ChartPlot = <K extends string>({ data, series, title, description, 
   const onPointer = (event: PointerEvent<SVGSVGElement>) => {
     const box = event.currentTarget.getBoundingClientRect()
     const place = rows ? event.clientY - box.top : event.clientX - box.left
-    setPicked(indexes.reduce((nearest, index) => (Math.abs(at(index) - place) < Math.abs(at(nearest) - place) ? index : nearest), 0))
+    pick(indexes.reduce((nearest, index) => (Math.abs(at(index) - place) < Math.abs(at(nearest) - place) ? index : nearest), 0))
   }
   const [back, forward] = rows ? ['ArrowUp', 'ArrowDown'] : ['ArrowLeft', 'ArrowRight']
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key !== back && event.key !== forward) return
     event.preventDefault()
-    setPicked(active === null ? 0 : Math.max(0, Math.min(active + (event.key === forward ? 1 : -1), data.length - 1)))
+    const next = active === null ? 0 : Math.max(0, Math.min(active + (event.key === forward ? 1 : -1), data.length - 1))
+    pick(next)
+    // The focus stays on the whole drawing, which can be taller than the window.
+    if (rows) scaleRef.current?.children[next]?.scrollIntoView({ block: 'nearest' })
   }
 
   const readings = row ? series.map((item) => {
@@ -124,7 +132,7 @@ export const ChartPlot = <K extends string>({ data, series, title, description, 
   return (
     <>
       <div className="fg-chart__plot" data-rows={rows ? '' : undefined} style={rows ? { height: rows.height } : undefined}>
-        <div className="fg-chart__scale" aria-hidden="true">
+        <div ref={scaleRef} className="fg-chart__scale" aria-hidden="true">
           {rows
             ? data.map((item, index) => <span key={index} title={item.label}>{item.label}</span>)
             : axis.ticks.map((tick) => <span key={tick.value} style={{ top: value(tick.value) }}>{tick.label}</span>)}
@@ -139,7 +147,7 @@ export const ChartPlot = <K extends string>({ data, series, title, description, 
             aria-label={title}
             aria-describedby={descriptionId}
             tabIndex={0}
-            onFocus={() => setPicked(active ?? 0)}
+            onFocus={() => pick(active ?? 0)}
             onBlur={() => setPicked(null)}
             onKeyDown={onKeyDown}
             onPointerDown={onPointer}

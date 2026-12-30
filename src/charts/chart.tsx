@@ -187,8 +187,8 @@ export const ChartData = <K extends string>({ title, data, series, format, unit,
         </tr>
       </thead>
       <tbody>
-        {data.map(row => (
-          <tr key={row.label}>
+        {data.map((row, index) => (
+          <tr key={index}>
             <th scope="row">{row.label}</th>
             {series.map((item) => {
               const value = valueOf(row, item.key)
