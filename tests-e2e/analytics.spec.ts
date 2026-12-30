@@ -101,6 +101,16 @@ test('swaps the plot for its data in the same place, and explains itself on a pr
   await expect(toggle).toHaveAttribute('aria-pressed', 'true')
   await expect(chart.getByRole('row', { name: '4 March 0 5' })).toBeVisible()
   await expect(chart.locator('.recharts-surface')).toHaveCount(0)
+  // In forced colours the button still shows that it is on.
+  await page.emulateMedia({ forcedColors: 'active' })
+  const highlight = await page.evaluate(() => {
+    const probe = document.body.appendChild(Object.assign(document.createElement('i'), { style: 'color: Highlight' }))
+    const { color } = getComputedStyle(probe)
+    probe.remove()
+    return color
+  })
+  await expect(toggle).toHaveCSS('background-color', highlight)
+  await page.emulateMedia({ forcedColors: 'none' })
   expect(Math.abs((await chart.boundingBox())!.height - height)).toBeLessThanOrEqual(1)
   await page.keyboard.press('Enter')
   await expect(plot(page, 'Closed each day')).toBeVisible()

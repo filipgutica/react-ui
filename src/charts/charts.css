@@ -46,7 +46,7 @@
     .fg-chart .fg-chart__mark { fill: CanvasText; }
     .fg-chart .fg-chart__line.fg-chart__series-quiet .recharts-line-curve { stroke: GrayText; }
     .fg-chart .fg-chart__mark.fg-chart__series-quiet { fill: GrayText; }
-    .fg-chart__toggle[aria-pressed="true"] { border-color: Highlight; }
+    .fg-chart__toggle[aria-pressed="true"] { forced-color-adjust: none; border-color: Highlight; color: HighlightText; background: Highlight; }
   }
   @media (max-width: 800px) { .fg-chart__toggle { width: var(--control-touch); height: var(--control-touch); } }
 }
