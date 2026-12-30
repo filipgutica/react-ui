@@ -151,6 +151,7 @@ Keep it mounted and set `open`. It announces `message`, calls `onOpenChange(fals
 | `SectionHeader` | `title`, `level = 2`: `1` or `2`, `id`, `actions`, `meta`, and `children` between the title and `meta`, such as a `StatusLine`. `id` goes on the heading. |
 | `Sparkline` | `values: (number \| null)[]`, `label`. See [Sparkline](#sparkline). |
 | `CoverageStrip` | `values: (boolean \| null)[]`, `label`. See [CoverageStrip](#coveragestrip). |
+| `InfoTip` | `label`, and the explanation as `children`. A definition or a method note behind an information icon, which opens on a press. |
 | `BarList<T>` | `label`, `items: { value, label, amount: number \| null }[]`, `total`, `formatValue(amount)`, `emptyLabel = 'No data'`, `value`, `onValueChange(value)`. See [BarList](#barlist). |
 | `Surface` | `padding = 'default'`: `none`, `compact`, `default`. `asChild`. A plain panel, drawn as a `<section>`. For a title, actions, or a footer, use `Card`. |
 | `Card` | Parts: `Card`, `CardHeader`, `CardTitle` (an `h3`; `asChild` for another level), `CardActions`, `CardBody`, `CardFooter`. Actions that do not fit beside the title wrap under it. |
@@ -301,14 +302,16 @@ import { LineChart } from '@filipgutica/react-ui/charts'
 
 | Component | Props |
 | --- | --- |
-| `LineChart<K>` | `title`, `headingLevel`: `2` or `3`, `data: { label, [key]: number \| null }[]`, `series: { key, label, slot? }[]`, `formatValue(value)`, `unit`, `note`, `categoryLabel = 'Period'` |
+| `LineChart<K>` | `title`, `headingLevel`: `2` or `3`, `value`, `context`, `info`, `data: { label, [key]: number \| null }[]`, `series: { key, label, slot?, quiet? }[]`, `formatValue(value)`, `unit`, `note`, `categoryLabel = 'Period'` |
 | `StackedBarChart<K>` | The same, and `orientation = 'vertical'`: `vertical` for a column per period, `horizontal` for a row per item with its total. Then `categoryLabel` is `Item` by default. |
 
 - `null` or a missing value is a gap, and `0` is a value. View data shows a gap as a dash named "no data". A bar's total that lacks a part says "partial", and one with no parts says "No data".
 - Up to three series. More throws. With no series, such as after a filter, or no rows, the chart keeps its title and says "No data to show."
-- A series' `slot` sets its look: 1 is the accent colour and a solid line, 2 is success and dashed, 3 is warning and dotted. It defaults to the series' position. Set it when a filter can hide other series, so each keeps its look.
-- The legend of a line chart shows each series' latest value, and its period when that is not the last one.
-- The plot takes Tab focus. The left and right arrow keys move between periods. With horizontal bars, left moves down the rows and right moves up. A screen reader hears each value, or "no data", and Escape hides them. View data has every value in a table.
+- A series' `slot` sets its colour and its mark: 1 is `--color-series-1` and a dot, 2 is `--color-series-2` and a square, 3 is `--color-series-3` and a diamond. It defaults to the series' position. Set it when a filter can hide other series, so each keeps its look. `quiet` draws a series in grey, under the others and without a mark at its end, such as the period before.
+- Lines have a mark only at the latest value, and at a value with a gap on both sides. With two or more series, the key names them with their latest values, and the period of one that is not the last.
+- `value` is the chart's one figure, large under the title, and `context` is a muted line under it, such as the change. `info` goes behind an [`InfoTip`](#components) beside the title.
+- Put a chart on a card. The gap between stacked bars takes the colour of `--color-surface-raised`.
+- The plot takes Tab focus. The left and right arrow keys move between periods. With horizontal bars, left moves down the rows and right moves up. A screen reader hears each value, or "no data", and Escape hides them. The View data button swaps the plot for a table of every value, at the same height.
 - Nothing animates. A server writes `style` attributes for a chart, so render it on the client under a strict policy.
 
 ## VS Code themes

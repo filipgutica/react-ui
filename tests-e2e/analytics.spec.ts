@@ -18,11 +18,13 @@ test.afterEach(async ({ page }) => {
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`fits every width and is accessible in ${colorScheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
-    for (const summary of await page.getByText('View data', { exact: true }).all()) await summary.click()
     for (const width of [1280, 390, 320]) {
+      for (const shown of [false, true]) {
+      for (const toggle of await page.getByRole('button', { name: 'View data' }).all()) if ((await toggle.getAttribute('aria-pressed') === 'true') !== shown) await toggle.click()
       await page.setViewportSize({ width, height: 900 })
       expect((await new AxeBuilder({ page }).analyze()).violations.map(({ id, nodes }) => [id, nodes.map(node => node.target)]), `${width}px`).toEqual([])
       expect(await page.evaluate(() => document.documentElement.scrollWidth), `${width}px`).toBeLessThanOrEqual(width)
+      }
     }
   })
 }
@@ -88,6 +90,41 @@ test('filters a chart from a bar list, with a target a finger can hit, and text 
   await expect(south).toHaveCSS('outline-style', 'solid')
   await south.evaluate((row: HTMLElement) => row.blur())
   await expect(south).toHaveCSS('outline-style', 'none')
+})
+
+test('swaps the plot for its data in the same place, and explains itself on a press', async ({ page }) => {
+  const chart = figure(page, 'Closed each day')
+  const height = (await chart.boundingBox())!.height
+  const toggle = chart.getByRole('button', { name: 'View data' })
+  await toggle.focus()
+  await page.keyboard.press('Enter')
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  await expect(chart.getByRole('row', { name: '4 March 0 5' })).toBeVisible()
+  await expect(chart.locator('.recharts-surface')).toHaveCount(0)
+  expect(Math.abs((await chart.boundingBox())!.height - height)).toBeLessThanOrEqual(1)
+  await page.keyboard.press('Enter')
+  await expect(plot(page, 'Closed each day')).toBeVisible()
+  const about = chart.getByRole('button', { name: 'About Closed each day' })
+  await about.click()
+  await expect(page.getByRole('dialog', { name: 'About Closed each day' })).toHaveText('A request counts on the day its last item came back.')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(about).toBeFocused()
+})
+
+test('marks the latest value of each line, and a value no line reaches, each series with its own shape', async ({ page }) => {
+  const marks = figure(page, 'Closed each day').locator('.recharts-surface .fg-chart__mark')
+  await expect(marks).toHaveCount(2)
+  const [round, square] = await marks.evaluateAll(paths => paths.map(path => path.getAttribute('d')!))
+  expect(round).toMatch(/a3 3/)
+  expect(square).toMatch(/h6v6h-6Z$/)
+  const lines = figure(page, 'Closed vs prior 7 days').locator('.recharts-line-curve')
+  // The quiet line is drawn first, so the one it is compared with stays on top, and it is still visible on the card.
+  await expect(lines).toHaveCount(2)
+  await expect(lines.first().locator('xpath=ancestor-or-self::*[contains(@class, "fg-chart__series-quiet")]')).not.toHaveCount(0)
+  const accent = await figure(page, 'Closed each day').locator('.recharts-line-curve').first().evaluate(line => getComputedStyle(line).stroke)
+  await expect(lines.nth(1)).toHaveCSS('stroke', accent)
+  await expect(lines.first()).not.toHaveCSS('stroke', accent)
 })
 
 test('names a lone period once under the axis', async ({ page }) => {

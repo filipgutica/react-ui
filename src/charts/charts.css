@@ -1,48 +1,52 @@
 @layer components {
   .fg-chart { display: grid; gap: var(--space-3); align-content: start; min-width: 0; margin: 0; color: var(--color-text); font: var(--weight-regular) var(--text-md) / var(--leading) var(--font-ui); }
-  .fg-chart__title { margin: 0; font-size: var(--text-lg); font-weight: var(--weight-semibold); }
-  .fg-chart__plot { position: relative; width: 100%; min-width: 0; height: 12rem; }
+  .fg-chart__head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-2); }
+  .fg-chart__title-row { display: flex; align-items: center; gap: var(--space-1); min-width: 0; min-height: var(--control-sm); }
+  .fg-chart__title { min-width: 0; margin: 0; color: var(--color-muted); font-size: var(--text-sm); font-weight: var(--weight-regular); line-height: var(--leading-tight); overflow-wrap: anywhere; }
+  .fg-chart__toggle { width: var(--control-sm); height: var(--control-sm); margin-inline-end: calc(-1 * var(--space-1)); }
+  .fg-chart__toggle[aria-pressed="true"] { color: var(--color-nav-current-text); background: var(--color-nav-current); }
+  .fg-chart__value { grid-column: 1 / -1; margin: 0; font-size: var(--text-2xl); font-weight: var(--weight-semibold); line-height: var(--leading-tight); font-variant-numeric: tabular-nums; }
+  .fg-chart__context { grid-column: 1 / -1; margin: var(--space-1) 0 0; color: var(--color-muted); font-size: var(--text-sm); }
+  .fg-chart__plot { position: relative; width: 100%; min-width: 0; height: 14rem; }
   .fg-chart__plot[data-layout="horizontal"] { height: auto; }
   .fg-chart__plot .recharts-wrapper, .fg-chart__plot .recharts-surface { overflow: visible; }
   .fg-chart__plot .recharts-surface:focus { outline: none; }
   .fg-chart__plot .recharts-surface:focus-visible { outline: var(--focus-width) solid var(--color-focus); outline-offset: var(--focus-offset); border-radius: var(--radius-mark); }
-  .fg-chart__plot .recharts-cartesian-axis-line, .fg-chart__plot .recharts-cartesian-axis-tick-line { stroke: var(--color-border-subtle); }
+  .fg-chart__plot .recharts-cartesian-grid line { stroke: var(--color-border-subtle); }
   .fg-chart__plot .recharts-cartesian-axis-tick-value { color: var(--color-muted); font-size: var(--text-xs); }
   .fg-chart__plot .fg-chart__axis-text .recharts-cartesian-axis-tick-value { color: var(--color-text); font-size: var(--text-sm); }
   .fg-chart__plot .recharts-tooltip-cursor { stroke: var(--color-border); fill: color-mix(in srgb, var(--color-text) 6%, transparent); }
 
-  /* Series: colour and dash by position, so the line, its dots, the bar, and the legend swatch agree. */
-  .fg-chart :is(.fg-chart__series-1, .fg-chart__swatch[data-series="1"]) { --series: var(--color-accent); }
-  .fg-chart :is(.fg-chart__series-2, .fg-chart__swatch[data-series="2"]) { --series: var(--color-success); }
-  .fg-chart :is(.fg-chart__series-3, .fg-chart__swatch[data-series="3"]) { --series: var(--color-warning); }
-  .fg-chart .fg-chart__line .recharts-line-curve { fill: none; stroke: var(--series); stroke-width: 2; }
-  .fg-chart .fg-chart__line.fg-chart__series-2 .recharts-line-curve { stroke-dasharray: 6 3; }
-  .fg-chart .fg-chart__line.fg-chart__series-3 .recharts-line-curve { stroke-dasharray: 1.5 3; stroke-linecap: round; stroke-width: 2.5; }
-  .fg-chart .fg-chart__dot { fill: var(--series); stroke: var(--color-bg); stroke-width: 1; }
-  .fg-chart .fg-chart__bar .recharts-rectangle { fill: var(--series); }
+  /* Series: colour by slot, so the line, its marks, the bar, and the key agree. */
+  .fg-chart .fg-chart__series-1 { --series: var(--color-series-1); }
+  .fg-chart .fg-chart__series-2 { --series: var(--color-series-2); }
+  .fg-chart .fg-chart__series-3 { --series: var(--color-series-3); }
+  /* At 3:1 or more on a card, and lighter than the text. */
+  .fg-chart .fg-chart__series-quiet { --series: color-mix(in srgb, var(--color-muted) 70%, var(--color-surface-raised)); }
+  .fg-chart .fg-chart__line .recharts-line-curve { fill: none; stroke: var(--series); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+  .fg-chart .fg-chart__line.fg-chart__series-quiet .recharts-line-curve { stroke-width: 1; }
+  .fg-chart .fg-chart__mark { fill: var(--series); stroke: none; }
+  /* The stroke is the gap between stacked parts, in the colour of the card below. */
+  .fg-chart .fg-chart__bar .recharts-rectangle { fill: var(--series); stroke: var(--color-surface-raised); stroke-width: 1; }
 
-  /* One key line under the chart: swatch, label, latest value. */
-  .fg-chart__legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); }
+  /* One key line under the chart: mark, label, latest value. */
+  .fg-chart__legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: 0; padding: 0; list-style: none; color: var(--color-muted); font-size: var(--text-sm); }
   .fg-chart__legend li { display: inline-flex; align-items: center; gap: 0.375rem; }
-  .fg-chart__legend b { font-weight: var(--weight-semibold); }
-  .fg-chart__swatch { display: inline-block; flex: none; width: 1.25rem; border-top: 2px solid var(--series); }
-  .fg-chart__swatch[data-series="2"] { border-top-style: dashed; }
-  .fg-chart__swatch[data-series="3"] { border-top-style: dotted; border-top-width: 3px; }
-  .fg-chart__swatch[data-shape="block"] { width: 0.75rem; height: 0.75rem; border: 0; border-radius: 2px; background: var(--series); }
+  .fg-chart__legend b { color: var(--color-text); font-weight: var(--weight-medium); font-variant-numeric: tabular-nums; }
+  .fg-chart__swatch { flex: none; width: 10px; height: 10px; overflow: visible; }
   .fg-chart__tooltip { display: grid; gap: 0.125rem; padding: var(--space-2) var(--space-3); border: 1px solid transparent; border-radius: var(--radius-panel); color: var(--color-text); background: var(--color-surface-raised); box-shadow: var(--shadow-dialog); font-size: var(--text-sm); white-space: nowrap; }
   .fg-chart__meta { color: var(--color-muted); }
+  /* The table takes the plot's place at its height, so the page below stays still. */
+  .fg-chart__data { height: 14rem; overflow: auto; }
+  .fg-chart[data-orientation="horizontal"] .fg-chart__data { height: auto; max-height: 20rem; }
   .fg-chart__data caption { padding: 0 var(--space-2) var(--space-2); color: var(--color-muted); text-align: start; }
   .fg-chart__note, .fg-chart__empty { margin: 0; color: var(--color-muted); font-size: var(--text-sm); }
-  .fg-chart__data summary { width: fit-content; border-radius: var(--radius-mark); color: var(--color-muted); font-size: var(--text-sm); cursor: pointer; }
-  @media (hover: hover) { .fg-chart__data summary:hover { color: var(--color-text); } }
-  .fg-chart__data[open] summary { margin-bottom: var(--space-2); }
   @media (forced-colors: active) {
     .fg-chart .fg-chart__line .recharts-line-curve { stroke: CanvasText; }
-    .fg-chart__swatch { forced-color-adjust: none; border-color: CanvasText; }
+    .fg-chart .fg-chart__mark { fill: CanvasText; }
+    .fg-chart .fg-chart__line.fg-chart__series-quiet .recharts-line-curve { stroke: GrayText; }
+    .fg-chart .fg-chart__mark.fg-chart__series-quiet { fill: GrayText; }
+    .fg-chart__toggle[aria-pressed="true"] { border-color: Highlight; }
   }
-
-  @media (max-width: 800px) {
-    /* list-item keeps the disclosure's marker, and align-content centres the line in the taller box. */
-    .fg-chart__data summary { min-height: var(--control-touch); align-content: center; }
-  }
+  @media (max-width: 800px) { .fg-chart__toggle { width: var(--control-touch); height: var(--control-touch); } }
 }

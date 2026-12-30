@@ -1,7 +1,7 @@
 import {
   ActionTaskRow, Alert, AppHeader, Badge, BarList, Breadcrumbs, Button, Card, CardActions, CardBody, CardFooter, CardHeader, CardTitle, Checkbox, ChipGroup, CodeBlock,
   CoverageStrip, DataTable, Dialog, DialogBody, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, Example, Field,
-  Figure, ImageViewer, Input, Kbd, OverflowMenu, Progress, QuickEntry, RadioCard, RadioCardGroup, Score, SearchField, SectionHeader, SegmentedControl, Select,
+  Figure, ImageViewer, InfoTip, Input, Kbd, OverflowMenu, Progress, QuickEntry, RadioCard, RadioCardGroup, Score, SearchField, SectionHeader, SegmentedControl, Select,
   Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle, SheetTrigger, Slider, Sparkline, StatTile, StatusLine, Surface, Switch, Table, Tabs, TabsContent, TabsList, TabsTrigger,
   TaskList, TaskRow, Textarea, ToggleButton, UndoBar,
 } from '@filipgutica/react-ui'
@@ -248,8 +248,12 @@ export const sandboxes: Readonly<Record<string, Sandbox>> = {
     { label: needText('Label', 'By workshop'), shown: needChoice('Selected', ['all', 'north', 'tools', 'annex']), total: toggle('Total', true), emptyLabel: text('Empty label', '') },
     ({ shown, total, ...props }, set) => <BarList value={shown} onValueChange={next => set('shown', next)} total={total && { value: 'all', label: 'All workshops', amount: 34 }} items={[{ value: 'north', label: 'North', amount: 28 }, { value: 'tools', label: 'Tools', amount: 6 }, { value: 'annex', label: 'Annex', amount: null }]} {...props} />,
   ),
+  'info-tip': sandbox(
+    { label: needText('Label', 'About requests closed') },
+    props => <InfoTip {...props}>A request counts on the day its last item came back.</InfoTip>,
+  ),
   'line-chart': sandbox(
-    { title: needText('Title', 'Requests closed'), note: text('Note', ''), second: toggle('Second line', true), gap: toggle('Gap', true) },
+    { title: needText('Title', 'Requests closed'), value: text('Figure', ''), context: text('Context', ''), info: text('Explanation', ''), note: text('Note', ''), second: toggle('Second line', true), gap: toggle('Gap', true) },
     ({ second, gap, ...props }) => second
       ? <LineChart series={[{ key: 'north', label: 'North' }, { key: 'south', label: 'South' }]} data={[{ label: 'Week 7', north: 11, south: 5 }, { label: 'Week 8', north: 6, south: gap ? null : 7 }, { label: 'Week 9', north: 9, south: 12 }]} {...props} />
       : <LineChart series={[{ key: 'north', label: 'North' }]} data={[{ label: 'Week 7', north: 11 }, { label: 'Week 8', north: gap ? null : 6 }, { label: 'Week 9', north: 9 }]} {...props} />,

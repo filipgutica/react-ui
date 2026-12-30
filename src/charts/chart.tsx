@@ -4,7 +4,9 @@ import { useEffect, useId, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { TooltipContentProps, TooltipContentType } from 'recharts'
 
+import { InfoTip } from '../components/info-tip.js'
 import { Table } from '../components/table.js'
+import { TableIcon } from '../lib/icons.js'
 import type { ChartRow, ChartSeries } from './types.js'
 
 export const MAX_SERIES = 3
@@ -12,11 +14,9 @@ export const MAX_SERIES = 3
 /** Recharts sets a tick's fill as an inline style; currentColor hands the colour to charts.css. */
 export const TICK = { fill: 'currentColor' } as const
 
-/** The category axis labels its first and last rows. A one-row chart labels its row once: Recharts keys ticks by value, so a repeat breaks. */
-export const endTicks = (data: readonly { label: string }[]): string[] => {
-  const [first, last] = [data[0]?.label, data.at(-1)?.label]
-  return first && last ? [...new Set([first, last])] : []
-}
+/** The category axis labels its first, middle, and last rows. Recharts keys ticks by value, so a repeat would break. */
+export const axisTicks = (data: readonly { label: string }[]): string[] =>
+  data.length ? [...new Set([0, Math.floor((data.length - 1) / 2), data.length - 1].map((index) => data[index]?.label ?? ''))] : []
 
 export const defaultFormat = (value: number): string => value.toLocaleString('en-US', { maximumFractionDigits: 2 })
 
@@ -34,7 +34,18 @@ export const isEmptyChart = (data: readonly unknown[], series: readonly unknown[
 export const slotOf = (item: { slot?: 1 | 2 | 3 | undefined }, index: number): number => item.slot ?? index + 1
 
 /** The class that colours a series' marks, by slot. */
-export const seriesClass = (item: { slot?: 1 | 2 | 3 | undefined }, index: number): string => `fg-chart__series-${slotOf(item, index)}`
+export const seriesClass = (item: { slot?: 1 | 2 | 3 | undefined; quiet?: boolean | undefined }, index: number): string =>
+  item.quiet ? 'fg-chart__series-quiet' : `fg-chart__series-${slotOf(item, index)}`
+
+const MARKS = [
+  (x: number, y: number, r: number) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`,
+  (x: number, y: number, r: number) => `M${x - r} ${y - r}h${2 * r}v${2 * r}h${-2 * r}Z`,
+  (x: number, y: number, r: number) => `M${x} ${y - r * 1.35}L${x + r * 1.35} ${y}L${x} ${y + r * 1.35}L${x - r * 1.35} ${y}Z`,
+]
+/** A series' mark: a dot, a square, or a diamond by slot, so colour is not its only cue. */
+export const SeriesMark = ({ slot, className, x, y, r }: { slot: number; className: string; x: number; y: number; r: number }) => (
+  <path className={`fg-chart__mark ${className}`} d={MARKS[slot - 1]?.(x, y, r)} />
+)
 
 const valueOf = <K extends string>(row: ChartRow<K>, key: K): number | null => {
   const value = row[key]
@@ -52,30 +63,55 @@ export const latestValue = <K extends string>(data: readonly ChartRow<K>[], key:
   return null
 }
 
-/** A round top for the value axis, such as 37 for 36.84 or 100M for 92M: the first of 1, 2, 2.5, 5, or 10 times a power of ten at or above max. */
-export const niceMax = (max: number): number => {
+const STEPS = [1, 1.2, 1.6, 2, 3, 4, 5, 6, 8, 10]
+/** A round top for the value axis at or above `max`, whose half is round too. With `whole`, the half of a count is a whole number. */
+export const niceMax = (max: number, whole = false): number => {
   if (max <= 0) return 1
   const power = 10 ** Math.floor(Math.log10(max))
-  if (max < 100) return Math.ceil(max)
-  const step = [1, 2, 2.5, 5, 10].find((multiple) => multiple * power >= max) ?? 10
-  return step * power
+  // Rounds off what a power below one leaves behind, such as 0.6000000000000001.
+  const tops = [...STEPS, 20].map((step) => Number((step * power).toPrecision(3)))
+  return tops.find((top) => top >= max && (!whole || top % 2 === 0)) ?? max
 }
 
-export const ChartTitle = ({ id, level = 2, children }: { id: string; level?: 2 | 3 | undefined; children: ReactNode }) => {
+/** Zero, the middle, and the top. The middle goes when its label would repeat another's. */
+export const valueTicks = (values: readonly number[], format: (value: number) => string): number[] => {
+  const top = niceMax(Math.max(0, ...values), values.every(Number.isInteger))
+  const middle = format(top / 2)
+  return middle === format(0) || middle === format(top) ? [0, top] : [0, top / 2, top]
+}
+
+/** The top of a chart: its title and what explains it, the control that swaps the plot for its data, and its one figure. */
+export const ChartHead = ({ id, title, level = 2, info, value, context, data }: {
+  id: string
+  title: string
+  level?: 2 | 3 | undefined
+  info?: ReactNode
+  value?: ReactNode
+  context?: ReactNode
+  data?: { shown: boolean; toggle: () => void } | undefined
+}) => {
   const Heading = level === 3 ? 'h3' : 'h2'
   return (
-    <Heading id={id} className="fg-chart__title">
-      {children}
-    </Heading>
+    <div className="fg-chart__head">
+      <div className="fg-chart__title-row">
+        <Heading id={id} className="fg-chart__title">{title}</Heading>
+        {info ? <InfoTip label={`About ${title}`}>{info}</InfoTip> : null}
+      </div>
+      {data ? (
+        <button type="button" className="fg-chart__toggle fg-quiet-action" aria-label="View data" title="View data" aria-describedby={id} aria-pressed={data.shown} onClick={data.toggle}>
+          <TableIcon />
+        </button>
+      ) : null}
+      {value === undefined ? null : <p className="fg-chart__value">{value}</p>}
+      {context ? <p className="fg-chart__context">{context}</p> : null}
+    </div>
   )
 }
 
 /** The figure for a chart with nothing to plot: its title and one muted sentence, so a page around it keeps its layout. */
 export const EmptyChart = ({ slot, titleId, title, headingLevel }: { slot: string; titleId: string; title: string; headingLevel?: 2 | 3 | undefined }) => (
   <figure data-slot={slot} data-empty="" className="fg-chart" aria-labelledby={titleId}>
-    <ChartTitle id={titleId} level={headingLevel}>
-      {title}
-    </ChartTitle>
+    <ChartHead id={titleId} title={title} level={headingLevel} />
     <p className="fg-chart__empty">No data to show.</p>
   </figure>
 )
@@ -86,11 +122,10 @@ type LegendProps<K extends string> = {
   format: (value: number) => string
   /** Show each series' latest value after its label. */
   withValues: boolean
-  shape: 'line' | 'block'
 }
 
-/** One key line: a swatch drawn like the series' marks, its label, and its latest value. */
-export const ChartLegend = <K extends string>({ data, series, format, withValues, shape }: LegendProps<K>) => {
+/** One key line: each series' mark, its label, and its latest value. */
+export const ChartLegend = <K extends string>({ data, series, format, withValues }: LegendProps<K>) => {
   const last = data.at(-1)?.label
   return (
     <ul className="fg-chart__legend" aria-label="Key">
@@ -98,7 +133,9 @@ export const ChartLegend = <K extends string>({ data, series, format, withValues
         const latest = withValues ? latestValue(data, item.key) : null
         return (
           <li key={item.key}>
-            <span className="fg-chart__swatch" data-series={slotOf(item, index)} data-shape={shape === 'block' ? 'block' : undefined} aria-hidden="true" />
+            <svg className="fg-chart__swatch" viewBox="0 0 10 10" aria-hidden="true">
+              <SeriesMark slot={slotOf(item, index)} className={seriesClass(item, index)} x={5} y={5} r={3.5} />
+            </svg>
             <span>{item.label}</span>
             {withValues && latest ? (
               <>
@@ -126,35 +163,32 @@ type ChartDataProps<K extends string> = {
 
 const NoData = () => <span role="img" aria-label="no data">–</span>
 
-/** Every value as a table, in a native disclosure. */
+/** Every value as a table, in the plot's place. */
 export const ChartData = <K extends string>({ title, data, series, format, unit, categoryLabel, withTotal }: ChartDataProps<K>) => {
   const captionId = useId()
   return (
-    <details className="fg-chart__data">
-      <summary>View data</summary>
-      <Table label={`${title}, data`} aria-describedby={captionId}>
-        <caption id={captionId}>{unit ? `${title} (${unit})` : title}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{categoryLabel}</th>
-            {series.map(item => <th key={item.key} scope="col" data-numeric="">{item.label}</th>)}
-            {withTotal ? <th scope="col" data-numeric="">Total</th> : null}
+    <Table className="fg-chart__data" label={`${title}, data`} aria-describedby={captionId}>
+      <caption id={captionId}>{unit ? `${title} (${unit})` : title}</caption>
+      <thead>
+        <tr>
+          <th scope="col">{categoryLabel}</th>
+          {series.map(item => <th key={item.key} scope="col" data-numeric="">{item.label}</th>)}
+          {withTotal ? <th scope="col" data-numeric="">Total</th> : null}
+        </tr>
+      </thead>
+      <tbody>
+        {data.map(row => (
+          <tr key={row.label}>
+            <th scope="row">{row.label}</th>
+            {series.map((item) => {
+              const value = valueOf(row, item.key)
+              return <td key={item.key} data-numeric="">{value === null ? <NoData /> : format(value)}</td>
+            })}
+            {withTotal ? <td data-numeric="">{totalText(row, series, format) ?? <NoData />}</td> : null}
           </tr>
-        </thead>
-        <tbody>
-          {data.map(row => (
-            <tr key={row.label}>
-              <th scope="row">{row.label}</th>
-              {series.map((item) => {
-                const value = valueOf(row, item.key)
-                return <td key={item.key} data-numeric="">{value === null ? <NoData /> : format(value)}</td>
-              })}
-              {withTotal ? <td data-numeric="">{totalText(row, series, format) ?? <NoData />}</td> : null}
-            </tr>
-          ))}
-        </tbody>
-      </Table>
-    </details>
+        ))}
+      </tbody>
+    </Table>
   )
 }
 
