@@ -63,11 +63,26 @@ test('breaks a line at a gap, keeps a filtered line in its colour, and says when
   // Two runs, so the path moves twice.
   expect((await line.first().getAttribute('d'))!.match(/M/g)).toHaveLength(2)
   const green = await line.nth(1).evaluate(element => getComputedStyle(element).stroke)
-  await page.getByRole('button', { name: 'South' }).click()
+  await page.getByRole('group', { name: 'Workshops' }).getByRole('button', { name: 'South' }).click()
   await expect(line).toHaveCount(1)
   await expect(line).toHaveCSS('stroke', green)
-  await page.getByRole('button', { name: 'None' }).click()
+  await page.getByRole('group', { name: 'Workshops' }).getByRole('button', { name: 'None' }).click()
   await expect(chart).toHaveText('Closed each dayNo data to show.')
+})
+
+test('filters a chart from a bar list, with a target a finger can hit, and text on the edge of the page', async ({ page }) => {
+  const list = page.getByRole('list', { name: 'By workshop' })
+  const south = list.getByRole('button', { name: 'South 20' })
+  await south.focus()
+  await page.keyboard.press('Enter')
+  await expect(south).toHaveAttribute('aria-pressed', 'true')
+  await expect(south).toBeFocused()
+  await expect(south).toHaveCSS('outline-style', 'solid')
+  await expect(figure(page, 'Closed each day').locator('.recharts-line-curve')).toHaveCount(1)
+  await expect(list.getByRole('button', { name: 'Annex No data' }).locator('.fg-bar-list__bar')).toHaveCount(0)
+  for (const row of await list.getByRole('button').all()) expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(24)
+  const [text, strip] = [(await south.locator('.fg-bar-list__label').boundingBox())!, (await page.locator('.fg-coverage-strip').boundingBox())!]
+  expect(Math.abs(text.x - strip.x)).toBeLessThanOrEqual(0.5)
 })
 
 test('names a lone period once under the axis', async ({ page }) => {

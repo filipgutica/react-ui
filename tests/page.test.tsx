@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 import { cleanup, render, screen } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { AppHeader, Sparkline, StatTile, StatusLine } from '@filipgutica/react-ui'
+import { AppHeader, BarList, CoverageStrip, Sparkline, StatTile, StatusLine } from '@filipgutica/react-ui'
 
 afterEach(cleanup)
 
@@ -51,4 +51,46 @@ describe('Sparkline', () => {
     ['centres a single value', [3], ['M0 24H100', null, 'M50 0h0']],
     ['moves the zero line up for negative values', [-1, 1], ['M0 12H100', 'M0 24L100 0', null]],
   ])('%s', (_, values, expected) => { expect(paths(values)).toEqual(expected) })
+})
+
+describe('CoverageStrip', () => {
+  it('counts what came against what was due, and draws missing, due, and not due apart', () => {
+    const { container } = render(<CoverageStrip values={[null, true, false, true]} label="North" />)
+    expect(screen.getByRole('img', { name: 'North, 2 of 3 recorded' })).toBeTruthy()
+    const bars = [...container.querySelectorAll('rect')].map(bar => [Math.floor(Number(bar.getAttribute('x'))), Number(bar.getAttribute('height')), bar.hasAttribute('data-missing')])
+    expect(bars).toEqual([[1, 10, false], [2, 3, true], [3, 10, false]])
+  })
+
+  it('says when nothing was due, not that everything is missing', () => {
+    render(<CoverageStrip values={[null, null]} label="Annex" />)
+    expect(screen.getByRole('img', { name: 'Annex, none due' })).toBeTruthy()
+  })
+})
+
+describe('BarList', () => {
+  const items = [{ value: 'north', label: 'North', amount: 8 }, { value: 'tools', label: 'Tools', amount: 0 }, { value: 'south', label: 'South', amount: 2 }, { value: 'annex', label: 'Annex', amount: null }]
+  const widths = (container: HTMLElement) => [...container.querySelectorAll<HTMLElement>('.fg-bar-list__bar')].map(bar => bar.style.inlineSize)
+
+  it('scales bars to the largest item, not the total, and tells zero from no data', () => {
+    const { container } = render(<BarList label="By workshop" total={{ value: 'all', label: 'All', amount: 10 }} items={items} formatValue={amount => `${amount} h`} />)
+    expect(screen.getAllByRole('listitem').map(row => row.textContent)).toEqual(['All 10 h', 'North 8 h', 'Tools 0 h', 'South 2 h', 'Annex No data'])
+    expect(widths(container)).toEqual(['100%', '0%', '25%'])
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('draws empty bars when every amount is zero', () => {
+    const { container } = render(<BarList label="By workshop" items={items.slice(1, 2)} />)
+    expect(widths(container)).toEqual(['0%'])
+  })
+
+  it('filters from the keyboard, and stays quiet for the row that is on', async () => {
+    const change = vi.fn()
+    render(<BarList label="By workshop" items={items} value="north" onValueChange={change} />)
+    expect(screen.getByRole('button', { pressed: true }).textContent).toBe('North 8')
+    await userEvent.tab()
+    await userEvent.keyboard('{Enter}')
+    await userEvent.tab()
+    await userEvent.keyboard('{Enter}')
+    expect(change.mock.calls).toEqual([['tools']])
+  })
 })

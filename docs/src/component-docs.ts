@@ -847,6 +847,47 @@ export const componentGroups: readonly ComponentGroup[] = [
         },
         terms: 'trend chart graph dashboard',
       }),
+      core({
+        slug: 'coverage-strip',
+        title: 'Coverage strip',
+        summary: 'Which periods sent their data, one bar for each.',
+        usage: [
+          'Pass true when the data came, false when it is missing, and null when none was due.',
+          'Say what a full bar, a short bar, and a blank mean once, near the strips.',
+          'It names no period. List the missing ones as text, or open them from the row.',
+        ],
+        example: 'One day before the first report, and two missing days.',
+        parts: {
+          CoverageStrip: [
+            need('values', 'readonly (boolean | null)[]', 'One value for each period, oldest first. false is missing. null was not due.'),
+            need('label', 'string', 'What the strip covers. A screen reader hears it with the counts.'),
+          ],
+        },
+        terms: 'uptime status health gaps missing days dashboard',
+      }),
+      core({
+        slug: 'bar-list',
+        title: 'Bar list',
+        summary: 'Named amounts on one scale, which can filter what is beside them.',
+        usage: [
+          'Use it for a breakdown, such as requests by workshop. For parts of each row, use a horizontal stacked bar chart.',
+          'Set onValueChange to make each row a filter, and give total a row that clears it.',
+          'Pass null for an item with no data, so it does not read as zero.',
+        ],
+        example: 'Select a workshop. One has no data, and one has a measured zero.',
+        parts: {
+          BarList: [
+            need('label', 'string', 'Names the list.'),
+            need('items', 'readonly BarListItem<T>[]', 'The rows: value, label, and amount. A null amount is no data. 0 is a value.'),
+            prop('total', 'BarListItem<T>', 'A first row for the whole. It has no bar.'),
+            prop('formatValue', '(amount: number) => string', 'Writes each amount.', 'String'),
+            prop('emptyLabel', 'string', 'What a row without data says.', "'No data'"),
+            prop('value', 'T', 'The row that is on.'),
+            prop('onValueChange', '(value: T) => void', 'Makes each row a button, and gets its value.'),
+          ],
+        },
+        terms: 'breakdown ranking filter bars leaderboard dashboard',
+      }),
       chart({
         slug: 'line-chart',
         title: 'Line chart',

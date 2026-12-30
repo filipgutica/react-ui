@@ -1,6 +1,6 @@
 import {
-  ActionTaskRow, Alert, AppHeader, Badge, Breadcrumbs, Button, Card, CardActions, CardBody, CardFooter, CardHeader, CardTitle, Checkbox, ChipGroup, CodeBlock,
-  DataTable, Dialog, DialogBody, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, Example, Field,
+  ActionTaskRow, Alert, AppHeader, Badge, BarList, Breadcrumbs, Button, Card, CardActions, CardBody, CardFooter, CardHeader, CardTitle, Checkbox, ChipGroup, CodeBlock,
+  CoverageStrip, DataTable, Dialog, DialogBody, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, Example, Field,
   Figure, ImageViewer, Input, Kbd, OverflowMenu, Progress, QuickEntry, RadioCard, RadioCardGroup, Score, SearchField, SectionHeader, SegmentedControl, Select,
   Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle, SheetTrigger, Slider, Sparkline, StatTile, StatusLine, Surface, Switch, Table, Tabs, TabsContent, TabsList, TabsTrigger,
   TaskList, TaskRow, Textarea, ToggleButton, UndoBar,
@@ -239,6 +239,14 @@ export const sandboxes: Readonly<Record<string, Sandbox>> = {
   'sparkline': sandbox(
     { label: needText('Period', 'Daily, 1 to 7 March'), gap: toggle('Gap', true) },
     ({ label, gap }) => <Sparkline label={label} values={[3, 4, gap ? null : 2, 0, 5, 6, 7]} />,
+  ),
+  'coverage-strip': sandbox(
+    { label: needText('Label', 'North, 1 to 7 March'), missing: toggle('Missing days', true) },
+    ({ label, missing }) => <CoverageStrip label={label} values={[null, true, !missing, true, true, !missing, true]} />,
+  ),
+  'bar-list': sandbox(
+    { label: needText('Label', 'By workshop'), shown: needChoice('Selected', ['all', 'north', 'tools', 'annex']), total: toggle('Total', true), emptyLabel: text('Empty label', '') },
+    ({ shown, total, ...props }, set) => <BarList value={shown} onValueChange={next => set('shown', next)} total={total && { value: 'all', label: 'All workshops', amount: 34 }} items={[{ value: 'north', label: 'North', amount: 28 }, { value: 'tools', label: 'Tools', amount: 6 }, { value: 'annex', label: 'Annex', amount: null }]} {...props} />,
   ),
   'line-chart': sandbox(
     { title: needText('Title', 'Requests closed'), note: text('Note', ''), second: toggle('Second line', true), gap: toggle('Gap', true) },

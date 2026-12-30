@@ -150,6 +150,8 @@ Keep it mounted and set `open`. It announces `message`, calls `onOpenChange(fals
 | `AppHeader` | `brand`, `brandHref = '/'`, `links: { label, href, current? }[]`, `navLabel = 'Primary'`, `mainId = 'main'`. See [AppHeader](#appheader). |
 | `SectionHeader` | `title`, `level = 2`: `1` or `2`, `id`, `actions`, `meta`, and `children` between the title and `meta`, such as a `StatusLine`. `id` goes on the heading. |
 | `Sparkline` | `values: (number \| null)[]`, `label`. See [Sparkline](#sparkline). |
+| `CoverageStrip` | `values: (boolean \| null)[]`, `label`. See [CoverageStrip](#coveragestrip). |
+| `BarList<T>` | `label`, `items: { value, label, amount: number \| null }[]`, `total`, `formatValue(amount)`, `emptyLabel = 'No data'`, `value`, `onValueChange(value)`. See [BarList](#barlist). |
 | `Surface` | `padding = 'default'`: `none`, `compact`, `default`. `asChild`. A plain panel, drawn as a `<section>`. For a title, actions, or a footer, use `Card`. |
 | `Card` | Parts: `Card`, `CardHeader`, `CardTitle` (an `h3`; `asChild` for another level), `CardActions`, `CardBody`, `CardFooter`. Actions that do not fit beside the title wrap under it. |
 | `Tabs` | Parts: `Tabs` (`value`, `defaultValue`, `onValueChange`, `activationMode`, `orientation`), `TabsList` (`label`, `size`, `loop`), `TabsTrigger` (`value`), `TabsContent` (`value`, `forceMount`). Each takes `asChild`. The arrow keys pass disabled tabs and follow the page's direction. A list that does not fit scrolls sideways, fades the edges that hide tabs, and keeps the selected tab in view. |
@@ -177,6 +179,24 @@ The header of a small app, with six pages at most. It starts with a skip link, s
 - `null` is a gap that keeps its place, and `0` is a value. A value with a gap on both sides is a dot. The scale includes zero.
 - `label` is the period, such as "Daily, 1 to 7 March". It shows under the line. A screen reader hears it with the number of gaps.
 - It shows no values, so put a chart or a table with them on the page.
+
+### CoverageStrip
+
+- `true` is a period whose data came, `false` is a missing one, and `null` is one when none was due, such as a day before a source started.
+- A missing period is a short bar as well as a warning colour. Say what the bars mean once, near the strips.
+- A screen reader hears `label` with the count, such as "North, 1 to 7 March, 5 of 7 recorded". List the missing periods as text on the page.
+
+### BarList
+
+```tsx
+<BarList label="By workshop" total={{ value: 'all', label: 'All workshops', amount: 34 }} value={shown} onValueChange={setShown}
+  items={[{ value: 'north', label: 'North', amount: 28 }, { value: 'tools', label: 'Tools', amount: 6 }, { value: 'annex', label: 'Annex', amount: null }]} />
+```
+
+- The bars share one scale from zero, and keep the order of `items`. `null` says `emptyLabel` and has no bar. `0` shows its value and an empty bar.
+- With `onValueChange` each row is a button that filters what is beside it. The one in `value` is on. Without it the rows are plain text.
+- `total` is a first row without a bar, for the whole or to clear the filter.
+- The rows reach 8px past the list on both sides, so put it where there is that much room.
 
 ### Table
 
