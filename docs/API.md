@@ -286,7 +286,7 @@ As with `Table`, the box reaches 8px past its place on both sides.
 
 ## Charts
 
-`@filipgutica/react-ui/charts` draws with [Recharts](https://recharts.github.io). Install `recharts` and `react-is`, and import `charts.css` after `styles.css`. An app without charts needs none of them.
+`@filipgutica/react-ui/charts` uses [D3](https://d3js.org) for its scales and shapes, and React draws. Import `charts.css` after `styles.css`. An app without charts ships neither.
 
 ```tsx
 import '@filipgutica/react-ui/charts.css'
@@ -305,14 +305,14 @@ import { LineChart } from '@filipgutica/react-ui/charts'
 | `LineChart<K>` | `title`, `headingLevel`: `2` or `3`, `value`, `context`, `info`, `data: { label, [key]: number \| null }[]`, `series: { key, label, slot?, quiet? }[]`, `formatValue(value)`, `unit`, `note`, `categoryLabel = 'Period'` |
 | `StackedBarChart<K>` | The same, and `orientation = 'vertical'`: `vertical` for a column per period, `horizontal` for a row per item with its total. Then `categoryLabel` is `Item` by default. |
 
-- `null` or a missing value is a gap, and `0` is a value. View data shows a gap as a dash named "no data". A bar's total that lacks a part says "partial", and one with no parts says "No data".
+- `null` or a missing value is a gap, and `0` is a value. View data shows a gap as a dash named "no data". A bar's total that lacks a part says "partial", and one with no parts says "No data". A bar whose total is zero keeps a thin mark on the baseline.
 - Up to three series. More throws. With no series, such as after a filter, or no rows, the chart keeps its title and says "No data to show."
-- A series' `slot` sets its colour and its mark: 1 is `--color-series-1` and a dot, 2 is `--color-series-2` and a square, 3 is `--color-series-3` and a diamond. It defaults to the series' position. Set it when a filter can hide other series, so each keeps its look. `quiet` draws a series in grey, under the others and without a mark at its end, such as the period before.
+- A series' `slot` sets its colour and its mark: 1 is `--color-series-1` and a dot, 2 is `--color-series-2` and a square, 3 is `--color-series-3` and a diamond. It defaults to the series' position. Set it when a filter can hide other series, so each keeps its look. `quiet` draws a series in grey, such as the period before. A quiet line also sits under the others, without a mark at its end. A quiet bar keeps its place in the stack.
 - Lines have a mark only at the latest value, and at a value with a gap on both sides. With two or more series, the key names them with their latest values, and the period of one that is not the last.
 - `value` is the chart's one figure, large under the title, and `context` is a muted line under it, such as the change. `info` goes behind an [`InfoTip`](#components) beside the title.
 - Put a chart on a card. The gap between stacked bars takes the colour of `--color-surface-raised`.
-- The plot takes Tab focus. The left and right arrow keys move between periods. With horizontal bars, left moves down the rows and right moves up. A screen reader hears each value, or "no data", and Escape hides them. The View data button swaps the plot for a table of every value, at the same height.
-- Nothing animates. A server writes `style` attributes for a chart, so render it on the client under a strict policy.
+- The plot takes Tab focus. The left and right arrow keys move between periods. With horizontal bars, the up and down arrow keys move between rows. A screen reader hears each value, or "no data", and Escape hides them. The View data button swaps the plot for a table of every value, at the same height. Without JavaScript, the page shows the table.
+- Nothing animates.
 
 ## VS Code themes
 

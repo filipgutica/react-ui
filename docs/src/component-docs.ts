@@ -914,16 +914,16 @@ export const componentGroups: readonly ComponentGroup[] = [
         title: 'Line chart',
         summary: 'A trend over a few periods, with up to three lines.',
         usage: [
-          'Install recharts and react-is, and load charts.css after styles.css.',
+          'Load charts.css after styles.css.',
           'Pass null for a period with no data. The line breaks there, and View data shows a dash.',
           'The plot takes focus. The left and right arrow keys move between periods, a screen reader hears the values, and Escape closes the tooltip.',
           'A mark shows the latest value of each line. With two or more lines, a key names them with those values.',
           'View data swaps the plot for a table of every value. Put the chart on a card.',
-          'Render it on the client under a strict policy, because a server writes its sizes as style attributes.',
+          'Without JavaScript, the page shows the table.',
         ],
         example: 'One gap in week 7, and a measured zero in week 8.',
         parts: { LineChart: [...chartProps, prop('categoryLabel', 'string', 'Names the first column of View data.', "'Period'")] },
-        terms: 'graph trend recharts dashboard analytics',
+        terms: 'graph trend d3 dashboard analytics',
       }),
       chart({
         slug: 'stacked-bar-chart',
@@ -932,7 +932,7 @@ export const componentGroups: readonly ComponentGroup[] = [
         usage: [
           'Use vertical bars for periods. Use horizontal bars for items, which show their totals.',
           'View data adds a Total column. A total that lacks a part says partial, and a row with no values says no data.',
-          'It takes focus as a line chart does. With horizontal bars, the left arrow key moves down the rows and the right one moves up. It needs recharts, react-is, and charts.css too.',
+          'It takes focus as a line chart does. With horizontal bars, the up and down arrow keys move between rows. It needs charts.css too.',
         ],
         example: 'Open and closed requests, with a total for each workshop.',
         parts: {
@@ -942,7 +942,7 @@ export const componentGroups: readonly ComponentGroup[] = [
             prop('categoryLabel', 'string', 'Names the first column of View data. The default is Period, or Item when the bars are horizontal.', "orientation === 'vertical' ? 'Period' : 'Item'"),
           ],
         },
-        terms: 'graph bars columns recharts dashboard analytics',
+        terms: 'graph bars columns d3 dashboard analytics',
       }),
       core({
         slug: 'task-row',

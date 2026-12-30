@@ -29,7 +29,7 @@ export function Analytics() {
         <div className="analytics-charts">
           <Card><CardBody><LineChart title="Closed each day" info="A request counts on the day its last item came back." data={days} series={lines} unit="Requests" categoryLabel="Day" note="A gap is a day with no report." /></CardBody></Card>
           <Card><CardBody><LineChart title="Closed vs prior 7 days" value="25" context="+4 vs prior 7 days" data={days.map(({ label, north }, index) => ({ label, now: north, before: index + 1 }))} series={[{ key: 'now', label: 'These 7 days' }, { key: 'before', label: 'Prior 7 days', quiet: true }]} categoryLabel="Day" /></CardBody></Card>
-          <Card><CardBody><StackedBarChart title="Requests each week" data={[{ label: 'Week 9', open: 4, closed: 9 }]} series={[{ key: 'closed', label: 'Closed' }, { key: 'open', label: 'Open' }]} /></CardBody></Card>
+          <Card><CardBody><StackedBarChart title="Requests each week" data={[{ label: 'Week 9', open: 4, closed: 9 }, { label: 'Week 10', open: 0, closed: 0 }, { label: 'Week 11', open: null, closed: null }]} series={[{ key: 'closed', label: 'Closed' }, { key: 'open', label: 'Open' }]} /></CardBody></Card>
           <Card><CardBody><StackedBarChart title="Requests by workshop" orientation="horizontal" categoryLabel="Workshop" data={[{ label: 'North', open: 9, closed: 28 }, { label: 'Tools', open: null, closed: 6 }, { label: 'Annex', open: null, closed: null }]} series={[{ key: 'closed', label: 'Closed' }, { key: 'open', label: 'Open' }]} /></CardBody></Card>
         </div>
       </div>

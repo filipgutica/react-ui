@@ -7,15 +7,24 @@
   .fg-chart__toggle[aria-pressed="true"] { color: var(--color-nav-current-text); background: var(--color-nav-current); }
   .fg-chart__value { grid-column: 1 / -1; margin: 0; font-size: var(--text-2xl); font-weight: var(--weight-semibold); line-height: var(--leading-tight); font-variant-numeric: tabular-nums; }
   .fg-chart__context { grid-column: 1 / -1; margin: var(--space-1) 0 0; color: var(--color-muted); font-size: var(--text-sm); }
-  .fg-chart__plot { position: relative; width: 100%; min-width: 0; height: 14rem; }
-  .fg-chart__plot[data-layout="horizontal"] { height: auto; }
-  .fg-chart__plot .recharts-wrapper, .fg-chart__plot .recharts-surface { overflow: visible; }
-  .fg-chart__plot .recharts-surface:focus { outline: none; }
-  .fg-chart__plot .recharts-surface:focus-visible { outline: var(--focus-width) solid var(--color-focus); outline-offset: var(--focus-offset); border-radius: var(--radius-mark); }
-  .fg-chart__plot .recharts-cartesian-grid line { stroke: var(--color-border-subtle); }
-  .fg-chart__plot .recharts-cartesian-axis-tick-value { color: var(--color-muted); font-size: var(--text-xs); }
-  .fg-chart__plot .fg-chart__axis-text .recharts-cartesian-axis-tick-value { color: var(--color-text); font-size: var(--text-sm); }
-  .fg-chart__plot .recharts-tooltip-cursor { stroke: var(--color-border); fill: color-mix(in srgb, var(--color-text) 6%, transparent); }
+  /* The value labels, the drawing, and the period labels. The labels are text, so their column takes the width they need. */
+  .fg-chart__plot { display: grid; grid-template: minmax(0, 1fr) auto / auto minmax(0, 1fr); column-gap: var(--space-2); min-width: 0; height: 14rem; }
+  .fg-chart__plot[data-rows] { grid-template: minmax(0, 1fr) / fit-content(40%) minmax(0, 1fr) auto; }
+  .fg-chart__canvas { position: relative; min-width: 0; min-height: 0; }
+  .fg-chart__surface { position: absolute; inset: 0; overflow: visible; touch-action: pan-y; }
+  .fg-chart__plot[data-rows] .fg-chart__surface { touch-action: auto; }
+  .fg-chart__surface:focus { outline: none; }
+  .fg-chart__surface:focus-visible { outline: var(--focus-width) solid var(--color-focus); outline-offset: var(--focus-offset); border-radius: var(--radius-mark); }
+  .fg-chart__scale, .fg-chart__periods { color: var(--color-muted); font-size: var(--text-xs); line-height: var(--leading-tight); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .fg-chart__scale { display: grid; align-items: start; justify-items: end; }
+  .fg-chart__scale span { position: relative; grid-area: 1 / 1; transform: translateY(-50%); }
+  .fg-chart__periods { position: relative; grid-column: 2; height: 1lh; margin-top: var(--space-2); }
+  .fg-chart__periods span { position: absolute; }
+  .fg-chart__plot[data-rows] .fg-chart__scale, .fg-chart__ends { display: grid; grid-auto-rows: minmax(0, 1fr); align-items: center; color: var(--color-text); font-size: var(--text-sm); line-height: var(--leading-tight); white-space: nowrap; }
+  .fg-chart__plot[data-rows] .fg-chart__scale span { grid-area: auto; max-width: 100%; overflow: hidden; text-overflow: ellipsis; transform: none; }
+  .fg-chart__grid { stroke: var(--color-border-subtle); }
+  .fg-chart__cursor { stroke: var(--color-border); }
+  rect.fg-chart__cursor { stroke: none; fill: color-mix(in srgb, var(--color-text) 6%, transparent); }
 
   /* Series: colour by slot, so the line, its marks, the bar, and the key agree. */
   .fg-chart .fg-chart__series-1 { --series: var(--color-series-1); }
@@ -23,29 +32,31 @@
   .fg-chart .fg-chart__series-3 { --series: var(--color-series-3); }
   /* At 3:1 or more on a card, and lighter than the text. */
   .fg-chart .fg-chart__series-quiet { --series: color-mix(in srgb, var(--color-muted) 70%, var(--color-surface-raised)); }
-  .fg-chart .fg-chart__line .recharts-line-curve { fill: none; stroke: var(--series); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
-  .fg-chart .fg-chart__line.fg-chart__series-quiet .recharts-line-curve { stroke-width: 1; }
+  .fg-chart .fg-chart__line .fg-chart__curve { fill: none; stroke: var(--series); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+  .fg-chart .fg-chart__line.fg-chart__series-quiet .fg-chart__curve { stroke-width: 1; }
   .fg-chart .fg-chart__mark { fill: var(--series); stroke: none; }
   /* The stroke is the gap between stacked parts, in the colour of the card below. */
-  .fg-chart .fg-chart__bar .recharts-rectangle { fill: var(--series); stroke: var(--color-surface-raised); stroke-width: 1; }
+  .fg-chart .fg-chart__bar rect { fill: var(--series); stroke: var(--color-surface-raised); stroke-width: 1; }
+
+  .fg-chart .fg-chart__bar .fg-chart__zero { stroke: none; }
 
   /* One key line under the chart: mark, label, latest value. */
   .fg-chart__legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: 0; padding: 0; list-style: none; color: var(--color-muted); font-size: var(--text-sm); }
   .fg-chart__legend li { display: inline-flex; align-items: center; gap: 0.375rem; }
   .fg-chart__legend b { color: var(--color-text); font-weight: var(--weight-medium); font-variant-numeric: tabular-nums; }
   .fg-chart__swatch { flex: none; width: 10px; height: 10px; overflow: visible; }
-  .fg-chart__tooltip { display: grid; gap: 0.125rem; padding: var(--space-2) var(--space-3); border: 1px solid transparent; border-radius: var(--radius-panel); color: var(--color-text); background: var(--color-surface-raised); box-shadow: var(--shadow-dialog); font-size: var(--text-sm); white-space: nowrap; }
+  .fg-chart__tooltip { position: absolute; z-index: 1; display: grid; width: max-content; pointer-events: none; gap: 0.125rem; padding: var(--space-2) var(--space-3); border: 1px solid transparent; border-radius: var(--radius-panel); color: var(--color-text); background: var(--color-surface-raised); box-shadow: var(--shadow-dialog); font-size: var(--text-sm); }
   .fg-chart__meta { color: var(--color-muted); }
   /* The table takes the plot's place at its height, so the page below stays still. */
   .fg-chart__data { height: 14rem; overflow: auto; }
-  .fg-chart[data-orientation="horizontal"] .fg-chart__data { height: auto; max-height: 20rem; }
   .fg-chart__data caption { padding: 0 var(--space-2) var(--space-2); color: var(--color-muted); text-align: start; }
   .fg-chart__note, .fg-chart__empty { margin: 0; color: var(--color-muted); font-size: var(--text-sm); }
   @media (forced-colors: active) {
-    .fg-chart .fg-chart__line .recharts-line-curve { stroke: CanvasText; }
-    .fg-chart .fg-chart__mark { fill: CanvasText; }
-    .fg-chart .fg-chart__line.fg-chart__series-quiet .recharts-line-curve { stroke: GrayText; }
-    .fg-chart .fg-chart__mark.fg-chart__series-quiet { fill: GrayText; }
+    .fg-chart .fg-chart__line .fg-chart__curve { stroke: CanvasText; }
+    /* Bars keep their colours here, so their key does too. */
+    .fg-chart[data-slot="line-chart"] .fg-chart__mark { fill: CanvasText; }
+    .fg-chart .fg-chart__line.fg-chart__series-quiet .fg-chart__curve { stroke: GrayText; }
+    .fg-chart[data-slot="line-chart"] .fg-chart__mark.fg-chart__series-quiet { fill: GrayText; }
     .fg-chart__toggle[aria-pressed="true"] { forced-color-adjust: none; border-color: Highlight; color: HighlightText; background: Highlight; }
   }
   @media (max-width: 800px) { .fg-chart__toggle { width: var(--control-touch); height: var(--control-touch); } }

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-// The public types. They import nothing from Recharts, whose own types fail in an app with `exactOptionalPropertyTypes` that checks its libraries.
+// The public types. They import nothing from D3, so an app needs none of its types.
 
 /**
  * One plotted series. Its slot sets its colour and the shape of its mark: `--color-series-1` and a dot, `-2` and a

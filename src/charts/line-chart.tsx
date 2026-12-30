@@ -1,24 +1,10 @@
 'use client'
 
-import { useId, useState } from 'react'
-import { CartesianGrid, Line, LineChart as RechartsLineChart, Tooltip, XAxis, YAxis } from 'recharts'
+import { line } from 'd3-shape'
+import { useId } from 'react'
 
-import {
-  axisTicks,
-  ChartData,
-  ChartHead,
-  ChartLegend,
-  checkSeries,
-  EmptyChart,
-  isEmptyChart,
-  defaultFormat,
-  TICK,
-  seriesClass,
-  SeriesMark,
-  slotOf,
-  useChartTooltip,
-  valueTicks,
-} from './chart.js'
+import { ChartData, ChartHead, ChartLegend, checkSeries, defaultFormat, EmptyChart, isEmptyChart, seriesClass, SeriesMark, slotOf, useDataView, valueOf } from './chart.js'
+import { ChartPlot } from './plot.js'
 import type { ChartBaseProps } from './types.js'
 
 export type LineChartProps<K extends string> = ChartBaseProps<K>
@@ -43,58 +29,42 @@ export function LineChart<K extends string>({
 }: LineChartProps<K>) {
   checkSeries(series, 'LineChart')
   const titleId = useId()
-  const [dataShown, setDataShown] = useState(false)
-  const tooltip = useChartTooltip(formatValue)
+  const view = useDataView()
   if (isEmptyChart(data, series)) return <EmptyChart slot="line-chart" titleId={titleId} title={title} headingLevel={headingLevel} />
-  const values = data.flatMap((row) => series.map((item): unknown => row[item.key]).filter((value): value is number => typeof value === 'number'))
-  const ticks = valueTicks(values, formatValue)
-  const first = data[0]?.label
-  const last = data.at(-1)?.label
+  const lines = series.map((item, index) => ({ ...item, slot: slotOf(item, index), className: seriesClass(item, index), values: data.map((row) => valueOf(row, item.key)) }))
 
   return (
     <figure data-slot="line-chart" className="fg-chart" aria-labelledby={titleId}>
-      <ChartHead id={titleId} title={title} level={headingLevel} info={info} value={value} context={context} data={{ shown: dataShown, toggle: () => setDataShown(!dataShown) }} />
-      {dataShown ? (
+      <ChartHead id={titleId} title={title} level={headingLevel} info={info} value={value} context={context} data={view.toggle} />
+      {view.shown ? (
         <ChartData title={title} data={data} series={series} format={formatValue} unit={unit} categoryLabel={categoryLabel} withTotal={false} />
       ) : (
-        <div className="fg-chart__plot">
-          <RechartsLineChart
-            responsive
-            style={{ width: '100%', height: '100%' }}
-            data={[...data]}
-            title={title}
-            desc={`Line chart, ${series.map((item) => item.label).join(', ')}, ${first ?? ''} to ${last ?? ''}. Use the left and right arrow keys to move between ${categoryLabel.toLowerCase()}s, or turn on View data.`}
-            margin={{ top: 8, right: 12, bottom: 0, left: 0 }}
-          >
-            <CartesianGrid vertical={false} />
-            <XAxis dataKey="label" tick={TICK} ticks={axisTicks(data)} interval="preserveStartEnd" axisLine={false} tickLine={false} tickMargin={8} padding={{ left: 12, right: 12 }} />
-            <YAxis domain={[0, ticks.at(-1) ?? 1]} tick={TICK} ticks={ticks} interval={0} tickFormatter={formatValue} tickLine={false} axisLine={false} width="auto" />
-            <Tooltip isAnimationActive={false} filterNull={false} cursor={{ strokeWidth: 1 }} content={tooltip.content} />
-            {series.map((item, index) => {
-              const mark = { slot: slotOf(item, index), className: seriesClass(item, index) }
-              const has = (row: number) => typeof data[row]?.[item.key] === 'number'
-              const latest = data.findLastIndex((_, row) => has(row))
+        <ChartPlot
+          data={data}
+          series={series}
+          title={title}
+          description={`Line chart, ${series.map((item) => item.label).join(', ')}, ${data[0]?.label ?? ''} to ${data.at(-1)?.label ?? ''}. Use the left and right arrow keys to move between ${categoryLabel.toLowerCase()}s, or turn on View data.`}
+          format={formatValue}
+          values={lines.flatMap(({ values }) => values).filter((item) => item !== null)}
+          category="point"
+        >
+          {({ at, value: y, active }) =>
+            // Quiet lines come first, so they sit below the ones they are compared with.
+            [...lines.filter(({ quiet }) => quiet), ...lines.filter(({ quiet }) => !quiet)].map(({ key, slot, className, quiet, values }) => {
+              const latest = values.findLastIndex((item) => item !== null)
+              const alone = (row: number) => (values[row - 1] ?? null) === null && (values[row + 1] ?? null) === null
               return (
-                <Line
-                  key={item.key}
-                  className={`fg-chart__line ${mark.className}`}
-                  dataKey={item.key}
-                  name={item.label}
-                  type="linear"
-                  connectNulls={false}
-                  isAnimationActive={false}
-                  // Below the lines it is compared with. Recharts draws lines at 400.
-                  {...(item.quiet ? { zIndex: 350 } : {})}
-                  dot={({ key, cx = 0, cy = 0, index: row }) =>
-                    has(row) && ((row === latest && !item.quiet) || (!has(row - 1) && !has(row + 1))) ? <SeriesMark key={key} {...mark} x={cx} y={cy} r={3} /> : <g key={key} />}
-                  activeDot={({ cx = 0, cy = 0 }: { cx?: number; cy?: number }) => <SeriesMark {...mark} x={cx} y={cy} r={4} />}
-                />
+                <g key={key} className={`fg-chart__line ${className}`}>
+                  <path className="fg-chart__curve" d={line<number | null>().defined((item) => item !== null).x((_, row) => at(row)).y((item) => y(item ?? 0))(values) ?? undefined} />
+                  {values.map((item, row) =>
+                    item !== null && (row === active || (row === latest && !quiet) || alone(row))
+                      ? <SeriesMark key={row} slot={slot} className={className} x={at(row)} y={y(item)} r={row === active ? 4 : 3} />
+                      : null)}
+                </g>
               )
             })}
-          </RechartsLineChart>
-        </div>
+        </ChartPlot>
       )}
-      {tooltip.region}
       {series.length > 1 ? <ChartLegend data={data} series={series} format={formatValue} withValues /> : null}
       {note ? <p className="fg-chart__note">{note}</p> : null}
     </figure>

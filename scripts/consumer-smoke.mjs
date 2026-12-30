@@ -117,12 +117,15 @@ createRoot(document.getElementById('root')!).render(<><SiteHeader project={proje
   if (!assets().some(name => name.startsWith('highlight'))) throw new Error('The highlighter is not a chunk of its own')
   if (!assets().filter(name => name.endsWith('.css')).some(name => readFileSync(join(app, 'dist/assets', name), 'utf8').includes('.fg-site-header'))) throw new Error('The build lost site.css')
   const usesTanStack = sources => sources.some(source => source.includes('@tanstack/'))
+  const usesD3 = sources => sources.some(source => source.includes('/d3-'))
   write('table.tsx', `import '@filipgutica/react-ui/styles.css'
 import { createRoot } from 'react-dom/client'
 import { Table } from '@filipgutica/react-ui'
 createRoot(document.getElementById('root')!).render(<Table label="Runs"><tbody><tr><th scope="row">Build</th></tr></tbody></Table>)
 `)
-  if (usesTanStack(buildPage('table.tsx'))) throw new Error('An app with only Table ships TanStack Table')
+  const table = buildPage('table.tsx')
+  if (usesTanStack(table)) throw new Error('An app with only Table ships TanStack Table')
+  if (usesD3(table)) throw new Error('An app without charts ships D3')
   // The check above passes for nothing unless a build with a DataTable shows the library.
   if (!usesTanStack(buildPage('main.tsx'))) throw new Error('The source maps do not show TanStack Table')
   const isClient = file => /^['"]use client['"]/.test(readFileSync(join(app, 'node_modules/@filipgutica/react-ui/dist', file), 'utf8'))
@@ -138,8 +141,6 @@ applySemanticTheme({ root: document.documentElement, theme })
 const { appearance } = parseVsCodeTheme({ source: '{ "colors": { "editor.background": "#151515", "editor.foreground": "#eeeeee" } }', fileName: 'a.json' })
 if (appearance !== 'dark') throw new Error('The theme entry lost its mapper')
 `)
-  // Every build above ran without Recharts, which only the charts entry needs.
-  if (readdirSync(join(app, 'node_modules/.pnpm')).some(name => name.startsWith('recharts@'))) throw new Error('The package installs Recharts in an app without charts')
   write('charts.tsx', `import '@filipgutica/react-ui/styles.css'
 import '@filipgutica/react-ui/charts.css'
 import { createRoot } from 'react-dom/client'
@@ -148,10 +149,10 @@ const data = [{ label: 'Week 9', closed: 3 }, { label: 'Week 10', closed: null }
 const series = [{ key: 'closed', label: 'Closed' }] as const
 createRoot(document.getElementById('root')!).render(<><LineChart title="Closed" data={data} series={series} /><StackedBarChart title="Closed" data={data} series={series} orientation="horizontal" /></>)
 `)
-  run('pnpm', ['add', '--ignore-workspace', ...['@filipgutica/design-system', 'recharts', 'react-is'].map(name => pin(name).join('@'))])
+  run('pnpm', ['add', '--ignore-workspace', pin('@filipgutica/design-system').join('@')])
   run('pnpm', ['exec', 'tsc'])
   run('node', ['theme.mjs'])
-  if (!buildPage('charts.tsx').some(source => source.includes('/recharts/'))) throw new Error('The charts entry lost Recharts')
+  if (!usesD3(buildPage('charts.tsx'))) throw new Error('The source maps do not show D3')
   if (!assets().filter(name => name.endsWith('.css')).some(name => readFileSync(join(app, 'dist/assets', name), 'utf8').includes('.fg-chart__plot'))) throw new Error('The build lost charts.css')
   console.log(`Consumer smoke passed with ${tarball}`)
 } finally {

@@ -1,24 +1,19 @@
 'use client'
 
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useId, useState } from 'react'
 import type { ReactNode } from 'react'
-import type { TooltipContentProps, TooltipContentType } from 'recharts'
 
 import { InfoTip } from '../components/info-tip.js'
 import { Table } from '../components/table.js'
 import { TableIcon } from '../lib/icons.js'
+import { useHydrated } from '../lib/use-hydrated.js'
 import type { ChartRow, ChartSeries } from './types.js'
 
 export const MAX_SERIES = 3
 
-/** Recharts sets a tick's fill as an inline style; currentColor hands the colour to charts.css. */
-export const TICK = { fill: 'currentColor' } as const
-
-/** The category axis labels its first, middle, and last rows. Recharts keys ticks by value, so a repeat would break. */
-export const axisTicks = (data: readonly { label: string }[]): string[] =>
-  data.length ? [...new Set([0, Math.floor((data.length - 1) / 2), data.length - 1].map((index) => data[index]?.label ?? ''))] : []
-
-export const defaultFormat = (value: number): string => value.toLocaleString('en-US', { maximumFractionDigits: 2 })
+/** Two decimals, or two digits for a value that would otherwise read as zero. */
+export const defaultFormat = (value: number): string =>
+  value.toLocaleString('en-US', value !== 0 && Math.abs(value) < 0.01 ? { maximumSignificantDigits: 2 } : { maximumFractionDigits: 2 })
 
 /** Validates the series count once, at the component boundary. None is allowed: a filter can leave none. */
 export const checkSeries = (series: readonly unknown[], component: string): void => {
@@ -47,7 +42,8 @@ export const SeriesMark = ({ slot, className, x, y, r }: { slot: number; classNa
   <path className={`fg-chart__mark ${className}`} d={MARKS[slot - 1]?.(x, y, r)} />
 )
 
-const valueOf = <K extends string>(row: ChartRow<K>, key: K): number | null => {
+/** A row's value, or `null` for a gap. */
+export const valueOf = <K extends string>(row: ChartRow<K>, key: K): number | null => {
   const value = row[key]
   return typeof value === 'number' && Number.isFinite(value) ? value : null
 }
@@ -66,18 +62,30 @@ export const latestValue = <K extends string>(data: readonly ChartRow<K>[], key:
 const STEPS = [1, 1.2, 1.6, 2, 3, 4, 5, 6, 8, 10]
 /** A round top for the value axis at or above `max`, whose half is round too. With `whole`, the half of a count is a whole number. */
 export const niceMax = (max: number, whole = false): number => {
-  if (max <= 0) return 1
+  if (max <= 0) return whole ? 2 : 1
   const power = 10 ** Math.floor(Math.log10(max))
   // Rounds off what a power below one leaves behind, such as 0.6000000000000001.
   const tops = [...STEPS, 20].map((step) => Number((step * power).toPrecision(3)))
   return tops.find((top) => top >= max && (!whole || top % 2 === 0)) ?? max
 }
 
-/** Zero, the middle, and the top. The middle goes when its label would repeat another's. */
-export const valueTicks = (values: readonly number[], format: (value: number) => string): number[] => {
-  const top = niceMax(Math.max(0, ...values), values.every(Number.isInteger))
-  const middle = format(top / 2)
-  return middle === format(0) || middle === format(top) ? [0, top] : [0, top / 2, top]
+/** The value axis: zero, the middle, and the top, or the lowest value, zero, and the top when some are negative. */
+export const valueAxis = (values: readonly number[], format: (value: number) => string) => {
+  const whole = values.every(Number.isInteger)
+  const lowest = Math.min(0, ...values)
+  const top = niceMax(Math.max(0, ...values), whole)
+  const bottom = lowest < 0 ? -niceMax(-lowest, whole) : 0
+  const middle = bottom ? 0 : top / 2
+  const labels = [bottom, middle, top].map(format)
+  // The middle keeps its gridline but not a label that would repeat another's.
+  return { bottom, top, ticks: [bottom, middle, top].map((value, index) => ({ value, label: index === 1 && (labels[1] === labels[0] || labels[1] === labels[2]) ? '' : labels[index] })) }
+}
+
+/** Whether the table shows in the plot's place. The plot needs the client, so a page without JavaScript keeps the table and has no toggle. */
+export const useDataView = () => {
+  const hydrated = useHydrated()
+  const [shown, setShown] = useState(false)
+  return { shown: shown || !hydrated, toggle: hydrated ? { shown, toggle: () => setShown(!shown) } : undefined }
 }
 
 /** The top of a chart: its title and what explains it, the control that swaps the plot for its data, and its one figure. */
@@ -159,15 +167,17 @@ type ChartDataProps<K extends string> = {
   unit?: string | undefined
   categoryLabel: string
   withTotal: boolean
+  /** The plot's height, when it is not the usual one. */
+  height?: number | undefined
 }
 
 const NoData = () => <span role="img" aria-label="no data">–</span>
 
 /** Every value as a table, in the plot's place. */
-export const ChartData = <K extends string>({ title, data, series, format, unit, categoryLabel, withTotal }: ChartDataProps<K>) => {
+export const ChartData = <K extends string>({ title, data, series, format, unit, categoryLabel, withTotal, height }: ChartDataProps<K>) => {
   const captionId = useId()
   return (
-    <Table className="fg-chart__data" label={`${title}, data`} aria-describedby={captionId}>
+    <Table className="fg-chart__data" style={height ? { height } : undefined} label={`${title}, data`} aria-describedby={captionId}>
       <caption id={captionId} className={unit ? undefined : 'fg-sr-only'}>{unit ? `${title} (${unit})` : title}</caption>
       <thead>
         <tr>
@@ -200,62 +210,4 @@ export const totalText = <K extends string>(row: ChartRow<K>, series: readonly C
   const missing = series.filter(item => valueOf(row, item.key) === null).length
   if (missing === series.length) return null
   return missing ? `${format(rowTotal(row, series))} partial` : format(rowTotal(row, series))
-}
-
-/**
- * Tooltip content drawn as the design system's floating layer. Recharts hides its wrapper while inactive, so the
- * layer is hidden from screen readers and reports its values to `onAnnounce` for a live region outside it.
- */
-export const ChartTooltip = ({
-  active,
-  payload,
-  label,
-  format,
-  onAnnounce,
-}: Pick<TooltipContentProps<number, string>, 'active' | 'payload' | 'label'> & {
-  format: (value: number) => string
-  onAnnounce: (text: string) => void
-}) => {
-  const shown = active && payload?.length ? payload : null
-  const valueText = (value: unknown) => (typeof value === 'number' ? format(value) : 'no data')
-  const announcement = shown ? `${String(label)}: ${shown.map((entry) => `${entry.name} ${valueText(entry.value)}`).join(', ')}` : ''
-  useEffect(() => onAnnounce(announcement), [announcement, onAnnounce])
-  return (
-    <div className="fg-chart__tooltip" aria-hidden="true">
-      {shown ? (
-        <>
-          <span className="fg-chart__meta">{label}</span>
-          {shown.map((entry) => (
-            <span key={String(entry.dataKey)}>
-              {entry.name} <b>{valueText(entry.value)}</b>
-            </span>
-          ))}
-        </>
-      ) : null}
-    </div>
-  )
-}
-
-/**
- * The tooltip content for a chart and the always-present live region that announces the values it shows. The region
- * empties when Escape dismisses the tooltip, which Recharts does without changing the tooltip's `active` prop.
- */
-export const useChartTooltip = (format: (value: number) => string) => {
-  const [announcement, setAnnouncement] = useState('')
-  // A stable content function keeps Recharts from remounting the tooltip, which would announce a dismissed value again.
-  const content = useMemo<TooltipContentType>(() => (props) => <ChartTooltip {...props} format={format} onAnnounce={setAnnouncement} />, [format])
-  const region = (
-    <p className="fg-sr-only" role="status">
-      {announcement}
-    </p>
-  )
-  // Recharts dismisses a tooltip on Escape anywhere in the document, focus in the plot or not.
-  useEffect(() => {
-    const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape') setAnnouncement('')
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
-  }, [])
-  return { content, region }
 }
