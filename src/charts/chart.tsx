@@ -168,7 +168,7 @@ export const ChartData = <K extends string>({ title, data, series, format, unit,
   const captionId = useId()
   return (
     <Table className="fg-chart__data" label={`${title}, data`} aria-describedby={captionId}>
-      <caption id={captionId}>{unit ? `${title} (${unit})` : title}</caption>
+      <caption id={captionId} className={unit ? undefined : 'fg-sr-only'}>{unit ? `${title} (${unit})` : title}</caption>
       <thead>
         <tr>
           <th scope="col">{categoryLabel}</th>
