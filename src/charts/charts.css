@@ -35,9 +35,11 @@
   .fg-chart .fg-chart__line .fg-chart__curve { fill: none; stroke: var(--series); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
   .fg-chart .fg-chart__line.fg-chart__series-quiet .fg-chart__curve { stroke-width: 1.5; stroke-dasharray: 5 4; }
   .fg-chart .fg-chart__dash { fill: none; stroke: var(--series); stroke-width: 1.5; stroke-dasharray: 4 2; }
-  /* A second earlier period is dotted, on the plot and in the key. */
-  .fg-chart .fg-chart__line .fg-chart__curve:is([data-dash="2"], [data-dash="3"]) { stroke-dasharray: 0.5 4; stroke-width: 2; }
-  .fg-chart .fg-chart__dash:is([data-dash="2"], [data-dash="3"]) { stroke-dasharray: 0.5 4; stroke-width: 2; stroke-linecap: round; }
+  /* A second quiet line is dotted, and a third has dashes and dots, on the plot and in the key. */
+  .fg-chart .fg-chart__line .fg-chart__curve[data-dash="2"] { stroke-dasharray: 0.5 4; stroke-width: 2; }
+  .fg-chart .fg-chart__line .fg-chart__curve[data-dash="3"] { stroke-dasharray: 7 4 0.5 4; }
+  .fg-chart .fg-chart__dash[data-dash="2"] { stroke-dasharray: 0.5 4; stroke-width: 2; stroke-linecap: round; }
+  .fg-chart .fg-chart__dash[data-dash="3"] { stroke-dasharray: 7 4 0.5 4; stroke-linecap: round; }
   .fg-chart .fg-chart__fade { stop-color: var(--series); }
   .fg-chart .fg-chart__area { opacity: 0.24; }
   .fg-chart .fg-chart__mark { fill: var(--series); stroke: none; }

@@ -221,12 +221,29 @@ test('gets past the header, and keeps every page of it within reach', async ({ p
   await expect(page.locator('#main')).toBeFocused()
 })
 
-test('keeps the selected plain option visible in forced colours, and the bars of a narrow tile apart', async ({ page, browserName }) => {
+test('keeps the bars of a small trend apart at any width, and the selected plain option visible in forced colours', async ({ page, browserName }) => {
   const bars = page.locator('.fg-sparkline__bars')
-  await page.setViewportSize({ width: 320, height: 900 })
-  const width = (await bars.locator('xpath=..').boundingBox())!.width
-  const stroke = await bars.evaluate(path => Number.parseFloat(getComputedStyle(path).strokeWidth))
-  expect(stroke).toBeLessThan(width / 7)
+  // The widest count of each density, and a year, in tiles from narrow to wide.
+  for (const [density, count] of [[1, 8], [2, 16], [3, 31], [4, 92], [5, 184], [6, 366]] as const) for (const width of [80, 240, 500]) {
+    const stroke = await bars.evaluate((path, [density, width]) => {
+      path.closest<HTMLElement>('.fg-sparkline')!.style.width = `${width}px`
+      path.setAttribute('data-density', String(density))
+      return Number.parseFloat(getComputedStyle(path).strokeWidth)
+    }, [density, width] as const)
+    expect(stroke, `${count} bars in ${width}px`).toBeLessThan(width / count)
+  }
+  // It keeps a width where nothing else sets one.
+  const alone = await bars.evaluate(path => {
+    const place = document.body.appendChild(document.createElement('div'))
+    place.style.display = 'inline-block'
+    const copy = place.appendChild(path.closest('.fg-sparkline')!.cloneNode(true) as HTMLElement)
+    copy.style.width = ''
+    copy.querySelector('.fg-sparkline__label')?.remove()
+    const { width } = copy.getBoundingClientRect()
+    place.remove()
+    return width
+  })
+  expect(alone).toBeGreaterThanOrEqual(80)
   test.skip(browserName !== 'chromium', 'Only Chromium emulates forced colors')
   await page.emulateMedia({ forcedColors: 'active' })
   const fill = (name: string) => page.getByRole('group', { name: 'Workshops' }).getByRole('button', { name }).evaluate(item => getComputedStyle(item, '::before').backgroundColor)

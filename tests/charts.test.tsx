@@ -150,10 +150,10 @@ it('fills a line on its own only while every line drawn stays at or above zero',
   expect(fills([-1, 2])).toBe(0)
 })
 
-it('gives a second quiet line its own dashes, on the plot and in the key', () => {
+it('gives each quiet line its own dashes, on the plot and in the key', () => {
   sizePlots()
-  const { container } = render(<LineChart title="Closed" data={[{ label: 'W1', north: 2, south: 3, shared: 4 }, { label: 'W2', north: 3, south: 4, shared: 5 }]} series={[series[0], { ...series[1], quiet: true }, { ...series[2], quiet: true }]} />)
+  const { container } = render(<LineChart title="Closed" data={[{ label: 'W1', north: 2, south: 3, shared: 4 }, { label: 'W2', north: 3, south: 4, shared: 5 }]} series={series.map(item => ({ ...item, quiet: true }))} />)
   const dashes = (selector: string) => [...container.querySelectorAll(selector)].map(item => item.getAttribute('data-dash')).filter(Boolean)
-  expect(dashes('.fg-chart__curve')).toEqual(['1', '2'])
-  expect(dashes('.fg-chart__dash')).toEqual(['1', '2'])
+  expect(dashes('.fg-chart__curve')).toEqual(['1', '2', '3'])
+  expect(dashes('.fg-chart__dash')).toEqual(['1', '2', '3'])
 })

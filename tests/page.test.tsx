@@ -59,7 +59,9 @@ describe('Sparkline', () => {
   })
 
   it('draws a bar for each value from zero, a stub for a zero, and nothing for a gap', () => {
-    const { container } = render(<Sparkline kind="bar" values={[4, null, 0, 2]} label="Daily" hideLabel />)
+    const { container } = render(<Sparkline kind="bar" values={[4, null, 0, 2]} label="Daily" hideLabel data-kind="custom" />)
+    // The styles size the bars by this, so a caller cannot replace it.
+    expect(container.querySelector('.fg-sparkline')?.getAttribute('data-kind')).toBe('bar')
     expect(container.querySelector('.fg-sparkline__bars')?.getAttribute('d')).toBe('M12.5 24v-20M62.5 24v0M87.5 24v-10')
     expect(container.textContent).toBe('')
     expect(screen.getByRole('img', { name: 'Daily, 1 of 4 without data' })).toBeTruthy()

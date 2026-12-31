@@ -53,7 +53,7 @@ const plotBars = (values: readonly (number | null)[]) => {
   return values.map((value, index) => isValue(value) ? `M${round(((index + 0.5) / values.length) * WIDTH)} ${HEIGHT}v${round(-(Math.max(0, value) / most) * (HEIGHT - 4))}` : '').join('')
 }
 /** Narrower bars for more of them. The styles give each a share of the width, so they stay apart in a narrow tile. */
-const density = (count: number) => [8, 16, 31, 92].findIndex(most => count <= most) + 1 || 5
+const density = (count: number) => [8, 16, 31, 92, 184].findIndex(most => count <= most) + 1 || 6
 
 const Line = ({ values }: Pick<SparklineProps, 'values'>) => {
   const fade = useId()
@@ -73,7 +73,7 @@ const Line = ({ values }: Pick<SparklineProps, 'values'>) => {
 export function Sparkline({ className, values, label, hideLabel = false, kind = 'line', ...props }: SparklineProps) {
   const gaps = values.filter(value => !isValue(value)).length
   return (
-    <span data-slot="sparkline" className={cx('fg-sparkline', className)} data-kind={kind} {...props}>
+    <span data-slot="sparkline" className={cx('fg-sparkline', className)} {...props} data-kind={kind}>
       <svg role="img" aria-label={gaps ? `${label}, ${gaps} of ${values.length} without data` : label} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none">
         {kind === 'bar' ? <path className="fg-sparkline__bars" data-density={density(values.length)} d={plotBars(values)} /> : <Line values={values} />}
       </svg>
