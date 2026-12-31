@@ -78,22 +78,33 @@ This package replaces `@filipgutica/ui`, the retired Vue library. Two parts of i
 
 Some parts have other names here. `UiSurface`'s `as` is `asChild` on `Surface`. `UiDrawer` is `SheetContent` with `side="left"`. `UiRowActions` is part of `ActionTaskRow`, so its swipes work only on a task row. The class `fg-site-nav` is `fg-site-links`, and the capture's `caption` slot and the command list's `command` slot are `renderCaption` and `renderCommand`.
 
+## Moving from 1.x to 2
+
+| In 1.x | In 2 |
+| --- | --- |
+| `StatTiles`, `StatTile` | `StatCards`, `StatCard` |
+| `trend={<Sparkline values={…} label="…" labels={…} formatValue={…} />}` | `sparkline={{ values: …, label: '…', labels: …, formatValue: … }}` |
+| `Sparkline` shows its `label` unless `hideLabel` is set | `label` only names it for a screen reader, and `hideLabel` is gone. Put any visible text beside it. |
+| `<Sparkline labels={…} formatValue={…} />` on its own | `Sparkline` only draws. Use a `StatCard` for the value and date under a pointer. |
+| `.fg-stat-tile`, `.fg-stat-tiles` | `.fg-stat-card`, `.fg-stat-cards` |
+
 ## Moving from @filipgutica/ui-react
 
 This package replaces `@filipgutica/ui-react` too. Import from `@filipgutica/react-ui` in place of `@filipgutica/ui-react/components/<name>`, and the charts from `@filipgutica/react-ui/charts`.
 
 | In `ui-react` | Here |
 | --- | --- |
-| `SectionHeader`, `StatusLine`, `Sparkline`, `Badge` | The same names and props |
+| `SectionHeader`, `StatusLine`, `Badge` | The same names and props |
+| `Sparkline` | `Sparkline`, without its visible label |
 | `LineChart`, `StackedBarChart` | The same props, from `/charts` with `charts.css` |
 | `AppShell` | `AppHeader`, and your own `<main id="main">` with its layout |
-| `StatGrid`, `StatTile` | `StatTiles`, and `StatTile` with the sparkline in `trend` |
+| `StatGrid`, `StatTile` | `StatCards`, and `StatCard` with the values in `sparkline` |
 | `Table` and its parts | `Table` around native `<thead>`, `<tr>`, and `<td>` |
 | `SegmentedControl` | `SegmentedControl` with `items` |
 | `Select` and its parts | `Select` around native `<option>`s |
 | `DropdownMenu` and its parts | `OverflowMenu` with `items` |
 
-Class names differ too, so check your own rules against them. For example, `.ui-stat` is `.fg-stat-tile` and `.ui-chart-plot` is `.fg-chart__plot`.
+Class names differ too, so check your own rules against them. For example, `.ui-stat` is `.fg-stat-card` and `.ui-chart-plot` is `.fg-chart__plot`.
 
 ## Develop
 

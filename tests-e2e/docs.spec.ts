@@ -84,7 +84,7 @@ test('a deep link opens its page, marks its row, and Back returns to the page be
 test('links to the old one-page site still arrive', async ({ page }) => {
   await page.goto('/')
   for (const [anchor, title] of [
-    ['tasks', 'Task list'], ['task-actions', 'Task actions'], ['stat-tiles', 'Stat tile'], ['buttons', 'Button'], ['fields', 'Field'],
+    ['tasks', 'Task list'], ['task-actions', 'Task actions'], ['stat-tiles', 'Stat card'], ['buttons', 'Button'], ['fields', 'Field'],
     ['choices', 'Checkbox'], ['overlays', 'Dialog'], ['status', 'Alert'], ['structure', 'Card'],
   ]) {
     await page.goto(`/#${anchor}`)

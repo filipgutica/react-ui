@@ -48,10 +48,10 @@
   .fg-button:disabled { box-shadow: none; }
 
   /* A lone icon: a circle on its own fill, or an 8px tile when nothing fills it. */
-  .fg-button[data-icon-only] { width: var(--control-md); height: var(--control-md); padding: 0; border-radius: var(--radius-circle); }
+  .fg-button[data-icon-only] { width: var(--control-md); height: var(--control-md); padding: 0; }
   .fg-button[data-icon-only][data-size="sm"] { width: var(--control-sm); height: var(--control-sm); }
   .fg-button[data-icon-only][data-size="lg"] { width: var(--control-lg); height: var(--control-lg); }
-  .fg-button[data-icon-only]:is([data-variant="ghost"], [data-variant="text"]) { border-radius: var(--radius-control); }
+  .fg-button[data-icon-only]:not([data-variant="ghost"], [data-variant="text"]) { border-radius: var(--radius-circle); corner-shape: round; }
 
   /* A small filled button stays 32px tall on touch, inside a tap area of --control-touch that its margin keeps clear. */
   @media (max-width: 800px) {
@@ -69,6 +69,7 @@
     border: 2px solid currentColor;
     border-right-color: transparent;
     border-radius: 50%;
+    corner-shape: round;
     animation: fg-spin 700ms linear infinite;
   }
   .fg-button[data-icon-only][aria-busy="true"] > * { display: none; }

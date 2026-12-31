@@ -2,7 +2,7 @@ import {
   ActionTaskRow, Alert, AppHeader, Badge, BarList, Breadcrumbs, Button, Card, CardActions, CardBody, CardFooter, CardHeader, CardTitle, Change, Checkbox, ChipGroup, CodeBlock,
   CoverageStrip, DataTable, Dialog, DialogBody, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, Example, Field,
   Figure, ImageViewer, InfoTip, Input, Kbd, OverflowMenu, Progress, QuickEntry, RadioCard, RadioCardGroup, Score, SearchField, SectionHeader, SegmentedControl, Select,
-  Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle, SheetTrigger, Slider, Sparkline, StatTile, StatusLine, Surface, Switch, Table, Tabs, TabsContent, TabsList, TabsTrigger,
+  Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle, SheetTrigger, Slider, Sparkline, StatCard, StatusLine, Surface, Switch, Table, Tabs, TabsContent, TabsList, TabsTrigger,
   TaskList, TaskRow, Textarea, ToggleButton, UndoBar,
 } from '@filipgutica/react-ui'
 import { LineChart, StackedBarChart } from '@filipgutica/react-ui/charts'
@@ -238,8 +238,8 @@ export const sandboxes: Readonly<Record<string, Sandbox>> = {
     ({ tone, message }) => <StatusLine tone={tone}>{message}</StatusLine>,
   ),
   'sparkline': sandbox(
-    { label: needText('Period', 'Daily, 1 to 7 March'), kind: choose('Kind', ['line', 'bar'], 'line'), labels: toggle('Dates to read', true), gap: toggle('Gap', true) },
-    ({ gap, labels, ...props }) => <Sparkline labels={labels && ['Mar 1', 'Mar 2', 'Mar 3', 'Mar 4', 'Mar 5', 'Mar 6', 'Mar 7']} values={[3, 4, gap ? null : 2, 0, 5, 6, 7]} {...props} />,
+    { label: needText('Name', 'Daily, 1 to 7 March'), kind: choose('Kind', ['line', 'bar'], 'line'), gap: toggle('Gap', true), marked: toggle('Mark a day') },
+    ({ gap, marked, ...props }) => <Sparkline values={[3, 4, gap ? null : 2, 0, 5, 6, 7]} marked={marked && 5} {...props} />,
   ),
   'coverage-strip': sandbox(
     { label: needText('Label', 'North, 1 to 7 March'), missing: toggle('Missing days', true) },
@@ -263,9 +263,9 @@ export const sandboxes: Readonly<Record<string, Sandbox>> = {
     { title: needText('Title', 'Requests'), orientation: choose('Direction', ['vertical', 'horizontal'], 'vertical'), note: text('Note', '') },
     props => <StackedBarChart series={[{ key: 'closed', label: 'Closed' }, { key: 'open', label: 'Open' }]} data={[{ label: 'North', closed: 28, open: 9 }, { label: 'South', closed: 24, open: 7 }]} {...props} />,
   ),
-  'stat-tile': sandbox(
-    { label: text('Label', 'Today'), value: range('Value', 0, 20, 5), change: text('Change', ''), context: text('Context', '2 overdue'), current: toggle('Current') },
-    ({ label = '', change, ...props }) => <StatTile label={label} href="#/sandbox/stat-tile" change={change && <Change direction="up">{change}</Change>} {...props} />,
+  'stat-card': sandbox(
+    { label: text('Label', 'Today'), value: range('Value', 0, 20, 5), change: text('Change', ''), context: text('Context', '2 overdue'), current: toggle('Current'), sparkline: choose('Sparkline', ['none', 'line', 'bar'], 'line', 'none') },
+    ({ label = '', change, sparkline, ...props }) => <StatCard label={label} href="#/sandbox/stat-card" change={change && <Change direction="up">{change}</Change>} sparkline={sparkline === undefined || sparkline === 'none' ? undefined : { kind: sparkline, label: 'Daily, 1 to 7 March', labels: ['Mar 1', 'Mar 2', 'Mar 3', 'Mar 4', 'Mar 5', 'Mar 6', 'Mar 7'], values: [3, 4, 2, 0, 5, 6, 5] }} {...props} />,
   ),
   'task-row': sandbox(
     { title: text('Title', 'Buy milk'), meta: text('Meta', 'Today, 6:00 PM'), note: text('Note', ''), disabled },
