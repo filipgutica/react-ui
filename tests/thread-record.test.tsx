@@ -148,6 +148,18 @@ describe('ThreadRecord', () => {
     expect(document.activeElement).toBe(button(/^source$/))
   })
 
+  it('keeps the focus on the link to an agent when that agent is revised', async () => {
+    const agent = (id: string, rest: Partial<ThreadRecordEntry> = {}) => entry(id, 'agent', { ...rest, refs: { messageId: 'p', subagentId: 'dev' } })
+    const first = [entry('p', 'prompt'), agent('lead'), entry('finding', 'note', { refs: { messageId: 'p', subagentId: 'dev' } }), entry('last', 'note', { refs: { messageId: 'p' } })]
+    const { rerender } = render(<ThreadRecord record={record(first)} />)
+    await open(/^finding/)
+    button(/^lead$/).focus()
+    rerender(<ThreadRecord record={record([...first, agent('lead again', { supersedes: 'lead' })])} />)
+    expect(document.activeElement).toBe(button(/^lead again$/))
+    await userEvent.tab()
+    expect(document.activeElement).toBe(button(/^last/))
+  })
+
   it('leaves the work under an agent closed when a link leads to its old version', async () => {
     const agent = (id: string, refs: ThreadRecordEntry['refs'], rest: Partial<ThreadRecordEntry> = {}) => entry(id, 'agent', { ...rest, refs: { messageId: 'p', ...refs } })
     render(<ThreadRecord record={record([

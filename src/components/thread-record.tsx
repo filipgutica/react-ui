@@ -150,9 +150,10 @@ function Facts({ facts, of, go }: { facts: readonly Fact[], of: ThreadItem, go: 
           <dt>{term}</dt>
           <dd>
             {/* A goal has no place in the timeline to go to. */}
-            {items?.map(item => item.group === ''
-              ? <span key={item.key}>{item.entry.title}</span>
-              : <button key={item.key} type="button" className="fg-thread-record__jump" data-place={`${of.key} ${term} ${item.key}`} onClick={() => go(item)}>{item.entry.title}</button>)}
+            {/* The place in the list names each, because the version of an agent that a link leads to can change. */}
+            {items?.map((item, index) => item.group === ''
+              ? <span key={index}>{item.entry.title}</span>
+              : <button key={index} type="button" className="fg-thread-record__jump" data-place={`${of.key} ${term} ${index}`} onClick={() => go(item)}>{item.entry.title}</button>)}
             {at === undefined ? null : <Time at={at} full />}
             {text}
           </dd>
