@@ -12,6 +12,7 @@ import { Button, Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle, F
 import { Analytics } from './analytics.js'
 import { Dashboard } from './dashboard.js'
 import { DataTablePage } from './data-table.js'
+import { FlowPair } from './flow-pair.js'
 import { Motion } from './motion.js'
 import { Narrow } from './narrow.js'
 import { ThreadRecordPage } from './thread-record.js'
@@ -80,6 +81,7 @@ createRoot(document.getElementById('root')!).render(
     {name === 'pages' ? <Pages /> : null}
     {name === 'analytics' ? <Analytics /> : null}
     {name === 'dashboard' ? <Dashboard /> : null}
+    {name === 'flow-pair' ? <FlowPair /> : null}
     {name === 'data-table' ? <DataTablePage /> : null}
     {name === 'motion' ? <Motion /> : null}
     {name === 'narrow' ? <Narrow /> : null}

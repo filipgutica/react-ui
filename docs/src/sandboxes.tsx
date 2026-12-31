@@ -5,7 +5,7 @@ import {
   Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle, SheetTrigger, Slider, Sparkline, StatCard, StatusLine, Surface, Switch, Table, Tabs, TabsContent, TabsList, TabsTrigger,
   TaskList, TaskRow, Textarea, ThreadRecord, ToggleButton, UndoBar,
 } from '@filipgutica/react-ui'
-import { LineChart, StackedBarChart } from '@filipgutica/react-ui/charts'
+import { FlowDiagram, Gauge, LineChart, StackedBarChart } from '@filipgutica/react-ui/charts'
 import { Capture, CommandList, Prose, SiteAppearancePicker, SiteHeader, SiteNav, SkipLink, Steps } from '@filipgutica/react-ui/site'
 import type { ReactElement } from 'react'
 
@@ -262,6 +262,23 @@ export const sandboxes: Readonly<Record<string, Sandbox>> = {
   'stacked-bar-chart': sandbox(
     { title: needText('Title', 'Requests'), orientation: choose('Direction', ['vertical', 'horizontal'], 'vertical'), note: text('Note', '') },
     props => <StackedBarChart series={[{ key: 'closed', label: 'Closed' }, { key: 'open', label: 'Open' }]} data={[{ label: 'North', closed: 28, open: 9 }, { label: 'South', closed: 24, open: 7 }]} {...props} />,
+  ),
+  'flow-diagram': sandbox(
+    { title: needText('Title', 'Loans'), missing: toggle('No data for one link'), late: toggle('Second colour', true), value: text('Figure', ''), note: text('Note', '') },
+    ({ missing, late, ...props }) => (
+      <FlowDiagram
+        columns={[
+          { label: 'Workshop', nodes: [{ id: 'north', label: 'North' }, { id: 'south', label: 'South' }] },
+          { label: 'Result', nodes: [{ id: 'on-time', label: 'On time' }, { id: 'late', label: 'Late', slot: late && 2 }] },
+        ]}
+        links={[{ source: 'north', target: 'on-time', value: 41 }, { source: 'north', target: 'late', value: 7 }, { source: 'south', target: 'on-time', value: 20 }, { source: 'south', target: 'late', value: missing ? null : 3 }]}
+        {...props}
+      />
+    ),
+  ),
+  'gauge': sandbox(
+    { label: needText('Label', 'Shelf space'), value: range('Value', -20, 220, 142), known: toggle('Measured', true) },
+    ({ label, value, known }) => <Gauge label={label} value={known ? value : null} max={200} />,
   ),
   'stat-card': sandbox(
     { label: text('Label', 'Today'), value: range('Value', 0, 20, 5), change: text('Change', ''), context: text('Context', '2 overdue'), current: toggle('Current'), sparkline: choose('Sparkline', ['none', 'line', 'bar'], 'line', 'none') },

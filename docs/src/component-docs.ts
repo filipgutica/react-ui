@@ -1011,6 +1011,61 @@ export const componentGroups: readonly ComponentGroup[] = [
         },
         terms: 'graph bars columns d3 dashboard analytics',
       }),
+      chart({
+        slug: 'flow-diagram',
+        title: 'Flow diagram',
+        summary: 'How much goes from one stage to the next, as ribbons between columns of nodes.',
+        when: {
+          use: ['An amount that splits and joins again, such as loans from a workshop, to a tool, to a result.', 'Two to four stages. On a phone, three have room for their names.'],
+          avoid: ['One split of one whole. A BarList is easier to compare.', 'A change over time. Use a LineChart.'],
+        },
+        usage: [
+          'Load charts.css after styles.css. Put the diagram on a card.',
+          'Give each node an id that no other node has, also in another column. A link goes to a node in the next column.',
+          'Pass null for a link with no data. The diagram does not draw it, and the totals it belongs to say partial. A link of 0 has no ribbon, and View data shows 0.',
+          'On a phone, give formatValue a short form for large numbers, such as 12.4M.',
+          'A bar is as tall as the larger side of its node. When what comes in and what goes out differ, the tooltip gives both.',
+          'It takes focus once. The left and right arrow keys follow the flow from node to link to node, the up and down arrow keys move between nodes or links, and Escape closes the tooltip.',
+          'View data swaps the drawing for a table of every link and total. Without JavaScript, the page shows the table.',
+        ],
+        example: 'Late loans have a colour of their own. More come from the drills and saws than from the lathes.',
+        parts: {
+          FlowDiagram: [
+            ...chartProps.filter(({ name }) => name !== 'data' && name !== 'series').map(item => item.name === 'formatValue' ? prop(item.name, item.type, 'Writes a value over a node, in the tooltip, and in View data. The default keeps two decimals.', item.default) : item.name === 'note' ? prop(item.name, item.type, 'A sentence under the diagram, such as why a value is missing.') : item),
+            need('columns', 'readonly { label: string, nodes: readonly { id: string, label: string, slot?: 1 | 2 | 3 }[] }[]', 'The stages, in order. Nodes keep the order they have here. slot sets the colour of a node and of the ribbons at its side, and is 1 by default.'),
+            need('links', 'readonly { source: string, target: string, value: number | null }[]', 'One for each pair of nodes. null is no data. 0 is a value. A negative value, an unknown id, or the same pair twice throws.'),
+          ],
+        },
+        more: { example: 'flows', title: 'One very large link and many tiny ones', description: 'Every node keeps room for its name, so the diagram grows taller. A small link has a line you can still see and press.' },
+        terms: 'sankey graph alluvial ribbon d3 dashboard analytics tokens',
+      }),
+      chart({
+        slug: 'gauge',
+        title: 'Gauge',
+        summary: 'One measured number against its limit.',
+        when: {
+          use: ['A level that has a real limit, such as shelf space used.', 'A few of them side by side, one on each card.'],
+          avoid: ['A task that moves to its end. Use Progress.', 'A number without a limit, or a trend. Use a StatCard.'],
+        },
+        usage: [
+          'It needs charts.css. It works on a server and takes no focus, because the number and the limit are text.',
+          'Pass null for no data. The gauge says No data and has a dotted arc. A measured 0 has a mark at the start.',
+          'A value past an end keeps its number. The arc stops there with a line across its end, and the text says above or below.',
+          'It has no good or bad colours. Say what a value means in your own words beside it.',
+        ],
+        example: 'Shelves in use, of all there are.',
+        parts: {
+          Gauge: [
+            need('label', 'string', 'Names what is measured.'),
+            need('value', 'number | null | undefined', 'The measured number. null, or anything that is not a finite number, is no data. 0 is a value.'),
+            need('max', 'number', 'The limit. When it is the same as min, such as 0, the arc stays empty. One below min throws.'),
+            prop('min', 'number', 'Where the arc starts. When it is not 0, the text gives both ends.', '0'),
+            prop('formatValue', '(value: number) => string', 'Writes the value and the ends, such as 40 GB. The default keeps two decimals.', 'defaultFormat'),
+          ],
+        },
+        more: { example: 'gauges', title: 'Every state', description: 'In range, a measured zero, no data, past the limit, a range that starts above zero, a limit of zero, and long numbers.' },
+        terms: 'meter dial radial vitals limit quota dashboard analytics',
+      }),
       core({
         slug: 'task-row',
         title: 'Task row',

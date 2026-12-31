@@ -352,6 +352,10 @@ import { LineChart } from '@filipgutica/react-ui/charts'
 | --- | --- |
 | `LineChart<K>` | `title`, `headingLevel`: `2` or `3`, `value`, `change`, `context`, `info`, `data: { label, [key]: number \| null }[]`, `series: { key, label, slot?, quiet? }[]`, `formatValue(value)`, `unit`, `note`, `categoryLabel = 'Period'` |
 | `StackedBarChart<K>` | The same, and `orientation = 'vertical'`: `vertical` for a column per period, `horizontal` for a row per item with its total. Then `categoryLabel` is `Item` by default. |
+| `FlowDiagram` | `title`, `headingLevel`, `value`, `change`, `context`, `info`, `formatValue(value)`, `unit`, and `note` as above, `columns: { label, nodes: { id, label, slot? }[] }[]`, `links: { source, target, value: number \| null }[]` |
+| `Gauge` | `label`, `value: number \| null \| undefined`, `max`, `min = 0`, `formatValue(value)` |
+
+These rules are for `LineChart` and `StackedBarChart`. The [flow diagram](#flow-diagram) and the [gauge](#gauge) have their own.
 
 - `null` or a missing value is a gap, and `0` is a value. View data shows a gap as a dash named "no data". A bar's total that lacks a part says "partial", and one with no parts says "No data". A bar with nothing but zeros keeps a thin mark on the baseline. A part of zero in a taller bar has no mark, and the readout and View data give its value.
 - Up to three series. More throws. With no series, such as after a filter, or no rows, the chart keeps its title and says "No data to show."
@@ -361,6 +365,22 @@ import { LineChart } from '@filipgutica/react-ui/charts'
 - Put a chart on a card. The gap between stacked bars takes the colour of `--color-surface-raised`.
 - The plot takes Tab focus. The left and right arrow keys move between periods. With horizontal bars, the up and down arrow keys move between rows. A screen reader hears each value, or "no data", and Escape hides them. The View data button swaps the plot for a table of every value, at the same height. Without JavaScript, the page shows the table.
 - Nothing animates.
+
+### Flow diagram
+
+- Columns are stages, and a link goes from a node to one in the next column. An `id` is unique in the whole diagram. A link that skips a column, an unknown or repeated `id`, a repeated pair, or a negative value throws.
+- Every bar and ribbon is on one scale. A bar is as tall as the larger side of its node, and the tooltip gives both sides when they differ. The diagram grows taller with its nodes, so their labels never meet.
+- A link of `null`, or of anything that is not a finite number, is no data. It has no ribbon, and the totals it belongs to say "partial". So does the total of a node when either side lacks a value, unless the other side is complete and adds up to the same. A side with no value at all reads as "no data". A node with no values says "No data" and has no bar. A node that measured `0` has a thin bar. With no measured link at all, the diagram says "No data to show."
+- `slot` is the colour of a node: `--color-series-1` by default, `-2`, or `-3`. A ribbon fades from the colour of its source to the colour of its target. The names carry the meaning, so nodes can share a colour.
+- It takes Tab focus once. The left and right arrow keys follow the flow from a node to its link to the next node. The up and down arrow keys move between the nodes of a column, or the links between two columns. A screen reader hears the value, and a link's share of what leaves its source. Escape hides them. A pointer or a finger reads the same.
+- View data is a table of every link, then the totals of every node. A server renders the table.
+
+### Gauge
+
+- `null`, `undefined`, or a number that is not finite is no data: the gauge says so, has a dotted arc, and is an image named "<label>: no data". A measured `0` has a mark at the start of the arc, and is a `meter`.
+- A value past an end keeps its number. The arc stops, a line crosses its end, and the text says "above" or "below" that end. `aria-valuenow` stays in the range, and `aria-valuetext` has the true number.
+- When `max` is the same as `min`, such as a limit of zero, there is no scale to fill. The gauge keeps the number and the limit as text, has an empty arc, and is an image whose name has both. A `max` below `min`, or an end that is not finite, throws.
+- It sets no thresholds and gives no verdict. It draws on a server, takes no focus, and has no `className`. Give it a place in your own layout.
 
 ## VS Code themes
 

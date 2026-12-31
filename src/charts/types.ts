@@ -42,3 +42,26 @@ export interface ChartBaseProps<K extends string> {
   /** Names the first column of View data, such as "Week". */
   categoryLabel?: string | undefined
 }
+
+/** One node of a flow, such as a workshop. */
+export interface FlowNode {
+  /** Unique in the whole diagram, because links name nodes by it. */
+  id: string
+  label: string
+  /** Its colour: `--color-series-1`, `-2`, or `-3`. The default is 1. The label names the node, so nodes can share one. */
+  slot?: 1 | 2 | 3 | undefined
+}
+
+/** One stage of a flow. Its nodes keep the order they have here. */
+export interface FlowColumn {
+  /** Names the stage, over its nodes. */
+  label: string
+  nodes: readonly FlowNode[]
+}
+
+/** What flows from a node to one in the next column. `null` is no data, and 0 is a value. */
+export interface FlowLink {
+  source: string
+  target: string
+  value: number | null
+}
