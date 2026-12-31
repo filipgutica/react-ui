@@ -86,7 +86,7 @@ For due presets, make "No date" the first item. It is the reset: select it at th
 
 `href` draws a link and `current` sets `aria-current="page"`. `onClick` draws a button and `current` sets `aria-pressed`. `asChild` draws your router's link: `<StatTile asChild label="Today" value={3}><Link to="/today" /></StatTile>`. With none of them the tile is static.
 
-`change` takes a [`Change`](#components) with the percentage change from the prior period, such as "28.6%", and `context` says what it is against, such as "vs prior 7d". Keep `context` to one short line: the two fit side by side in a tile 170px wide. Longer detail belongs in the panel or table that the tile opens. When the prior value is zero there is no percentage, so give the plain difference, such as "6".
+`change` takes a [`Change`](#components) with the percentage change from the prior period, such as "29%", and `context` says what it is against, such as "vs prior 7d". Keep `context` to one short line: the two fit side by side in a tile 170px wide. Longer detail belongs in the panel or table that the tile opens. When the prior value is zero there is no percentage, so give the plain difference, such as "6".
 
 `trend` takes a [`Sparkline`](#sparkline), at the foot of the tile. A tile that is a link or a button reads it too, so put no other control in it.
 
@@ -190,7 +190,7 @@ The header of a small app, with six pages at most. It starts with a skip link, s
 
 ```tsx
 <StatTiles>
-  <StatTile label="Spend" value="$2.7k" change={<Change direction="up">16.5%</Change>} context="vs prior 7d"
+  <StatTile label="Spend" value="$2.7k" change={<Change direction="up">17%</Change>} context="vs prior 7d"
     trend={<Sparkline label="Daily, 5 to 7 March" labels={['Mar 5', 'Mar 6', 'Mar 7']} values={[380, 403, null]} formatValue={value => `$${value}`} />} />
 </StatTiles>
 ```

@@ -132,7 +132,7 @@ export const sandboxes: Readonly<Record<string, Sandbox>> = {
     ({ label, ...props }) => <ToggleButton {...props}>{label}</ToggleButton>,
   ),
   'alert': sandbox({ tone: choose('Tone', tones, 'neutral', 'success'), message: text('Message', 'The theme was imported.') }, ({ tone, message }) => <Alert tone={tone}>{message}</Alert>),
-  'change': sandbox({ direction: choose('Direction', ['up', 'down'], 'up'), tone: choose('Tone', ['neutral', 'good', 'bad'], 'neutral', 'good'), label: text('Label', '16.5%') }, ({ label, ...props }) => <Change {...props}>{label}</Change>),
+  'change': sandbox({ direction: choose('Direction', ['up', 'down'], 'up'), tone: choose('Tone', ['neutral', 'good', 'bad'], 'neutral', 'good'), label: text('Label', '17%') }, ({ label, ...props }) => <Change {...props}>{label}</Change>),
   'badge': sandbox({ tone: choose('Tone', tones, 'neutral', 'info'), label: text('Label', 'Queued') }, ({ tone, label }) => <Badge tone={tone}>{label}</Badge>),
   'progress': sandbox(
     { label: text('Label', 'Import'), value: range('Value', 0, 100, 60), unknown: toggle('Amount not known') },

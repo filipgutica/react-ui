@@ -85,7 +85,7 @@
   .fg-stat-tile__trend { margin: auto 0 0; padding-top: var(--space-4); }
   @media (max-width: 800px) {
     .fg-stat-tile { padding: var(--space-3); }
-    /* So a change such as "28.6%" and its period share one line in a tile 170px wide, two to a row on a phone. */
+    /* So a change such as "29%" and its period share one line in a tile 170px wide, two to a row on a phone. */
     .fg-stat-tile__context { column-gap: var(--space-1); }
     .fg-stat-tile__context > .fg-change { padding-inline: var(--space-1); }
   }
