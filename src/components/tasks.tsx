@@ -5,6 +5,7 @@ import type { ComponentProps, ElementType, HTMLAttributes, MouseEventHandler, Re
 
 import { cx } from '../lib/cx.js'
 import { CheckIcon } from '../lib/icons.js'
+import { PeriodReaderContext, usePeriodReader } from '../lib/read-period.js'
 import { Slot } from '../lib/slot.js'
 import { useControllable } from '../lib/use-controllable.js'
 import { Button } from './button.js'
@@ -211,8 +212,9 @@ export function ChipGroup<T extends string = string>({
   )
 }
 
+/** A grid of tiles. Their trends that have the same `labels` read the same period together. */
 export function StatTiles({ className, ...props }: ComponentProps<'div'>) {
-  return <div data-slot="stat-tiles" className={cx('fg-stat-tiles', className)} {...props} />
+  return <PeriodReaderContext value={usePeriodReader()}><div data-slot="stat-tiles" className={cx('fg-stat-tiles', className)} {...props} /></PeriodReaderContext>
 }
 
 export interface StatTileProps extends Omit<HTMLAttributes<HTMLElement>, 'onClick' | 'children'> {

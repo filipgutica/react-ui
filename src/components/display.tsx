@@ -31,7 +31,7 @@ export interface ChangeProps extends ComponentProps<'span'> {
   tone?: 'neutral' | 'good' | 'bad' | undefined
 }
 
-/** How a figure changed, such as "16.5%", in a small tinted chip beside it. */
+/** How a figure changed, such as "17%", in a small tinted chip beside it. */
 export function Change({ className, direction, tone = 'neutral', children, ...props }: ChangeProps) {
   return (
     <span data-slot="change" data-tone={tone} className={cx('fg-change', className)} {...props}>

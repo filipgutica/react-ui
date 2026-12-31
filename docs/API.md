@@ -15,7 +15,7 @@ Every component is a named export of `@filipgutica/react-ui`, of `@filipgutica/r
 | `ActionTaskRow` | `TaskRow`'s props without `actions`, and `items`, `onAction(id)`, `menuLabel`, `swipeActions`, `swipeRightAction` |
 | `QuickEntry` | `label`, `onAdd(text)`, `value`, `defaultValue`, `onValueChange(text)`, `placeholder`, `addLabel = 'Add'`, `busy`, `inputRef`, `inputProps`, `children` |
 | `ChipGroup<T>` | `label`, `items: { value, label, detail?, dateTime?, disabled? }[]`, `value`, `defaultValue`, `onValueChange(value)`, `disabled` |
-| `StatTiles` | A grid for tiles: two to a row on phones. |
+| `StatTiles` | A grid for tiles: two to a row on phones. Trends in it with the same `labels` read the same period together. |
 | `StatTile` | `label`, `value`, `unit`, `change`, `context`, `trend`, `icon`, `current`, and one of `href`, `onClick`, or `asChild` |
 | `UndoBar` | `open`, `onOpenChange(open)`, `message`, `onUndo()`, `undoLabel = 'Undo'`, `duration = 10000` |
 | `SearchField` | `label`, `value`, `defaultValue`, `onValueChange(text)`, `size`, `invalid`, `shortcut`, and native input props. `shortcut` shows a key and names it for a screen reader. Your page handles the key. |
@@ -86,7 +86,7 @@ For due presets, make "No date" the first item. It is the reset: select it at th
 
 `href` draws a link and `current` sets `aria-current="page"`. `onClick` draws a button and `current` sets `aria-pressed`. `asChild` draws your router's link: `<StatTile asChild label="Today" value={3}><Link to="/today" /></StatTile>`. With none of them the tile is static.
 
-`change` takes a [`Change`](#components), and `context` says what it is against, such as "vs prior 7 days".
+`change` takes a [`Change`](#components) with the percentage change from the prior period, such as "29%", and `context` says what it is against, such as "vs prior 7d". Keep `context` to one short line: the two fit side by side in a tile 170px wide. Longer detail belongs in the panel or table that the tile opens. When the prior value is zero there is no percentage, so give the plain difference, such as "6".
 
 `trend` takes a [`Sparkline`](#sparkline), at the foot of the tile. A tile that is a link or a button reads it too, so put no other control in it.
 
@@ -152,7 +152,7 @@ Keep it mounted and set `open`. It announces `message`, calls `onOpenChange(fals
 | `AppHeader` | `brand`, `brandHref = '/'`, `links: { label, href, current? }[]`, `navLabel = 'Primary'`, `mainId = 'main'`. See [AppHeader](#appheader). |
 | `SectionHeader` | `title`, `level = 2`: `1` or `2`, `id`, `actions`, `meta`, and `children` between the title and `meta`, such as a `StatusLine`. `id` goes on the heading. |
 | `Change` | `direction`: `up` or `down`, `tone = 'neutral'`: `neutral`, `good`, or `bad`. A figure's change, in a small tinted chip. A screen reader hears the direction and "better" or "worse". |
-| `Sparkline` | `values: (number \| null)[]`, `label`, `hideLabel`, `kind = 'line'`: `line` or `bar`. See [Sparkline](#sparkline). |
+| `Sparkline` | `values: (number \| null)[]`, `label`, `hideLabel`, `kind = 'line'`: `line` or `bar`, `labels`, `formatValue`. See [Sparkline](#sparkline). |
 | `CoverageStrip` | `values: (boolean \| null)[]`, `label`. See [CoverageStrip](#coveragestrip). |
 | `InfoTip` | `label`, and the explanation as `children`. A definition or a method note behind an information icon, which opens on a press. It needs JavaScript, and a page without it shows no button. |
 | `BarList<T>` | `label`, `items: { value, label, amount: number \| null }[]`, `total`, `formatValue(amount)`, `emptyLabel = 'No data'`, `value`, `onValueChange(value)`. See [BarList](#barlist). |
@@ -183,7 +183,17 @@ The header of a small app, with six pages at most. It starts with a skip link, s
 - `null` is a gap that keeps its place, and `0` is a value. In a line, a value with a gap on both sides is a dot. A bar of zero is a stub.
 - `kind="bar"` is for a count, and its bars start at zero. A line shows a shape, so its scale starts a little below its lowest value and never below zero, unless a value is.
 - `label` is the period, such as "Daily, 1 to 7 March". It shows under the trend unless `hideLabel` is set. A screen reader hears it with the number of gaps.
-- It shows no values, so put a chart or a table with them on the page.
+- `labels` has one short date for each value, such as "Mar 6". With it, the value and date nearest to the pointer show beside the trend, and a finger can press or drag along it. A gap says "No data". Escape, leaving, or a press elsewhere hides them. Without `labels` the trend shows no values.
+- `formatValue` writes that value, such as "$403". The default is the charts' own. It is a function, so a React server component cannot pass it.
+- Trends in one `StatTiles` with the same `labels` read together: Mar 6 on one tile shows Mar 6 on all of them.
+- The readout is for a pointer only. A tile can be a link or a button, so the trend takes no focus, and a screen reader does not hear the readout. Always put a chart or a table with the same values on the page.
+
+```tsx
+<StatTiles>
+  <StatTile label="Spend" value="$2.7k" change={<Change direction="up">17%</Change>} context="vs prior 7d"
+    trend={<Sparkline label="Daily, 5 to 7 March" labels={['Mar 5', 'Mar 6', 'Mar 7']} values={[380, 403, null]} formatValue={value => `$${value}`} />} />
+</StatTiles>
+```
 
 ### CoverageStrip
 

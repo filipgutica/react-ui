@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 const figure = (page: Page, name: string) => page.getByRole('figure', { name })
 /** The drawing of a chart, which takes focus. */
@@ -253,4 +253,138 @@ test('keeps the bars of a small trend apart at any width, and the selected plain
   const highlight = await page.evaluate(() => { const probe = document.body.appendChild(document.createElement('i')); probe.style.background = 'Highlight'; const { backgroundColor } = getComputedStyle(probe); probe.remove(); return backgroundColor })
   expect(await fill('Both')).toBe(highlight)
   expect(await fill('South')).not.toBe(highlight)
+})
+
+const trendOf = (page: Page, label: string) => page.locator('.fg-stat-tile', { hasText: label }).locator('.fg-sparkline')
+const readouts = (page: Page) => page.locator('.fg-sparkline__readout')
+/** The middle of a period's share of a trend, where the pointer reads it. */
+const placeOf = async (trend: Locator, share: number) => {
+  await trend.scrollIntoViewIfNeeded()
+  const box = (await trend.locator('svg').boundingBox())!
+  return { x: box.x + box.width * share, y: box.y + box.height / 2 }
+}
+
+test('shows a trend\'s value and date under the pointer, on every tile with the same days', async ({ page }) => {
+  const at = await placeOf(trendOf(page, 'Closed'), 5 / 6)
+  await page.mouse.move(at.x, at.y)
+  await expect(readouts(page)).toHaveText(['6 closed 6 March', '7 6 March'])
+  // The dot is round, 8px with a 2px ring, and on the line, in a drawing that stretches.
+  const dot = (await trendOf(page, 'Closed').locator('.fg-sparkline__dot').boundingBox())!
+  expect([Math.round(dot.width), Math.round(dot.height)]).toEqual([12, 12])
+  expect(Math.abs(dot.x + dot.width / 2 - at.x)).toBeLessThanOrEqual(1)
+  const bars = trendOf(page, 'Opened').locator('.fg-sparkline__bars')
+  await expect(bars.first()).toHaveCSS('opacity', '0.4')
+  await expect(bars.nth(1)).toHaveCSS('opacity', '1')
+  expect(await bars.nth(1).evaluate(bar => getComputedStyle(bar).strokeWidth)).toBe(await bars.first().evaluate(bar => getComputedStyle(bar).strokeWidth))
+  // A gap says so, and has no dot.
+  const gap = await placeOf(trendOf(page, 'Opened'), 2.5 / 7)
+  await page.mouse.move(gap.x, gap.y)
+  await expect(readouts(page)).toHaveText(['No data 3 March', 'No data 3 March'])
+  await expect(page.locator('.fg-sparkline__dot')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(readouts(page)).toHaveCount(0)
+  await page.mouse.move(gap.x + 1, gap.y)
+  await expect(readouts(page)).toHaveCount(2)
+  await page.mouse.move(0, 0)
+  await expect(readouts(page)).toHaveCount(0)
+  await expect(bars.first()).toHaveCSS('opacity', '1')
+})
+
+test('keeps the readout inside a 170px tile, off its dot and its context, and lets a press through', async ({ page }) => {
+  await page.setViewportSize({ width: 384, height: 900 })
+  for (const label of ['Closed', 'Opened']) {
+    const trend = trendOf(page, label)
+    const tile = page.locator('.fg-stat-tile', { hasText: label })
+    expect(Math.round((await tile.boundingBox())!.width)).toBe(170)
+    const [area, context] = [(await trend.boundingBox())!, (await tile.locator('.fg-stat-tile__context').boundingBox())!]
+    for (let day = 0; day < 7; day++) {
+      const at = await placeOf(trend, (day + 0.5) / 7)
+      await page.mouse.move(at.x, at.y)
+      await expect(trend.locator('.fg-sparkline__readout')).toContainText(`${day + 1} March`)
+      const pill = (await trend.locator('.fg-sparkline__readout').boundingBox())!
+      expect(pill.x).toBeGreaterThanOrEqual(area.x - 0.5)
+      expect(pill.x + pill.width).toBeLessThanOrEqual(area.x + area.width + 0.5)
+      expect(pill.y).toBeGreaterThanOrEqual(context.y + context.height)
+      expect(await trend.locator('.fg-sparkline__readout').evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true)
+      if (label === 'Closed' && day !== 2) {
+        const dot = (await trend.locator('.fg-sparkline__dot').boundingBox())!
+        expect(pill.y + pill.height <= dot.y + 0.5 || pill.y >= dot.y + dot.height - 0.5, `day ${day + 1}`).toBe(true)
+      }
+      expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)!.closest('.fg-sparkline__readout'), { x: pill.x + pill.width / 2, y: pill.y + pill.height / 2 })).toBeNull()
+    }
+  }
+  // The chip and its period share a line.
+  const [chip, period] = await page.locator('.fg-stat-tile', { hasText: 'Opened' }).locator('.fg-stat-tile__context > *').evaluateAll(parts => parts.map(part => part.getBoundingClientRect().toJSON()))
+  expect(Math.abs(chip.top + chip.height / 2 - period.top - period.height / 2)).toBeLessThanOrEqual(1)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(384)
+  const button = page.getByRole('button', { name: /^Opened/ })
+  await expect(button).toHaveAttribute('aria-pressed', 'true')
+  const at = await placeOf(trendOf(page, 'Opened'), 0.5)
+  await page.mouse.click(at.x, at.y)
+  await expect(button).toHaveAttribute('aria-pressed', 'false')
+  await expect(readouts(page)).toHaveCount(2)
+  // A press on the read bar itself, which is drawn only while it is read.
+  const bar = await placeOf(trendOf(page, 'Opened'), 6.5 / 7)
+  await page.mouse.move(bar.x, bar.y + 10)
+  await page.mouse.down()
+  await page.mouse.up()
+  await expect(button).toHaveAttribute('aria-pressed', 'true')
+  await expect(readouts(page)).toHaveText(['7 closed 7 March', '7 7 March'])
+  expect((await new AxeBuilder({ page }).include('.fg-stat-tiles').analyze()).violations).toEqual([])
+  await expect(button).toHaveAccessibleName(/Daily, 1 to 7 March, 1 of 7 without data$/)
+})
+
+test('reads a trend with a finger, keeps it until a press elsewhere, and still presses the tile and scrolls the page', async ({ page, browserName, hasTouch }) => {
+  test.skip(!hasTouch, 'Needs a touch screen')
+  const trend = trendOf(page, 'Opened')
+  const at = await placeOf(trend, 3.5 / 7)
+  const button = page.getByRole('button', { name: /^Opened/ })
+  await page.touchscreen.tap(at.x, at.y)
+  await expect(button).toHaveAttribute('aria-pressed', 'false')
+  await expect(readouts(page)).toHaveText(['0 closed 4 March', '0 4 March'])
+  // Twice on a tall bar: the second press lands on the read bar.
+  const bar = await placeOf(trend, 6.5 / 7)
+  for (const pressed of ['true', 'false']) {
+    await page.touchscreen.tap(bar.x, bar.y + 10)
+    await expect(button).toHaveAttribute('aria-pressed', pressed)
+    await expect(readouts(page)).toHaveText(['7 closed 7 March', '7 7 March'])
+  }
+  const heading = (await page.getByRole('heading', { level: 1 }).boundingBox())!
+  await page.touchscreen.tap(heading.x + 5, heading.y + 5)
+  await expect(readouts(page)).toHaveCount(0)
+  test.skip(browserName !== 'chromium', 'Only Chromium can drag a finger here')
+  const touch = await page.context().newCDPSession(page)
+  const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', x = 0, y = 0) => touch.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] })
+  // Sideways, the finger reads the days, even past the tile's edge, and presses nothing.
+  await send('touchStart', at.x, at.y)
+  await expect(trend.locator('.fg-sparkline__readout')).toHaveText('0 4 March')
+  for (const x of [20, 40, 80, 160]) await send('touchMove', at.x + x, at.y)
+  await expect(trend.locator('.fg-sparkline__readout')).toHaveText('7 7 March')
+  await send('touchEnd')
+  await expect(trend.locator('.fg-sparkline__readout')).toHaveText('7 7 March')
+  await expect(button).toHaveAttribute('aria-pressed', 'false')
+  // From the read bar over the gap and on, although that bar is gone by then.
+  await send('touchStart', bar.x, bar.y + 10)
+  for (const share of [5.5, 4.5, 2.5, 1.5]) await send('touchMove', bar.x - (6.5 - share) * (await trend.locator('svg').boundingBox())!.width / 7, bar.y + 10)
+  await expect(trend.locator('.fg-sparkline__readout')).toHaveText('6 2 March')
+  await send('touchEnd')
+  // Down the page, it scrolls.
+  const before = await page.evaluate(() => scrollY)
+  await send('touchStart', at.x, at.y)
+  for (const y of [20, 60, 100, 140]) await send('touchMove', at.x, at.y - y)
+  await send('touchEnd')
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before + 50)
+  await expect(readouts(page)).toHaveCount(0)
+})
+
+test('tells the read bar and the dot apart in forced colours', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Only Chromium emulates forced colors')
+  await page.emulateMedia({ forcedColors: 'active' })
+  const at = await placeOf(trendOf(page, 'Closed'), 5 / 6)
+  await page.mouse.move(at.x, at.y)
+  const bars = trendOf(page, 'Opened').locator('.fg-sparkline__bars')
+  await expect(bars.first()).toHaveCSS('opacity', '1')
+  expect(await bars.nth(1).evaluate(bar => getComputedStyle(bar).stroke)).not.toBe(await bars.first().evaluate(bar => getComputedStyle(bar).stroke))
+  expect(await page.locator('.fg-sparkline__dot').evaluate(dot => getComputedStyle(dot).backgroundColor)).not.toBe(await page.locator('.fg-stat-tile').first().evaluate(tile => getComputedStyle(tile).backgroundColor))
+  expect(await readouts(page).first().evaluate(pill => getComputedStyle(pill).borderTopColor)).not.toBe('rgba(0, 0, 0, 0)')
 })

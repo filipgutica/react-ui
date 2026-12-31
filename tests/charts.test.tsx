@@ -5,7 +5,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { LineChart, StackedBarChart } from '@filipgutica/react-ui/charts'
 
-import { defaultFormat, latestValue, niceMax, valueAxis } from '../src/charts/chart.js'
+import { latestValue, niceMax, valueAxis } from '../src/charts/chart.js'
+import { defaultFormat } from '../src/lib/format.js'
 import { axisRows } from '../src/charts/plot.js'
 
 afterEach(() => {
