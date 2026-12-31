@@ -1,15 +1,17 @@
 import type { FlowColumn, FlowLink, FlowNode } from './types.js'
 
-/** What the links on one side of a node add up to. `null` when none of them has a value. */
+/** What the links on one side of a node add up to. `null` when there are none. Its sum is `null` when none of them has a value. */
+export type FlowSide = { sum: number | null; partial: boolean } | null
+/** What a node adds up to. `null` when neither side has a value. */
 export type FlowTotal = { sum: number; partial: boolean } | null
 
 export interface FlowModelNode extends FlowNode {
   /** The place of its column, and its place in there. */
   column: number
   place: number
-  in: FlowTotal
-  out: FlowTotal
-  /** The larger side, which sets the height of its bar. */
+  in: FlowSide
+  out: FlowSide
+  /** The larger side, which sets the height of its bar. It is partial when a link on either side has no value. */
   total: FlowTotal
 }
 
@@ -20,15 +22,19 @@ export interface FlowModel {
   links: readonly FlowLink[]
 }
 
-const totalOf = (links: readonly FlowLink[]): FlowTotal => {
-  const known = links.filter(({ value }) => value !== null)
-  return known.length ? { sum: known.reduce((sum, { value }) => sum + (value ?? 0), 0), partial: known.length < links.length } : null
+const sideOf = (links: readonly FlowLink[]): FlowSide => {
+  if (!links.length) return null
+  const known = links.flatMap(({ value }) => (value === null ? [] : [value]))
+  return { sum: known.length ? known.reduce((sum, value) => sum + value, 0) : null, partial: known.length < links.length }
 }
 
-const larger = (a: FlowTotal, b: FlowTotal): FlowTotal => {
-  if (!a || !b) return a ?? b
-  if (a.sum === b.sum) return a.partial ? b : a
-  return a.sum > b.sum ? a : b
+const totalOf = (into: FlowSide, out: FlowSide): FlowTotal => {
+  const sides = [into, out].filter(side => side !== null)
+  const sums = sides.flatMap(({ sum }) => (sum === null ? [] : [sum]))
+  if (!sums.length) return null
+  // A complete side vouches for the same sum on the other, since what comes in goes out.
+  const settled = sums.length === 2 && sums[0] === sums[1] && sides.some(({ partial }) => !partial)
+  return { sum: Math.max(...sums), partial: !settled && sides.some(({ partial }) => partial) }
 }
 
 /** Checks a flow once, at the component boundary, and adds up each side of every node. */
@@ -59,8 +65,8 @@ export const flowModel = (columns: readonly FlowColumn[], links: readonly FlowLi
     columns,
     links: sorted,
     nodes: columns.flatMap(({ nodes }, column) => nodes.map((node, place) => {
-      const sides = { in: totalOf(sorted.filter(({ target }) => target === node.id)), out: totalOf(sorted.filter(({ source }) => source === node.id)) }
-      return { ...node, ...sides, column, place, total: larger(sides.in, sides.out) }
+      const sides = { in: sideOf(sorted.filter(({ target }) => target === node.id)), out: sideOf(sorted.filter(({ source }) => source === node.id)) }
+      return { ...node, ...sides, column, place, total: totalOf(sides.in, sides.out) }
     })),
   }
 }

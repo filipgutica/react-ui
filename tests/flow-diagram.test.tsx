@@ -127,6 +127,26 @@ it('labels every node with its total, a node with no value as no data, and a mea
   expect(container.querySelectorAll('.fg-flow__bar')).toHaveLength(3)
 })
 
+// Two links come in to the saw and two go out. `undefined` leaves the link out.
+it.each([
+  ['in is unknown', [null, undefined], [8, undefined], 'Saw 8 partial', 'Tool Saw: 8 partial, in no data, out 8'],
+  ['in is smaller and lacks a part', [5, null], [8, undefined], 'Saw 8 partial', 'Tool Saw: 8 partial, in 5 partial, out 8'],
+  ['out is smaller and lacks a part', [8, undefined], [5, null], 'Saw 8 partial', 'Tool Saw: 8 partial, in 8, out 5 partial'],
+  ['out lacks a part, and in is complete and the same', [8, undefined], [8, null], 'Saw 8', 'Tool Saw: 8, in 8, out 8 partial'],
+  ['nothing goes out', [8, undefined], [undefined, undefined], 'Saw 8', 'Tool Saw: 8'],
+  ['both are unknown', [null, undefined], [null, undefined], 'Saw No data', 'Tool Saw: no data'],
+] as const)('says how complete the total of a node is when %s', (_name, into, out, label, says) => {
+  const some = (value: number | null | undefined, source: string, target: string): FlowLink[] => value === undefined ? [] : [{ source, target, value }]
+  const { container } = draw({ links: [
+    ...some(into[0], 'north', 'saw'), ...some(into[1], 'south', 'saw'), ...some(out[0], 'saw', 'kept'), ...some(out[1], 'saw', 'returned'),
+    // So the diagram has something to draw in each case.
+    { source: 'north', target: 'lathe', value: 1 },
+  ] })
+  expect([...container.querySelectorAll('.fg-flow__label')].map(item => item.textContent)).toContain(label)
+  fireEvent.pointerMove(container.querySelector('[data-item=\'{"node":"saw"}\'] .fg-flow__hit')!, { pointerType: 'mouse' })
+  expect(screen.getByRole('status').textContent).toBe(says)
+})
+
 describe('the keyboard', () => {
   it('follows the flow with left and right, and moves in a column or between links with up and down', () => {
     draw()
@@ -140,6 +160,14 @@ describe('the keyboard', () => {
     expect(press('ArrowRight', 'ArrowDown')).toBe('Result Returned: 5')
     expect(press('ArrowLeft', 'ArrowLeft')).toBe('Tool Saw: 50')
     expect(press('Escape')).toBe('')
+  })
+
+  it('leaves an arrow with a modifier to the browser, such as Alt and left for Back', () => {
+    draw()
+    fireEvent.focus(plot())
+    for (const modifier of ['altKey', 'ctrlKey', 'metaKey']) expect(fireEvent.keyDown(plot(), { key: 'ArrowRight', [modifier]: true }), modifier).toBe(true)
+    expect(screen.getByRole('status').textContent).toBe('Workshop North: 40')
+    expect(fireEvent.keyDown(plot(), { key: 'ArrowRight' })).toBe(false)
   })
 
   it('reaches every node and drawn link', () => {
@@ -157,7 +185,7 @@ describe('the keyboard', () => {
   it('passes a node with no link to draw, so the columns after it stay in reach', () => {
     draw({ links: [{ source: 'north', target: 'saw', value: null }, { source: 'saw', target: 'kept', value: 3 }] })
     fireEvent.focus(plot())
-    expect(press('ArrowRight')).toBe('Tool Saw: 3')
+    expect(press('ArrowRight')).toBe('Tool Saw: 3 partial, in no data, out 3')
     expect(press('ArrowLeft')).toBe('Workshop North: no data')
   })
 

@@ -1029,12 +1029,12 @@ export const componentGroups: readonly ComponentGroup[] = [
           Gauge: [
             need('label', 'string', 'Names what is measured.'),
             need('value', 'number | null | undefined', 'The measured number. null, or anything that is not a finite number, is no data. 0 is a value.'),
-            need('max', 'number', 'The limit. One that is not above min throws.'),
+            need('max', 'number', 'The limit. When it is the same as min, such as 0, the arc stays empty. One below min throws.'),
             prop('min', 'number', 'Where the arc starts. When it is not 0, the text gives both ends.', '0'),
             prop('formatValue', '(value: number) => string', 'Writes the value and the ends, such as 40 GB. The default keeps two decimals.', 'defaultFormat'),
           ],
         },
-        more: { example: 'gauges', title: 'Every state', description: 'In range, a measured zero, no data, past the limit, a range that starts above zero, and a long number.' },
+        more: { example: 'gauges', title: 'Every state', description: 'In range, a measured zero, no data, past the limit, a range that starts above zero, a limit of zero, and long numbers.' },
         terms: 'meter dial radial vitals limit quota dashboard analytics',
       }),
       core({

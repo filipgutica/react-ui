@@ -100,6 +100,7 @@
     .fg-chart .fg-chart__line.fg-chart__series-quiet .fg-chart__curve { stroke: GrayText; }
     .fg-chart[data-slot="line-chart"] .fg-chart__mark.fg-chart__series-quiet { fill: GrayText; }
     .fg-chart .fg-flow__bar { fill: CanvasText; }
+    .fg-chart .fg-flow__node[data-active] .fg-flow__bar { stroke: Highlight; }
     .fg-chart .fg-flow__link:not([data-thin]) .fg-flow__ribbon { fill: GrayText; }
     .fg-chart .fg-flow__link[data-thin] .fg-flow__ribbon { stroke: GrayText; }
     .fg-chart .fg-flow__link[data-state="on"]:not([data-thin]) .fg-flow__ribbon { fill: Highlight; }

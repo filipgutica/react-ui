@@ -8,7 +8,7 @@ import { Table } from '../components/table.js'
 import { defaultFormat } from '../lib/format.js'
 import { ChartHead, EmptyChart, NoData, seriesClass, useDataView } from './chart.js'
 import { BAR_WIDTH, flowLayout, flowModel } from './flow-layout.js'
-import type { FlowModel, FlowModelNode, FlowRibbon, FlowTotal } from './flow-layout.js'
+import type { FlowModel, FlowModelNode, FlowRibbon, FlowSide } from './flow-layout.js'
 import { useSize } from './plot.js'
 import type { ChartBaseProps, FlowColumn, FlowLink } from './types.js'
 
@@ -43,7 +43,7 @@ const keyOf = (item: Item) => JSON.stringify(item)
 const nodeKey = (node: string) => keyOf({ node })
 const linkKey = ({ source, target }: { source: string; target: string }) => keyOf({ link: [source, target] })
 
-const totalText = (total: FlowTotal, format: (value: number) => string) => (total ? `${format(total.sum)}${total.partial ? ' partial' : ''}` : null)
+const totalText = (total: FlowSide, format: (value: number) => string) => (total && total.sum !== null ? `${format(total.sum)}${total.partial ? ' partial' : ''}` : null)
 const shareText = (value: number, total: number) => {
   const share = (value / total) * 100
   return share < 1 ? '<1%' : share > 99 && share < 100 ? '>99%' : `${Math.round(share)}%`
@@ -79,15 +79,16 @@ interface Reading { over: string; lines: readonly { name: string; text: string }
 const readNode = (node: FlowModelNode, columns: readonly FlowColumn[], format: (value: number) => string): Reading => {
   const over = columns[node.column]?.label ?? ''
   const total = totalText(node.total, format)
-  const [into, out] = [totalText(node.in, format), totalText(node.out, format)]
-  const sides = into !== null && out !== null && into !== out ? [{ name: 'In', text: into }, { name: 'Out', text: out }] : []
+  // A side without links has nothing to say. One whose links have no value says so.
+  const [into, out] = [node.in, node.out].map(side => side && (totalText(side, format) ?? 'no data'))
+  const sides = into && out && into !== out ? [{ name: 'In', text: into }, { name: 'Out', text: out }] : []
   return { over, lines: [{ name: node.label, text: total ?? 'No data' }, ...sides], says: [`${over} ${node.label}: ${total ?? 'no data'}`, ...sides.map(({ name, text }) => `${name.toLowerCase()} ${text}`)].join(', ') }
 }
 
 /** A link's ends, its value, and its share of what leaves its source, when all of that is known. */
-const readRibbon = ({ value }: FlowRibbon, { source, target, out }: { source: string; target: string; out: FlowTotal }, format: (value: number) => string): Reading => {
+const readRibbon = ({ value }: FlowRibbon, { source, target, out }: { source: string; target: string; out: FlowSide }, format: (value: number) => string): Reading => {
   const over = `${source} to ${target}`
-  const under = out && !out.partial ? `${shareText(value, out.sum)} of ${source}` : undefined
+  const under = out && out.sum !== null && !out.partial ? `${shareText(value, out.sum)} of ${source}` : undefined
   return { over, lines: [{ name: '', text: format(value) }], under, says: [`${over}: ${format(value)}`, ...under ? [under] : []].join(', ') }
 }
 
@@ -147,7 +148,8 @@ const FlowPlot = ({ model, title, format, width, narrow, layout }: { model: Flow
   }
   const onKeyDown = (event: KeyboardEvent) => {
     const step = event.key === 'ArrowDown' || event.key === 'ArrowRight' ? 1 : event.key === 'ArrowUp' || event.key === 'ArrowLeft' ? -1 : 0
-    if (!step) return
+    // With a modifier it is the browser's, such as Alt and left for Back.
+    if (!step || event.altKey || event.ctrlKey || event.metaKey) return
     event.preventDefault()
     byKey.current = true
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') pick(along(step))

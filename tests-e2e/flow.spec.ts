@@ -75,12 +75,16 @@ test('a thin link and a wide one both take the pointer, and a tap stays until th
   await open(page, 'flows')
   const midway = (label: string) => page.locator('.fg-flow__link', { has: page.locator('.fg-flow__ribbon') }).evaluateAll((links, wanted) => {
     const path = links.find(link => link.getAttribute('data-item') === wanted)!.querySelector<SVGPathElement>('.fg-flow__ribbon')!
+    // The drawing is taller than some phones, and a tap outside the window hits nothing.
+    path.scrollIntoView({ block: 'center' })
     const box = path.getBoundingClientRect()
     return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
   }, label)
   // Off the middle: a finger is not exact, and the name of the first node can be over the middle of the wide one.
   for (const [link, off, reads] of [['{"link":["north","tool-0"]}', 50, /^North workshop to Cordless drill .*: 12,350,000, 100% of North workshop$/], ['{"link":["annex","tool-9"]}', 3, 'Annex to Chisels: 8,100, 20% of Annex']] as const) {
     const { x, y } = await midway(link)
+    expect(y + off).toBeGreaterThan(0)
+    expect(y + off).toBeLessThan(page.viewportSize()!.height)
     if (hasTouch) await page.touchscreen.tap(x, y + off)
     else await page.mouse.move(x, y + off)
     await expect(status(page)).toHaveText(reads)
@@ -143,26 +147,44 @@ test('nothing in either part moves by itself or on hover', async ({ page }) => {
   }
 })
 
-test('a zero has one mark, no data has none, and forced colours keep both parts', async ({ page, browserName }) => {
-  test.skip(browserName !== 'chromium', 'Only Chromium emulates forced colors')
-  await page.emulateMedia({ forcedColors: 'active' })
-  await open(page, 'gauges')
-  // The gap after the dash is longer than the arc. A shorter one starts a second dot at the far end.
-  const [dash, gap] = (await page.getByRole('meter', { name: 'Late loans' }).locator('.fg-gauge__fill').getAttribute('stroke-dasharray'))!.split(' ').map(Number)
-  expect([dash, gap! > 100]).toEqual([0, true])
-  await expect(page.getByRole('img', { name: 'Battery: no data' }).locator('.fg-gauge__fill')).toHaveCount(0)
-  const [fill, track] = await Promise.all(['fill', 'track'].map(part => page.getByRole('meter', { name: 'Shelf space' }).locator(`.fg-gauge__${part}`).evaluate(path => getComputedStyle(path).stroke)))
-  expect(fill).not.toBe(track)
-})
+test.describe('forced colours', () => {
+  // On the group, because a skip inside a test still runs the check after it, on a page that never opened.
+  test.skip(({ browserName }) => browserName !== 'chromium', 'Only Chromium emulates forced colors')
 
-test('forced colours draw every link in the system colours', async ({ page, browserName }) => {
-  test.skip(browserName !== 'chromium', 'Only Chromium emulates forced colors')
-  await page.emulateMedia({ forcedColors: 'active' })
-  await open(page, 'flows')
-  const colours = await page.locator('.fg-flow__link').evaluateAll(links => links.map((link) => {
-    const { fill, stroke } = getComputedStyle(link.querySelector('.fg-flow__ribbon')!)
-    return link.hasAttribute('data-thin') ? stroke : fill
-  }))
-  expect(colours).toHaveLength(21)
-  expect(new Set(colours).size).toBe(1)
+  test('a zero has one mark, no data has none, and both parts keep a colour', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active' })
+    await open(page, 'gauges')
+    // The gap after the dash is longer than the arc. A shorter one starts a second dot at the far end.
+    const [dash, gap] = (await page.getByRole('meter', { name: 'Late loans' }).locator('.fg-gauge__fill').getAttribute('stroke-dasharray'))!.split(' ').map(Number)
+    expect([dash, gap! > 100]).toEqual([0, true])
+    await expect(page.getByRole('img', { name: 'Battery: no data' }).locator('.fg-gauge__fill')).toHaveCount(0)
+    const [fill, track] = await Promise.all(['fill', 'track'].map(part => page.getByRole('meter', { name: 'Shelf space' }).locator(`.fg-gauge__${part}`).evaluate(path => getComputedStyle(path).stroke)))
+    expect(fill).not.toBe(track)
+  })
+
+  test('draws every link in the system colours', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active' })
+    await open(page, 'flows')
+    const colours = await page.locator('.fg-flow__link').evaluateAll(links => links.map((link) => {
+      const { fill, stroke } = getComputedStyle(link.querySelector('.fg-flow__ribbon')!)
+      return link.hasAttribute('data-thin') ? stroke : fill
+    }))
+    expect(colours).toHaveLength(21)
+    expect(new Set(colours).size).toBe(1)
+  })
+
+  test('outlines the node that is read out', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active' })
+    await open(page, 'flow-pair')
+    await plot(page).focus()
+    const { fill, stroke, highlight } = await page.locator('.fg-flow__node[data-active] .fg-flow__bar').evaluate((bar) => {
+      const probe = document.body.appendChild(Object.assign(document.createElement('i'), { style: 'color: Highlight' }))
+      const highlight = getComputedStyle(probe).color
+      probe.remove()
+      const { fill, stroke } = getComputedStyle(bar)
+      return { fill, stroke, highlight }
+    })
+    expect(stroke).toBe(highlight)
+    expect(stroke).not.toBe(fill)
+  })
 })

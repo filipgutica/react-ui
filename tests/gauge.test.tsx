@@ -56,8 +56,29 @@ describe('a value out of range', () => {
   })
 })
 
-it.each([[0, 0], [10, 5], [0, NaN], [0, Infinity]])('refuses a range from %d to %d, which has no scale', (min, max) => {
-  expect(() => render(<Gauge label="Disk" value={1} min={min} max={max} />)).toThrow(/max above min/)
+describe('a range with no length, such as a limit of zero', () => {
+  it.each([
+    [0, 0, 0, 'Swap: 0% of 0%', 'Swap0%of 0%', 0],
+    [3, 0, 0, 'Swap: 3%, above 0%', 'Swap3%above 0%', 1],
+    [5, 5, 5, 'Swap: 5%, from 5% to 5%', 'Swap5%5% to 5%', 0],
+  ])('%d from %d to %d keeps the number and the limit as text, with no fill', (value, min, max, name, shows, past) => {
+    const { container } = render(<Gauge label="Swap" value={value} min={min} max={max} formatValue={percent} />)
+    expect(screen.queryByRole('meter')).toBeNull()
+    expect(screen.getByRole('img', { name }).textContent).toBe(shows)
+    expect(filled(container)).toBeUndefined()
+    expect(container.querySelectorAll('.fg-gauge__past')).toHaveLength(past)
+    expect(container.querySelector('[data-empty]')).toBeNull()
+  })
+
+  it('still says no data without a value', () => {
+    const { container } = render(<Gauge label="Swap" value={null} max={0} formatValue={percent} />)
+    expect(screen.getByRole('img', { name: 'Swap: no data' }).textContent).toBe('SwapNo dataof 0%')
+    expect(container.querySelector('.fg-gauge__track[data-empty]')).not.toBeNull()
+  })
+})
+
+it.each([[10, 5], [0, NaN], [0, Infinity]])('refuses a range from %d to %d, which is no range', (min, max) => {
+  expect(() => render(<Gauge label="Disk" value={1} min={min} max={max} />)).toThrow(/finite max/)
 })
 
 it('a server draws all of it, with no style attribute', () => {
