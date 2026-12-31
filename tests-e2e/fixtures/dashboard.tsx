@@ -21,7 +21,7 @@ const workshops = [
   { name: 'Shared tools and equipment for every visiting group', lead: 'Chloe', open: 2, room: 'Room 5' },
 ]
 
-/** A synthetic application page that puts the dashboard parts side by side: navigation, breadcrumbs, heading, tiles, cards, tabs, and a table. */
+/** A synthetic application page that puts the dashboard parts side by side: navigation, breadcrumbs, heading, stat cards, cards, tabs, and a table. */
 export function Dashboard() {
   const [filtered, setFiltered] = useState(false)
   return (

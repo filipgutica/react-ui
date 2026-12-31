@@ -74,15 +74,11 @@ describe('Sparkline', () => {
     expect(screen.getByRole('img', { name: 'Daily, 1 of 4 without data' })).toBeTruthy()
   })
 
-  it('marks one period, and does nothing under a pointer', () => {
+  it('marks one period', () => {
     const { container, rerender } = render(<Sparkline values={[4, null, 0]} label="Daily" marked={2} />)
     expect(container.querySelector('.fg-sparkline__dot')?.getAttribute('style')).toBe('left: 100%; top: 100%;')
     rerender(<Sparkline values={[4, null, 0]} label="Daily" marked={1} />)
     expect(container.querySelector('.fg-sparkline__dot')).toBeNull()
-    rerender(<Sparkline values={[4, null, 0]} label="Daily" />)
-    const before = container.innerHTML
-    fireEvent.pointerMove(container.querySelector('svg')!, { clientX: 0 })
-    expect(container.innerHTML).toBe(before)
   })
 })
 

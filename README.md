@@ -84,7 +84,8 @@ Some parts have other names here. `UiSurface`'s `as` is `asChild` on `Surface`. 
 | --- | --- |
 | `StatTiles`, `StatTile` | `StatCards`, `StatCard` |
 | `trend={<Sparkline values={…} label="…" labels={…} formatValue={…} />}` | `sparkline={{ values: …, label: '…', labels: …, formatValue: … }}` |
-| `Sparkline` shows its `label` unless `hideLabel` is set | `label` only names it. Put any visible text beside it. |
+| `Sparkline` shows its `label` unless `hideLabel` is set | `label` only names it for a screen reader, and `hideLabel` is gone. Put any visible text beside it. |
+| `<Sparkline labels={…} formatValue={…} />` on its own | `Sparkline` only draws. Use a `StatCard` for the value and date under a pointer. |
 | `.fg-stat-tile`, `.fg-stat-tiles` | `.fg-stat-card`, `.fg-stat-cards` |
 
 ## Moving from @filipgutica/ui-react

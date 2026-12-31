@@ -90,7 +90,7 @@ For due presets, make "No date" the first item. It is the reset: select it at th
 
 `sparkline` draws the figure by period at the foot of the card, as a [`Sparkline`](#sparkline):
 
-- `values`, `label`, and `kind` go to the drawing. When every value is `null` the card has none.
+- `values`, `label`, and `kind` go to the drawing. When every value is `null` the card has none. `label` does not show, so name the period in `context` or above the cards.
 - `labels` has one short date for each value, such as "Mar 6". With it, the value and date nearest to the pointer show beside the trend, and a finger can press or drag along it. A gap says "No data". Escape, leaving, or a press elsewhere hides them. Without `labels` the card shows no values.
 - `formatValue` writes that value, such as "$403". The default is the charts' own. It is a function, so a React server component cannot pass it.
 - Cards in one `StatCards` with the same `labels` read together: Mar 6 on one card shows Mar 6 on all of them.
@@ -198,7 +198,7 @@ The drawing of a small trend, and nothing else: no text, and nothing under a poi
 - `null` is a gap that keeps its place, and `0` is a value. In a line, a value with a gap on both sides is a dot. A bar of zero is a stub.
 - `kind="bar"` is for a count, and its bars start at zero. A line shows a shape, so its scale starts a little below its lowest value and never below zero, unless a value is.
 - `label` names it for a screen reader, such as "Daily, 1 to 7 March", with the number of gaps. It does not show.
-- `marked` is the place in `values` to mark, with a dot on a line, or by fading every other bar.
+- `marked` is the place in `values` to mark, with a dot on a line, or by fading all the other bars.
 
 ### CoverageStrip
 

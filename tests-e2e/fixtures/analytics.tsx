@@ -9,7 +9,7 @@ const days = [3, 4, null, 0, 5, 6, 7].map((north, index) => ({ label: `${index +
 const labels = days.map(({ label }) => label)
 const series = [{ key: 'north', label: 'North workshop', slot: 1 }, { key: 'south', label: 'South workshop', slot: 2 }] as const
 
-/** An analytics page: the app's header, a page title with its status, tiles with trends, and charts with a filter. */
+/** An analytics page: the app's header, a page title with its status, stat cards with trends, and charts with a filter. */
 export function Analytics() {
   const [shown, setShown] = useState<'both' | 'south' | 'none'>('both')
   const [filtered, setFiltered] = useState(true)

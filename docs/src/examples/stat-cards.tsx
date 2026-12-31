@@ -1,7 +1,7 @@
 import { StatCard, StatCards } from '@filipgutica/react-ui'
 import { useState } from 'react'
 
-export default function Tiles() {
+export default function Cards() {
   const [late, setLate] = useState(false)
   return (
     <StatCards>

@@ -859,7 +859,7 @@ export const componentGroups: readonly ComponentGroup[] = [
             prop('unit', 'string', 'A word after the count.'),
             prop('change', 'ReactNode', 'A Change, before the context.'),
             prop('context', 'ReactNode', 'One short line that says what the number means.'),
-            prop('sparkline', '{ values, label, kind?, labels?, formatValue? }', 'The figure by period, at the foot of the card. labels are the dates that a pointer reads.'),
+            prop('sparkline', '{ values, label, kind?, labels?, formatValue? }', 'The figure by period, at the foot of the card. label does not show, so name the period in context or above the cards. labels are the dates that a pointer reads.'),
             prop('icon', 'ReactNode', 'An icon before the label.'),
             prop('href', 'string', 'Draws a link.'),
             prop('onClick', 'MouseEventHandler', 'Draws a button.'),
