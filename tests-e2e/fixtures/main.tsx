@@ -14,6 +14,7 @@ import { Dashboard } from './dashboard.js'
 import { DataTablePage } from './data-table.js'
 import { Motion } from './motion.js'
 import { Narrow } from './narrow.js'
+import { ThreadRecordPage } from './thread-record.js'
 
 declare global {
   interface Window { violations: string[] }
@@ -82,5 +83,7 @@ createRoot(document.getElementById('root')!).render(
     {name === 'data-table' ? <DataTablePage /> : null}
     {name === 'motion' ? <Motion /> : null}
     {name === 'narrow' ? <Narrow /> : null}
+    {name === 'thread-record' ? <ThreadRecordPage /> : null}
+    {name === 'thread-record-long' ? <ThreadRecordPage longest /> : null}
   </StrictMode>,
 )

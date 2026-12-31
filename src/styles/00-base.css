@@ -11,7 +11,8 @@
 
   /* A native button starts from the page's type and no paint. */
   :where(.fg-button, .fg-quiet-action, .fg-chip, .fg-segmented__item, .fg-switch__control, .fg-toggle-button, .fg-radio-card,
-  .fg-tabs__tab, button.fg-task-row__body, .fg-task-row__swipe-action, .fg-stat-card, .fg-overflow-menu__item) {
+  .fg-tabs__tab, button.fg-task-row__body, .fg-task-row__swipe-action, .fg-stat-card, .fg-overflow-menu__item,
+  .fg-thread-record__prompt, .fg-thread-record__row, .fg-thread-record__step, .fg-thread-record__jump) {
     appearance: none;
     margin: 0;
     border: 1px solid transparent;
@@ -29,7 +30,7 @@
   .fg-button, .fg-input, .fg-select, .fg-textarea, .fg-checkbox, .fg-field, .fg-radio-card, .fg-badge, .fg-alert, .fg-surface, .fg-card,
   .fg-dialog, .fg-toggle-button, .fg-switch, .fg-segmented, .fg-overflow-menu__content, .fg-tabs, .fg-score, .fg-figure,
   .fg-task-list, .fg-quick-entry, .fg-chip-group, .fg-stat-cards, .fg-stat-card, .fg-undo-bar, .fg-breadcrumbs,
-  .fg-code-block, .fg-example {
+  .fg-code-block, .fg-example, .fg-thread-record {
     font-family: var(--font-ui);
     font-size: var(--text-md);
     font-weight: var(--weight-regular);
@@ -94,7 +95,8 @@
   }
   /* Inset where a neighbour or a scrolling parent would cut the ring. */
   :is(.fg-segmented__item, .fg-bar-list__row, .fg-tabs__tab, .fg-overflow-menu__item, .fg-task-row__body, .fg-task-row__swipe-action, .fg-dialog, .fg-dialog__body,
-  .fg-code-block__action, .fg-code-block__pre):focus-visible {
+  .fg-code-block__action, .fg-code-block__pre,
+  .fg-thread-record__prompt, .fg-thread-record__row, .fg-thread-record__step, .fg-thread-record__jump, .fg-thread-record__link, .fg-thread-record__goals > summary):focus-visible {
     outline: var(--focus-width) solid var(--color-focus);
     outline-offset: calc(var(--focus-width) * -1);
   }
