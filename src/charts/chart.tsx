@@ -89,12 +89,13 @@ export const useDataView = () => {
 }
 
 /** The top of a chart: its title and what explains it, the control that swaps the plot for its data, and its one figure. */
-export const ChartHead = ({ id, title, level = 2, info, value, context, data }: {
+export const ChartHead = ({ id, title, level = 2, info, value, change, context, data }: {
   id: string
   title: string
   level?: 2 | 3 | undefined
   info?: ReactNode
   value?: ReactNode
+  change?: ReactNode
   context?: ReactNode
   data?: { shown: boolean; toggle: () => void } | undefined
 }) => {
@@ -110,7 +111,7 @@ export const ChartHead = ({ id, title, level = 2, info, value, context, data }: 
           <TableIcon />
         </button>
       ) : null}
-      {value === undefined ? null : <p className="fg-chart__value">{value}</p>}
+      {value === undefined ? null : <p className="fg-chart__value">{value}{change ? <>{' '}{change}</> : null}</p>}
       {context ? <p className="fg-chart__context">{context}</p> : null}
     </div>
   )
@@ -130,10 +131,12 @@ type LegendProps<K extends string> = {
   format: (value: number) => string
   /** Show each series' latest value after its label. */
   withValues: boolean
+  /** The series are lines, so a quiet one's key is a dash. */
+  lines?: boolean | undefined
 }
 
 /** One key line: each series' mark, its label, and its latest value. */
-export const ChartLegend = <K extends string>({ data, series, format, withValues }: LegendProps<K>) => {
+export const ChartLegend = <K extends string>({ data, series, format, withValues, lines = false }: LegendProps<K>) => {
   const last = data.at(-1)?.label
   return (
     <ul className="fg-chart__legend" aria-label="Key">
@@ -142,7 +145,8 @@ export const ChartLegend = <K extends string>({ data, series, format, withValues
         return (
           <li key={item.key}>
             <svg className="fg-chart__swatch" viewBox="0 0 10 10" aria-hidden="true">
-              <SeriesMark slot={slotOf(item, index)} className={seriesClass(item, index)} x={5} y={5} r={3.5} />
+              {item.quiet && lines ? <path className={`fg-chart__dash ${seriesClass(item, index)}`} d="M0 5H10" />
+                : <SeriesMark slot={slotOf(item, index)} className={seriesClass(item, index)} x={5} y={5} r={3.5} />}
             </svg>
             <span>{item.label}</span>
             {withValues && latest ? (

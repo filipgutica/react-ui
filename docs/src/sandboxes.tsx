@@ -1,5 +1,5 @@
 import {
-  ActionTaskRow, Alert, AppHeader, Badge, BarList, Breadcrumbs, Button, Card, CardActions, CardBody, CardFooter, CardHeader, CardTitle, Checkbox, ChipGroup, CodeBlock,
+  ActionTaskRow, Alert, AppHeader, Badge, BarList, Breadcrumbs, Button, Card, CardActions, CardBody, CardFooter, CardHeader, CardTitle, Change, Checkbox, ChipGroup, CodeBlock,
   CoverageStrip, DataTable, Dialog, DialogBody, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, Example, Field,
   Figure, ImageViewer, InfoTip, Input, Kbd, OverflowMenu, Progress, QuickEntry, RadioCard, RadioCardGroup, Score, SearchField, SectionHeader, SegmentedControl, Select,
   Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle, SheetTrigger, Slider, Sparkline, StatTile, StatusLine, Surface, Switch, Table, Tabs, TabsContent, TabsList, TabsTrigger,
@@ -132,6 +132,7 @@ export const sandboxes: Readonly<Record<string, Sandbox>> = {
     ({ label, ...props }) => <ToggleButton {...props}>{label}</ToggleButton>,
   ),
   'alert': sandbox({ tone: choose('Tone', tones, 'neutral', 'success'), message: text('Message', 'The theme was imported.') }, ({ tone, message }) => <Alert tone={tone}>{message}</Alert>),
+  'change': sandbox({ direction: choose('Direction', ['up', 'down'], 'up'), tone: choose('Tone', ['neutral', 'good', 'bad'], 'neutral', 'good'), label: text('Label', '16.5%') }, ({ label, ...props }) => <Change {...props}>{label}</Change>),
   'badge': sandbox({ tone: choose('Tone', tones, 'neutral', 'info'), label: text('Label', 'Queued') }, ({ tone, label }) => <Badge tone={tone}>{label}</Badge>),
   'progress': sandbox(
     { label: text('Label', 'Import'), value: range('Value', 0, 100, 60), unknown: toggle('Amount not known') },

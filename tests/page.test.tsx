@@ -3,7 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { AppHeader, BarList, CoverageStrip, Sparkline, StatTile, StatusLine } from '@filipgutica/react-ui'
+import { AppHeader, BarList, Change, CoverageStrip, Sparkline, StatTile, StatusLine } from '@filipgutica/react-ui'
 
 afterEach(cleanup)
 
@@ -45,12 +45,31 @@ describe('Sparkline', () => {
   }
 
   it.each<[string, (number | null)[], (string | null)[]]>([
-    ['breaks at a gap, keeps each value in its place, and draws a lone value as a point', [4, 2, null, 4, null, 0], ['M0 24H100', 'M0 0L20 12', 'M60 0h0M100 24h0']],
-    ['draws zeros on the baseline', [0, 0, 0], ['M0 24H100', 'M0 24L50 24L100 24', null]],
+    ['breaks at a gap, keeps each value in its place, and draws a lone value as a point', [4, 2, null, 4, null, 0], [null, 'M0 0L20 12', 'M60 0h0M100 24h0']],
+    ['draws zeros at the foot', [0, 0, 0], [null, 'M0 24L50 24L100 24', null]],
     ['draws only the baseline without values', [null, NaN], ['M0 24H100', null, null]],
-    ['centres a single value', [3], ['M0 24H100', null, 'M50 0h0']],
+    ['centres a single value', [3], [null, null, 'M50 0h0']],
+    ['keeps a small change small', [100, 99], [null, 'M0 0L100 1.14', null]],
     ['moves the zero line up for negative values', [-1, 1], ['M0 12H100', 'M0 24L100 0', null]],
   ])('%s', (_, values, expected) => { expect(paths(values)).toEqual(expected) })
+
+  it('fills only under the line, so a gap has no fill', () => {
+    const { container } = render(<Sparkline values={[4, 2, null, 0, 4]} label="Daily" />)
+    expect(container.querySelector('.fg-sparkline__area')?.getAttribute('d')).toBe('M0 24L0 0L25 12V24ZM75 24L75 24L100 0V24Z')
+  })
+
+  it('draws a bar for each value from zero, a stub for a zero, and nothing for a gap', () => {
+    const { container } = render(<Sparkline kind="bar" values={[4, null, 0, 2]} label="Daily" hideLabel />)
+    expect(container.querySelector('.fg-sparkline__bars')?.getAttribute('d')).toBe('M12.5 24v-20M62.5 24v0M87.5 24v-10')
+    expect(container.textContent).toBe('')
+    expect(screen.getByRole('img', { name: 'Daily, 1 of 4 without data' })).toBeTruthy()
+  })
+})
+
+it('Change says its direction and whether it is better, which its colour shows', () => {
+  render(<><StatTile label="Errors" value="0.3%" change={<Change direction="down" tone="good">6%</Change>} context="vs prior 7 days" onClick={() => {}} /><Change direction="up">2</Change></>)
+  expect(screen.getByRole('button').textContent).toBe('Errors, 0.3%, down 6%, better vs prior 7 days')
+  expect(screen.getByText('2').textContent).toBe('up 2')
 })
 
 describe('CoverageStrip', () => {

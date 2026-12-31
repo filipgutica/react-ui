@@ -1,6 +1,6 @@
 import './analytics.css'
 
-import { AppHeader, BarList, Card, CardBody, CoverageStrip, SectionHeader, SegmentedControl, Sparkline, StatTile, StatTiles, StatusLine } from '@filipgutica/react-ui'
+import { AppHeader, BarList, Card, Change, CardBody, CoverageStrip, SectionHeader, SegmentedControl, Sparkline, StatTile, StatTiles, StatusLine } from '@filipgutica/react-ui'
 import { LineChart, StackedBarChart } from '@filipgutica/react-ui/charts'
 import { useState } from 'react'
 
@@ -22,13 +22,14 @@ export function Analytics() {
         </SectionHeader>
         <StatTiles>
           <StatTile label="Closed" value={25} context="6 of 7 days recorded" href="#/requests" trend={<Sparkline label="Daily, 1 to 7 March" values={days.map(({ north }) => north)} />} />
-          <StatTile label="Late" value={0} context="No change vs prior 7 days" trend={<Sparkline label="Daily, 1 to 7 March" values={[0, 0, 0, 0, 0, 0, 0]} />} />
+          <StatTile label="Late" value={0} change={<Change direction="down" tone="good">3</Change>} context="vs prior 7 days" trend={<Sparkline label="Daily, 1 to 7 March" values={[0, 0, 0, 0, 0, 0, 0]} />} />
+          <StatTile label="Opened" value={31} change={<Change direction="up" tone="bad">4</Change>} context="vs prior 7 days" onClick={() => {}} current trend={<Sparkline kind="bar" label="Daily, 1 to 7 March" values={[3, 6, null, 0, 8, 7, 7]} />} />
         </StatTiles>
         <CoverageStrip label="North, 1 to 7 March" values={[null, true, false, true, true, true, true]} />
         <BarList label="By workshop" total={{ value: 'both', label: 'Both workshops', amount: 45 }} value={shown} onValueChange={setShown} items={[{ value: 'south', label: 'South', amount: 20 }, { value: 'none', label: 'Annex', amount: null }]} />
         <div className="analytics-charts">
           <Card><CardBody><LineChart title="Closed each day" info="A request counts on the day its last item came back." data={days} series={lines} unit="Requests" categoryLabel="Day" note="A gap is a day with no report." /></CardBody></Card>
-          <Card><CardBody><LineChart title="Closed vs prior 7 days" value="25" context="+4 vs prior 7 days" data={days.map(({ label, north }, index) => ({ label, now: north, before: index + 1 }))} series={[{ key: 'now', label: 'These 7 days' }, { key: 'before', label: 'Prior 7 days', quiet: true }]} categoryLabel="Day" /></CardBody></Card>
+          <Card><CardBody><LineChart title="Closed vs prior 7 days" value="25" change={<Change direction="up">4</Change>} context="vs prior 7 days" data={days.map(({ label, north }, index) => ({ label, now: north, before: index + 1 }))} series={[{ key: 'now', label: 'These 7 days' }, { key: 'before', label: 'Prior 7 days', quiet: true }]} categoryLabel="Day" /></CardBody></Card>
           <Card><CardBody><StackedBarChart title="Requests each week" data={[{ label: 'Week 9', open: 4, closed: 9 }, { label: 'Week 10', open: 0, closed: 0 }, { label: 'Week 11', open: null, closed: null }]} series={[{ key: 'closed', label: 'Closed' }, { key: 'open', label: 'Open' }]} /></CardBody></Card>
           <Card><CardBody><StackedBarChart title="Requests by workshop" orientation="horizontal" categoryLabel="Workshop" data={[{ label: 'North', open: 9, closed: 28 }, { label: 'Tools', open: null, closed: 6 }, { label: 'Annex', open: null, closed: null }]} series={[{ key: 'closed', label: 'Closed' }, { key: 'open', label: 'Open' }]} /></CardBody></Card>
         </div>

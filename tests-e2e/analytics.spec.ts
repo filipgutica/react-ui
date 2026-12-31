@@ -131,6 +131,10 @@ test('marks the latest value of each line, and a value no line reaches, each ser
   expect(round).toMatch(/a3 3/)
   expect(square).toMatch(/h6v6h-6Z$/)
   const lines = figure(page, 'Closed vs prior 7 days').locator('.fg-chart__curve')
+  // One line has a fill in place of an end mark. Two do not.
+  await expect(figure(page, 'Closed each day').locator('.fg-chart__area')).toHaveCount(0)
+  await expect(figure(page, 'Closed vs prior 7 days').locator('.fg-chart__area')).toHaveCount(1)
+  await expect(lines.first()).toHaveCSS('stroke-dasharray', '5px, 4px')
   // The quiet line is drawn first, so the one it is compared with stays on top, and it is still visible on the card.
   await expect(lines).toHaveCount(2)
   await expect(lines.first().locator('xpath=ancestor-or-self::*[contains(@class, "fg-chart__series-quiet")]')).not.toHaveCount(0)

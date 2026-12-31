@@ -34,7 +34,7 @@ interface ChartPlotProps<K extends string> {
   children: (scales: PlotScales) => ReactNode
 }
 
-/** Room above the top gridline for its label, and beside the first and last points for their marks. */
+/** Room above the top gridline for its label, and between a row and its values. Points run from edge to edge. */
 const TOP = 8
 const SIDE = 12
 
@@ -88,7 +88,7 @@ export const ChartPlot = <K extends string>({ data, series, title, description, 
   const indexes = data.map((_, index) => index)
   const scale = category === 'band'
     ? scaleBand(indexes, [0, rows ? height : width]).paddingInner(0.25).paddingOuter(0.125)
-    : scalePoint(indexes, [SIDE, Math.max(SIDE, width - SIDE)])
+    : scalePoint(indexes, [0, width])
   const at = (index: number) => (scale(index) ?? 0) + scale.bandwidth() / 2
   const axis = valueAxis(values, format)
   const [lowest, highest] = [Math.min(0, ...values), Math.max(0, ...values)]

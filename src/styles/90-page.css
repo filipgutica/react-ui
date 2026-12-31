@@ -29,6 +29,11 @@
   .fg-section-header__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-6); min-width: 0; }
   .fg-section-header__meta { margin: 0; color: var(--color-muted); font-size: var(--text-sm); line-height: var(--leading); }
 
+  .fg-change { display: inline-flex; flex: none; align-items: center; gap: 0.25rem; padding: 0 0.375rem; border-radius: var(--radius-mark); color: var(--color-text); background: color-mix(in srgb, currentColor 8%, transparent); font: var(--weight-medium) var(--text-sm) / var(--leading) var(--font-ui); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .fg-change[data-tone="good"] { color: var(--color-success); background: var(--color-success-surface); }
+  .fg-change[data-tone="bad"] { color: var(--color-error); background: var(--color-error-surface); }
+  .fg-change > svg { width: 0.5rem; height: 0.375rem; fill: currentColor; }
+
   .fg-status-line { display: flex; align-items: flex-start; gap: var(--space-2); max-width: min(100%, var(--measure)); margin: 0; color: var(--color-text); font: var(--weight-regular) var(--text-md) / var(--leading) var(--font-ui); }
   /* As tall as a line, so the icon is level with the first one. */
   .fg-status-line__icon { display: grid; flex: none; place-items: center; height: 1lh; }
@@ -39,11 +44,18 @@
 
   .fg-sparkline { display: grid; gap: var(--space-1); min-width: 0; }
   /* The drawing stretches to its place and its strokes do not. A lone value is a stroke of no length with a round cap. */
-  .fg-sparkline > svg { display: block; width: 100%; height: 2rem; overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .fg-sparkline > svg { display: block; width: 100%; height: 2.5rem; overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .fg-sparkline > svg[data-kind="bar"] { overflow: hidden; }
   .fg-sparkline path { vector-effect: non-scaling-stroke; }
   .fg-sparkline__base { stroke: var(--color-border-subtle); stroke-width: 1; }
-  .fg-sparkline__line { stroke: var(--color-muted); stroke-width: 1.5; }
-  .fg-sparkline__point { stroke: var(--color-muted); stroke-width: 5; }
+  .fg-sparkline__line { stroke: var(--color-series-1); stroke-width: 2; }
+  .fg-sparkline__point { stroke: var(--color-series-1); stroke-width: 5; }
+  .fg-sparkline__fade { stop-color: var(--color-series-1); }
+  .fg-sparkline__area { opacity: 0.24; }
+  .fg-sparkline__bars { stroke: var(--color-series-1); stroke-width: 10; }
+  .fg-sparkline__bars[data-density="medium"] { stroke-width: 6; }
+  .fg-sparkline__bars[data-density="high"] { stroke-width: 3; }
+  .fg-sparkline__bars[data-density="full"] { stroke-width: 1; }
   .fg-sparkline__label { color: var(--color-muted); font: var(--weight-regular) var(--text-xs) / var(--leading) var(--font-ui); }
 
   .fg-coverage-strip { display: block; width: 100%; min-width: 0; height: 1rem; fill: var(--color-muted); }
@@ -74,6 +86,7 @@
     .fg-bar-list__row[aria-pressed="true"]:focus-visible { outline-color: HighlightText; }
     .fg-bar-list__row[aria-pressed="true"] .fg-bar-list__bar { fill: HighlightText; }
     .fg-sparkline__base { stroke: GrayText; }
-    .fg-sparkline__line, .fg-sparkline__point { stroke: CanvasText; }
+    .fg-sparkline__line, .fg-sparkline__point, .fg-sparkline__bars { stroke: CanvasText; }
+    .fg-sparkline__area { display: none; }
   }
 }

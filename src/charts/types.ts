@@ -11,7 +11,7 @@ export interface ChartSeries<K extends string> {
   key: K
   label: string
   slot?: 1 | 2 | 3 | undefined
-  /** Draws it in grey, for what the reader compares with, such as the period before. A quiet line goes under the others. */
+  /** Draws it as a grey dashed line, for what the reader compares with, such as the period before. A quiet line goes under the others. */
   quiet?: boolean | undefined
 }
 
@@ -24,6 +24,8 @@ export interface ChartBaseProps<K extends string> {
   headingLevel?: 2 | 3 | undefined
   /** The one figure the chart is about, large under the title, such as a total. */
   value?: ReactNode | undefined
+  /** A `Change`, beside `value`. */
+  change?: ReactNode | undefined
   /** One muted line under `value`, such as "+26 vs prior 7 days". */
   context?: ReactNode | undefined
   /** A definition or a method note, behind an information icon beside the title. */

@@ -24,6 +24,24 @@ export function Badge({ className, tone = 'neutral', ...props }: BadgeProps) {
   return <span data-slot="badge" data-tone={tone} className={cx('fg-badge', className)} {...props} />
 }
 
+export interface ChangeProps extends ComponentProps<'span'> {
+  /** Draws a triangle, and says "up" or "down" to a screen reader. Leave it out when nothing changed. */
+  direction?: 'up' | 'down' | undefined
+  /** Whether the change is good or bad, which is not its direction: a lower error rate is good. Leave it neutral when it is neither. */
+  tone?: 'neutral' | 'good' | 'bad' | undefined
+}
+
+/** How a figure changed, such as "16.5%", in a small tinted chip beside it. */
+export function Change({ className, direction, tone = 'neutral', children, ...props }: ChangeProps) {
+  return (
+    <span data-slot="change" data-tone={tone} className={cx('fg-change', className)} {...props}>
+      {direction ? <><svg viewBox="0 0 8 6" aria-hidden="true"><path d={direction === 'up' ? 'M4 0L8 6H0Z' : 'M4 6L0 0H8Z'} /></svg><span className="fg-sr-only">{direction} </span></> : null}
+      {children}
+      {tone === 'neutral' ? null : <span className="fg-sr-only">, {tone === 'good' ? 'better' : 'worse'}</span>}
+    </span>
+  )
+}
+
 const statusIcons = { info: InfoIcon, success: SuccessIcon, warning: WarningIcon, danger: ErrorIcon }
 const statusNames = { info: 'Note', success: 'OK', warning: 'Warning', danger: 'Error' }
 

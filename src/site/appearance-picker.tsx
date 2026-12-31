@@ -18,7 +18,7 @@ const choices = [
   { value: 'dark', label: 'Dark theme', icon: <Icon><path d="M20.5 13.5A9 9 0 0 1 10.5 3a9 9 0 1 0 10 10.5Z" /></Icon> },
 ] as const
 
-export interface SiteAppearancePickerProps extends Omit<SegmentedControlProps<SiteAppearanceChoice>, 'label' | 'items' | 'iconOnly' | 'defaultValue' | 'value'> {
+export interface SiteAppearancePickerProps extends Omit<SegmentedControlProps<SiteAppearanceChoice>, 'label' | 'items' | 'iconOnly' | 'variant' | 'defaultValue' | 'value'> {
   /** Names the group. */
   label?: string | undefined
   value: SiteAppearanceChoice

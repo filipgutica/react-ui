@@ -16,7 +16,7 @@ Every component is a named export of `@filipgutica/react-ui`, of `@filipgutica/r
 | `QuickEntry` | `label`, `onAdd(text)`, `value`, `defaultValue`, `onValueChange(text)`, `placeholder`, `addLabel = 'Add'`, `busy`, `inputRef`, `inputProps`, `children` |
 | `ChipGroup<T>` | `label`, `items: { value, label, detail?, dateTime?, disabled? }[]`, `value`, `defaultValue`, `onValueChange(value)`, `disabled` |
 | `StatTiles` | A grid for tiles: two to a row on phones. |
-| `StatTile` | `label`, `value`, `unit`, `context`, `trend`, `icon`, `current`, and one of `href`, `onClick`, or `asChild` |
+| `StatTile` | `label`, `value`, `unit`, `change`, `context`, `trend`, `icon`, `current`, and one of `href`, `onClick`, or `asChild` |
 | `UndoBar` | `open`, `onOpenChange(open)`, `message`, `onUndo()`, `undoLabel = 'Undo'`, `duration = 10000` |
 | `SearchField` | `label`, `value`, `defaultValue`, `onValueChange(text)`, `size`, `invalid`, `shortcut`, and native input props. `shortcut` shows a key and names it for a screen reader. Your page handles the key. |
 
@@ -86,6 +86,8 @@ For due presets, make "No date" the first item. It is the reset: select it at th
 
 `href` draws a link and `current` sets `aria-current="page"`. `onClick` draws a button and `current` sets `aria-pressed`. `asChild` draws your router's link: `<StatTile asChild label="Today" value={3}><Link to="/today" /></StatTile>`. With none of them the tile is static.
 
+`change` takes a [`Change`](#components), and `context` says what it is against, such as "vs prior 7 days".
+
 `trend` takes a [`Sparkline`](#sparkline), at the foot of the tile. A tile that is a link or a button reads it too, so put no other control in it.
 
 ### UndoBar
@@ -105,7 +107,7 @@ Keep it mounted and set `open`. It announces `message`, calls `onOpenChange(fals
 | `Checkbox` | A native checkbox: native props, `onCheckedChange(checked)`, `round`, `size`, `children` as the label |
 | `Switch` | `checked`, `defaultChecked`, `onCheckedChange(checked)`, `label`, `description`, `size`, `disabled`. In a form: `name`, `value = 'on'`, `required` |
 | `ToggleButton` | `pressed`, `defaultPressed`, `onPressedChange(pressed)`, `description`, `size`, `children` |
-| `SegmentedControl<T>` | `label`, `items: { value, label, icon?, disabled? }[]`, `value`, `defaultValue`, `onValueChange(value)`, `iconOnly`, `size`, `disabled` |
+| `SegmentedControl<T>` | `label`, `items: { value, label, icon?, disabled? }[]`, `value`, `defaultValue`, `onValueChange(value)`, `iconOnly`, `variant = 'track'`: `track` or `plain`, `size`, `disabled` |
 | `RadioCardGroup`, `RadioCard` | Native radios: `name`, `value`, `defaultValue`, `onValueChange(value)`, `disabled`; each card has `value` and `disabled` |
 | `Slider` | `label`, `value: number`, `defaultValue`, `onValueChange(value)`, `min`, `max`, `step`, `inverted`, `size`, `disabled`, `name`, `form` |
 
@@ -149,7 +151,8 @@ Keep it mounted and set `open`. It announces `message`, calls `onOpenChange(fals
 | `StatusLine` | `tone`: `info`, `success`, `warning`, `danger`. The state of a page or a section, as one sentence in `children`. An icon names the tone. It is not a live region: use `Alert` for news. |
 | `AppHeader` | `brand`, `brandHref = '/'`, `links: { label, href, current? }[]`, `navLabel = 'Primary'`, `mainId = 'main'`. See [AppHeader](#appheader). |
 | `SectionHeader` | `title`, `level = 2`: `1` or `2`, `id`, `actions`, `meta`, and `children` between the title and `meta`, such as a `StatusLine`. `id` goes on the heading. |
-| `Sparkline` | `values: (number \| null)[]`, `label`. See [Sparkline](#sparkline). |
+| `Change` | `direction`: `up` or `down`, `tone = 'neutral'`: `neutral`, `good`, or `bad`. A figure's change, in a small tinted chip. A screen reader hears the direction and "better" or "worse". |
+| `Sparkline` | `values: (number \| null)[]`, `label`, `hideLabel`, `kind = 'line'`: `line` or `bar`. See [Sparkline](#sparkline). |
 | `CoverageStrip` | `values: (boolean \| null)[]`, `label`. See [CoverageStrip](#coveragestrip). |
 | `InfoTip` | `label`, and the explanation as `children`. A definition or a method note behind an information icon, which opens on a press. It needs JavaScript, and a page without it shows no button. |
 | `BarList<T>` | `label`, `items: { value, label, amount: number \| null }[]`, `total`, `formatValue(amount)`, `emptyLabel = 'No data'`, `value`, `onValueChange(value)`. See [BarList](#barlist). |
@@ -177,8 +180,9 @@ The header of a small app, with six pages at most. It starts with a skip link, s
 
 ### Sparkline
 
-- `null` is a gap that keeps its place, and `0` is a value. A value with a gap on both sides is a dot. The scale includes zero.
-- `label` is the period, such as "Daily, 1 to 7 March". It shows under the line. A screen reader hears it with the number of gaps.
+- `null` is a gap that keeps its place, and `0` is a value. In a line, a value with a gap on both sides is a dot. A bar of zero is a stub.
+- `kind="bar"` is for a count, and its bars start at zero. A line shows a shape, so its scale starts a little below its lowest value and never below zero, unless a value is.
+- `label` is the period, such as "Daily, 1 to 7 March". It shows under the trend unless `hideLabel` is set. A screen reader hears it with the number of gaps.
 - It shows no values, so put a chart or a table with them on the page.
 
 ### CoverageStrip
@@ -302,14 +306,14 @@ import { LineChart } from '@filipgutica/react-ui/charts'
 
 | Component | Props |
 | --- | --- |
-| `LineChart<K>` | `title`, `headingLevel`: `2` or `3`, `value`, `context`, `info`, `data: { label, [key]: number \| null }[]`, `series: { key, label, slot?, quiet? }[]`, `formatValue(value)`, `unit`, `note`, `categoryLabel = 'Period'` |
+| `LineChart<K>` | `title`, `headingLevel`: `2` or `3`, `value`, `change`, `context`, `info`, `data: { label, [key]: number \| null }[]`, `series: { key, label, slot?, quiet? }[]`, `formatValue(value)`, `unit`, `note`, `categoryLabel = 'Period'` |
 | `StackedBarChart<K>` | The same, and `orientation = 'vertical'`: `vertical` for a column per period, `horizontal` for a row per item with its total. Then `categoryLabel` is `Item` by default. |
 
 - `null` or a missing value is a gap, and `0` is a value. View data shows a gap as a dash named "no data". A bar's total that lacks a part says "partial", and one with no parts says "No data". A bar with nothing but zeros keeps a thin mark on the baseline. A part of zero in a taller bar has no mark, and the readout and View data give its value.
 - Up to three series. More throws. With no series, such as after a filter, or no rows, the chart keeps its title and says "No data to show."
-- A series' `slot` sets its colour and its mark: 1 is `--color-series-1` and a dot, 2 is `--color-series-2` and a square, 3 is `--color-series-3` and a diamond. It defaults to the series' position. Set it when a filter can hide other series, so each keeps its look. `quiet` draws a series in grey, such as the period before. A quiet line also sits under the others, without a mark at its end. A quiet bar keeps its place in the stack.
-- Lines have a mark only at the latest value, and at a value with a gap on both sides. With two or more series, the key names them with their latest values, and the period of one that is not the last.
-- `value` is the chart's one figure, large under the title, and `context` is a muted line under it, such as the change. `info` goes behind an [`InfoTip`](#components) beside the title.
+- A series' `slot` sets its colour and its mark: 1 is `--color-series-1` and a dot, 2 is `--color-series-2` and a square, 3 is `--color-series-3` and a diamond. It defaults to the series' position. Set it when a filter can hide other series, so each keeps its look. `quiet` draws a series in grey, and a line dashed, such as the period before. A quiet line also sits under the others, without a mark at its end. A quiet bar keeps its place in the stack.
+- One line, alone or with quiet ones, has a fill that fades to zero, unless a value is negative. Two or more have no fill, and a mark at their latest value. A value with a gap on both sides has a mark too. With two or more series, the key names them with their latest values, and the period of one that is not the last.
+- `value` is the chart's one figure, large under the title, `change` is a `Change` beside it, and `context` is a muted line under it. `info` goes behind an [`InfoTip`](#components) beside the title.
 - Put a chart on a card. The gap between stacked bars takes the colour of `--color-surface-raised`.
 - The plot takes Tab focus. The left and right arrow keys move between periods. With horizontal bars, the up and down arrow keys move between rows. A screen reader hears each value, or "no data", and Escape hides them. The View data button swaps the plot for a table of every value, at the same height. Without JavaScript, the page shows the table.
 - Nothing animates.
