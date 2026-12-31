@@ -3,7 +3,7 @@ import {
   CoverageStrip, DataTable, Dialog, DialogBody, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, Example, Field,
   Figure, ImageViewer, InfoTip, Input, Kbd, OverflowMenu, Progress, QuickEntry, RadioCard, RadioCardGroup, Score, SearchField, SectionHeader, SegmentedControl, Select,
   Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle, SheetTrigger, Slider, Sparkline, StatCard, StatusLine, Surface, Switch, Table, Tabs, TabsContent, TabsList, TabsTrigger,
-  TaskList, TaskRow, Textarea, ToggleButton, UndoBar,
+  TaskList, TaskRow, Textarea, ThreadRecord, ToggleButton, UndoBar,
 } from '@filipgutica/react-ui'
 import { LineChart, StackedBarChart } from '@filipgutica/react-ui/charts'
 import { Capture, CommandList, Prose, SiteAppearancePicker, SiteHeader, SiteNav, SkipLink, Steps } from '@filipgutica/react-ui/site'
@@ -298,6 +298,23 @@ export const sandboxes: Readonly<Record<string, Sandbox>> = {
         <thead><tr><th scope="col">Run</th><th scope="col">Result</th>{time && <th scope="col">Time</th>}</tr></thead>
         <tbody><tr><th scope="row">Build</th><td><Badge tone="success">Passed</Badge></td>{time && <td>42 s</td>}</tr></tbody>
       </Table>
+    ),
+  ),
+  'thread-record': sandbox(
+    { freshness: choose('Freshness', ['saved', 'streamed', 'stale', 'partial'], 'saved'), label: text('Label', 'Thread record'), headingLevel: choose('Heading level', ['2', '3'], '2') },
+    ({ headingLevel, ...props }) => (
+      <ThreadRecord
+        record={{
+          schema: 1, environmentId: 'demo', threadId: 'export', revision: 2, updatedAt: '2026-10-15T09:24:00.000Z',
+          entries: [
+            { id: 'export', kind: 'prompt', at: '2026-10-15T09:00:00.000Z', title: 'Export the visible columns' },
+            { id: 'columns', kind: 'plan-change', at: '2026-10-15T09:01:00.000Z', title: 'Read the column selection', status: 'done', refs: { messageId: 'export' } },
+            { id: 'write', kind: 'plan-change', at: '2026-10-15T09:01:00.000Z', title: 'Write the file', status: 'running', refs: { messageId: 'export' } },
+          ],
+        }}
+        headingLevel={headingLevel === '3' ? 3 : undefined}
+        {...props}
+      />
     ),
   ),
   'data-table': sandbox(

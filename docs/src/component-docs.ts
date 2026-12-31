@@ -658,6 +658,35 @@ export const componentGroups: readonly ComponentGroup[] = [
         terms: 'diagram caption image',
       }),
       core({
+        slug: 'thread-record',
+        title: 'Thread record',
+        summary: 'What an agent thread is doing and has done, and the prompts, decisions, and reviews behind it.',
+        when: {
+          use: ['Show one saved or running thread, so a reader sees its goal, its plan, and its results first, and can then open why.'],
+          avoid: ['To steer the thread, or to answer in it. This only reads.', 'For a diagram of agents. Pass your own as graph.'],
+        },
+        usage: [
+          'Pass a version 1 record from the thread-record skill, after its source has checked it against the schema.',
+          'Text and links are made safe here again. An address with credentials, a query, a fragment, or another scheme shows no link.',
+          'For an update, pass a new record with the same environmentId and threadId. The prompt and the rows that the reader opened stay open.',
+          'Only the host knows the freshness. The component subscribes to nothing.',
+          'It shows only what the record says. Work that names no known prompt is under Unassigned work.',
+          'In a place narrower than 640px, each prompt opens in the list instead of beside it.',
+        ],
+        example: 'A made-up thread with a revised prompt, a fork, a retry, a vote, and two review rounds.',
+        parts: {
+          ThreadRecord: [
+            need('record', 'ThreadRecordData', 'The record: schema, environmentId, threadId, revision, updatedAt, and entries.'),
+            prop('freshness', "'saved' | 'streamed' | 'stale' | 'partial'", 'How current and complete the record is. stale and partial add a warning.', "'saved'"),
+            prop('label', 'string', "Names the section. The heading is the thread's goal.", "'Thread record'"),
+            prop('headingLevel', '2 | 3', 'The level of the heading.', '2'),
+            prop('graph', 'ReactNode', 'Your own graph of the thread, between the summary and the prompts.'),
+          ],
+        },
+        more: { example: 'thread-updates', title: 'Updates and freshness', description: 'Open a few rows, then receive updates. What you opened stays.' },
+        terms: 'agent history prompts plan timeline council review log',
+      }),
+      core({
         slug: 'kbd',
         title: 'Keyboard key',
         summary: 'One key of the keyboard, in running text.',
