@@ -105,11 +105,18 @@ for (const focused of [true, false]) {
     await page.setViewportSize({ width: 1240, height: 860 })
     await page.goto('/?example=thread-record-long')
     const last = prompt(page, /^Prompt 400/)
-    const work = page.getByRole('button', { name: /^Work 8040/ })
-    await work.evaluate(element => element.scrollIntoView({ block: 'center' }))
-    await prompts(page).evaluate(element => element.scrollIntoView({ block: 'nearest' }))
+    const work = page.getByRole('button', { name: /^Work 8010/ })
+    // The box that scrolls, not the list in it: engines disagree on where a list that is taller than the window is nearest.
+    const box = prompts(page).locator('..')
+    await box.evaluate(element => element.scrollIntoView({ block: 'start' }))
+    // At the top of either there is no place to hold.
+    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0)
+    expect(await box.evaluate(element => element.scrollTop)).toBeGreaterThan(0)
     if (focused) await last.evaluate((element: HTMLElement) => element.focus({ preventScroll: true }))
-    const rows = async () => [(await last.boundingBox())!.y, (await work.boundingBox())!.y]
+    const rows = async () => {
+      for (const row of [last, work]) await expect(row).toBeInViewport()
+      return [(await last.boundingBox())!.y, (await work.boundingBox())!.y]
+    }
     const before = await rows()
     await page.getByRole('button', { name: 'Update' }).evaluate((element: HTMLElement) => element.click())
     await expect(prompt(page, /^A prompt that arrived late/)).toHaveCount(1)
