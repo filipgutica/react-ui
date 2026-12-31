@@ -219,6 +219,8 @@ export interface StatTileProps extends Omit<HTMLAttributes<HTMLElement>, 'onClic
   label: string
   value: ReactNode
   unit?: string | undefined
+  /** A `Change`, before the context. */
+  change?: ReactNode | undefined
   /** A line that says what the number means. */
   context?: ReactNode | undefined
   /** A `Sparkline`, at the foot of the tile. */
@@ -240,7 +242,7 @@ const isShown = (node: ReactNode): boolean => node !== undefined && node !== nul
 /** The name of a link or a button reads as one string, so its parts need a pause. */
 const Pause = () => <span className="fg-sr-only">, </span>
 
-export function StatTile({ className, label, value, unit, context, trend, icon, href, onClick, current, asChild = false, children, ...props }: StatTileProps) {
+export function StatTile({ className, label, value, unit, change, context, trend, icon, href, onClick, current, asChild = false, children, ...props }: StatTileProps) {
   const isLink = asChild || href !== undefined
   const isButton = !isLink && onClick !== undefined
   const Term: ElementType = isLink || isButton ? 'span' : 'dt'
@@ -251,7 +253,7 @@ export function StatTile({ className, label, value, unit, context, trend, icon, 
       <Term className="fg-stat-tile__label">{label}{icon}</Term>
       {pause}
       <Detail className="fg-stat-tile__value">{value}{unit ? <>{' '}<span className="fg-stat-tile__unit">{unit}</span></> : null}</Detail>
-      {isShown(context) ? <>{pause}<Detail className="fg-stat-tile__context">{context}</Detail></> : null}
+      {isShown(change) || isShown(context) ? <>{pause}<Detail className="fg-stat-tile__context">{change}{isShown(change) && isShown(context) ? ' ' : null}{isShown(context) ? <span>{context}</span> : null}</Detail></> : null}
       {isShown(trend) ? <>{pause}<Detail className="fg-stat-tile__trend">{trend}</Detail></> : null}
     </>
   )

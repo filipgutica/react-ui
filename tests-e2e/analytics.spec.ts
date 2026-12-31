@@ -15,16 +15,19 @@ test.afterEach(async ({ page }) => {
   expect(await page.evaluate(() => window.violations)).toEqual([])
 })
 
-for (const colorScheme of ['light', 'dark'] as const) {
-  test(`fits every width and is accessible in ${colorScheme}`, async ({ page }) => {
+// One test for each width, because WebKit in CI needs most of the time limit for a few scans.
+for (const colorScheme of ['light', 'dark'] as const) for (const width of [1280, 390, 320]) {
+  test(`fits ${width}px and is accessible in ${colorScheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
-    for (const width of [1280, 390, 320]) {
-      for (const shown of [false, true]) {
-      for (const toggle of await page.getByRole('button', { name: 'View data' }).all()) if ((await toggle.getAttribute('aria-pressed') === 'true') !== shown) await toggle.click()
-      await page.setViewportSize({ width, height: 900 })
-      expect((await new AxeBuilder({ page }).analyze()).violations.map(({ id, nodes }) => [id, nodes.map(node => node.target)]), `${width}px`).toEqual([])
-      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${width}px`).toBeLessThanOrEqual(width)
-      }
+    await page.setViewportSize({ width, height: 900 })
+    // Load again in this theme. On a page that is already open, the links fade to it, and a scan can read a colour halfway.
+    await page.reload()
+    await expect(plot(page, 'Closed each day')).toBeVisible()
+    for (const shown of [false, true]) {
+      if (shown) for (const toggle of await page.getByRole('button', { name: 'View data' }).all()) await toggle.click()
+      await expect(page.locator('.fg-chart__toggle[aria-pressed="true"]')).toHaveCount(shown ? 4 : 0)
+      expect((await new AxeBuilder({ page }).analyze()).violations.map(({ id, nodes }) => [id, nodes.map(node => node.target)])).toEqual([])
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
     }
   })
 }
@@ -131,6 +134,10 @@ test('marks the latest value of each line, and a value no line reaches, each ser
   expect(round).toMatch(/a3 3/)
   expect(square).toMatch(/h6v6h-6Z$/)
   const lines = figure(page, 'Closed vs prior 7 days').locator('.fg-chart__curve')
+  // One line has a fill in place of an end mark. Two do not.
+  await expect(figure(page, 'Closed each day').locator('.fg-chart__area')).toHaveCount(0)
+  await expect(figure(page, 'Closed vs prior 7 days').locator('.fg-chart__area')).toHaveCount(1)
+  await expect(lines.first()).toHaveCSS('stroke-dasharray', '5px, 4px')
   // The quiet line is drawn first, so the one it is compared with stays on top, and it is still visible on the card.
   await expect(lines).toHaveCount(2)
   await expect(lines.first().locator('xpath=ancestor-or-self::*[contains(@class, "fg-chart__series-quiet")]')).not.toHaveCount(0)
@@ -215,4 +222,35 @@ test('gets past the header, and keeps every page of it within reach', async ({ p
   await page.getByRole('link', { name: 'Skip to content' }).focus()
   await page.keyboard.press('Enter')
   await expect(page.locator('#main')).toBeFocused()
+})
+
+test('keeps the bars of a small trend apart at any width, and the selected plain option visible in forced colours', async ({ page, browserName }) => {
+  const bars = page.locator('.fg-sparkline__bars')
+  // The widest count of each density, and a year, in tiles from narrow to wide.
+  for (const [density, count] of [[1, 8], [2, 16], [3, 31], [4, 92], [5, 184], [6, 366]] as const) for (const width of [80, 240, 500]) {
+    const stroke = await bars.evaluate((path, [density, width]) => {
+      path.closest<HTMLElement>('.fg-sparkline')!.style.width = `${width}px`
+      path.setAttribute('data-density', String(density))
+      return Number.parseFloat(getComputedStyle(path).strokeWidth)
+    }, [density, width] as const)
+    expect(stroke, `${count} bars in ${width}px`).toBeLessThan(width / count)
+  }
+  // It keeps a width where nothing else sets one.
+  const alone = await bars.evaluate(path => {
+    const place = document.body.appendChild(document.createElement('div'))
+    place.style.display = 'inline-block'
+    const copy = place.appendChild(path.closest('.fg-sparkline')!.cloneNode(true) as HTMLElement)
+    copy.style.width = ''
+    copy.querySelector('.fg-sparkline__label')?.remove()
+    const { width } = copy.getBoundingClientRect()
+    place.remove()
+    return width
+  })
+  expect(alone).toBeGreaterThanOrEqual(80)
+  test.skip(browserName !== 'chromium', 'Only Chromium emulates forced colors')
+  await page.emulateMedia({ forcedColors: 'active' })
+  const fill = (name: string) => page.getByRole('group', { name: 'Workshops' }).getByRole('button', { name }).evaluate(item => getComputedStyle(item, '::before').backgroundColor)
+  const highlight = await page.evaluate(() => { const probe = document.body.appendChild(document.createElement('i')); probe.style.background = 'Highlight'; const { backgroundColor } = getComputedStyle(probe); probe.remove(); return backgroundColor })
+  expect(await fill('Both')).toBe(highlight)
+  expect(await fill('South')).not.toBe(highlight)
 })

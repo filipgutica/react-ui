@@ -24,12 +24,14 @@ export interface SegmentedControlProps<T extends string = string> extends Omit<C
   onValueChange?: ((value: T) => void) | undefined
   /** Shows only each item's icon. Its label becomes its accessible name and tooltip. */
   iconOnly?: boolean | undefined
+  /** "plain" has no track, for a choice inside a card, such as a chart's view. */
+  variant?: 'track' | 'plain' | undefined
   size?: ControlSize | undefined
   disabled?: boolean | undefined
 }
 
 export function SegmentedControl<T extends string = string>({
-  ref, className, label, items, value, defaultValue, onValueChange, iconOnly = false, size = 'md', disabled = false, ...props
+  ref, className, label, items, value, defaultValue, onValueChange, iconOnly = false, variant = 'track', size = 'md', disabled = false, ...props
 }: SegmentedControlProps<T>) {
   const [selected, setSelected] = useControllable<T | undefined>({
     value,
@@ -41,7 +43,7 @@ export function SegmentedControl<T extends string = string>({
   useGlide({ container: root, value: selected, selected: '[aria-pressed="true"]' })
 
   return (
-    <div data-slot="segmented-control" {...props} ref={root} role="group" aria-label={label} className={cx('fg-segmented', className)} data-size={size} data-icon-only={iconOnly ? '' : undefined}>
+    <div data-slot="segmented-control" {...props} ref={root} role="group" aria-label={label} className={cx('fg-segmented', className)} data-size={size} data-icon-only={iconOnly ? '' : undefined} data-variant={variant === 'plain' ? 'plain' : undefined}>
       {items.map(item => (
         <button
           key={item.value}

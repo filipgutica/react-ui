@@ -32,6 +32,12 @@ export const slotOf = (item: { slot?: 1 | 2 | 3 | undefined }, index: number): n
 export const seriesClass = (item: { slot?: 1 | 2 | 3 | undefined; quiet?: boolean | undefined }, index: number): string =>
   item.quiet ? 'fg-chart__series-quiet' : `fg-chart__series-${slotOf(item, index)}`
 
+/** Which quiet series this is, so a second one has its own dashes. */
+export const quietPlace = <K extends string>(series: readonly ChartSeries<K>[], key: K): number | undefined => {
+  const place = series.filter(({ quiet }) => quiet).findIndex((item) => item.key === key)
+  return place < 0 ? undefined : place + 1
+}
+
 const MARKS = [
   (x: number, y: number, r: number) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`,
   (x: number, y: number, r: number) => `M${x - r} ${y - r}h${2 * r}v${2 * r}h${-2 * r}Z`,
@@ -89,12 +95,13 @@ export const useDataView = () => {
 }
 
 /** The top of a chart: its title and what explains it, the control that swaps the plot for its data, and its one figure. */
-export const ChartHead = ({ id, title, level = 2, info, value, context, data }: {
+export const ChartHead = ({ id, title, level = 2, info, value, change, context, data }: {
   id: string
   title: string
   level?: 2 | 3 | undefined
   info?: ReactNode
   value?: ReactNode
+  change?: ReactNode
   context?: ReactNode
   data?: { shown: boolean; toggle: () => void } | undefined
 }) => {
@@ -110,7 +117,7 @@ export const ChartHead = ({ id, title, level = 2, info, value, context, data }: 
           <TableIcon />
         </button>
       ) : null}
-      {value === undefined ? null : <p className="fg-chart__value">{value}</p>}
+      {value === undefined ? null : <p className="fg-chart__value">{value}{change ? <>{' '}{change}</> : null}</p>}
       {context ? <p className="fg-chart__context">{context}</p> : null}
     </div>
   )
@@ -130,10 +137,12 @@ type LegendProps<K extends string> = {
   format: (value: number) => string
   /** Show each series' latest value after its label. */
   withValues: boolean
+  /** The series are lines, so a quiet one's key is a dash. */
+  lines?: boolean | undefined
 }
 
 /** One key line: each series' mark, its label, and its latest value. */
-export const ChartLegend = <K extends string>({ data, series, format, withValues }: LegendProps<K>) => {
+export const ChartLegend = <K extends string>({ data, series, format, withValues, lines = false }: LegendProps<K>) => {
   const last = data.at(-1)?.label
   return (
     <ul className="fg-chart__legend" aria-label="Key">
@@ -142,7 +151,8 @@ export const ChartLegend = <K extends string>({ data, series, format, withValues
         return (
           <li key={item.key}>
             <svg className="fg-chart__swatch" viewBox="0 0 10 10" aria-hidden="true">
-              <SeriesMark slot={slotOf(item, index)} className={seriesClass(item, index)} x={5} y={5} r={3.5} />
+              {item.quiet && lines ? <path className={`fg-chart__dash ${seriesClass(item, index)}`} data-dash={quietPlace(series, item.key)} d="M0 5H10" />
+                : <SeriesMark slot={slotOf(item, index)} className={seriesClass(item, index)} x={5} y={5} r={3.5} />}
             </svg>
             <span>{item.label}</span>
             {withValues && latest ? (

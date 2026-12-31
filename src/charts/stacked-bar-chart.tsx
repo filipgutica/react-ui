@@ -25,6 +25,7 @@ export function StackedBarChart<K extends string>({
   title,
   headingLevel,
   value,
+  change,
   context,
   info,
   data,
@@ -48,7 +49,7 @@ export function StackedBarChart<K extends string>({
 
   return (
     <figure data-slot="stacked-bar-chart" data-orientation={orientation} className="fg-chart" aria-labelledby={titleId}>
-      <ChartHead id={titleId} title={title} level={headingLevel} info={info} value={value} context={context} data={view.toggle} />
+      <ChartHead id={titleId} title={title} level={headingLevel} info={info} value={value} change={change} context={context} data={view.toggle} />
       {view.shown ? (
         // A server's style attribute would break a strict policy, so its table keeps the usual height.
         <ChartData title={title} data={data} series={series} format={formatValue} unit={unit} categoryLabel={categoryLabel} withTotal height={view.toggle && height} />
@@ -76,7 +77,7 @@ export function StackedBarChart<K extends string>({
               return (
                 <g key={item.key} className={`fg-chart__bar ${seriesClass(item, index)}`}>
                   {part.map(([from, to], row) => {
-                    if (from !== to) return <rect key={row} {...bar(row, along(from), along(to))} rx={2} />
+                    if (from !== to) return <rect key={row} {...bar(row, along(from), along(to))} rx={series.length === 1 ? 4 : 2} />
                     return zeroMarks[row] === item.key ? <rect key={row} className="fg-chart__zero" {...bar(row, along(0), zeroEnd)} /> : null
                   })}
                 </g>
