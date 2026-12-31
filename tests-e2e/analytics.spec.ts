@@ -15,16 +15,19 @@ test.afterEach(async ({ page }) => {
   expect(await page.evaluate(() => window.violations)).toEqual([])
 })
 
-for (const colorScheme of ['light', 'dark'] as const) {
-  test(`fits every width and is accessible in ${colorScheme}`, async ({ page }) => {
+// One test for each width, because WebKit in CI needs most of the time limit for a few scans.
+for (const colorScheme of ['light', 'dark'] as const) for (const width of [1280, 390, 320]) {
+  test(`fits ${width}px and is accessible in ${colorScheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
-    for (const width of [1280, 390, 320]) {
-      for (const shown of [false, true]) {
-      for (const toggle of await page.getByRole('button', { name: 'View data' }).all()) if ((await toggle.getAttribute('aria-pressed') === 'true') !== shown) await toggle.click()
-      await page.setViewportSize({ width, height: 900 })
-      expect((await new AxeBuilder({ page }).analyze()).violations.map(({ id, nodes }) => [id, nodes.map(node => node.target)]), `${width}px`).toEqual([])
-      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${width}px`).toBeLessThanOrEqual(width)
-      }
+    await page.setViewportSize({ width, height: 900 })
+    // Load again in this theme. On a page that is already open, the links fade to it, and a scan can read a colour halfway.
+    await page.reload()
+    await expect(plot(page, 'Closed each day')).toBeVisible()
+    for (const shown of [false, true]) {
+      if (shown) for (const toggle of await page.getByRole('button', { name: 'View data' }).all()) await toggle.click()
+      await expect(page.locator('.fg-chart__toggle[aria-pressed="true"]')).toHaveCount(shown ? 4 : 0)
+      expect((await new AxeBuilder({ page }).analyze()).violations.map(({ id, nodes }) => [id, nodes.map(node => node.target)])).toEqual([])
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
     }
   })
 }
