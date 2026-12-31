@@ -238,8 +238,8 @@ export const sandboxes: Readonly<Record<string, Sandbox>> = {
     ({ tone, message }) => <StatusLine tone={tone}>{message}</StatusLine>,
   ),
   'sparkline': sandbox(
-    { label: needText('Period', 'Daily, 1 to 7 March'), gap: toggle('Gap', true) },
-    ({ label, gap }) => <Sparkline label={label} values={[3, 4, gap ? null : 2, 0, 5, 6, 7]} />,
+    { label: needText('Period', 'Daily, 1 to 7 March'), kind: choose('Kind', ['line', 'bar'], 'line'), labels: toggle('Dates to read', true), gap: toggle('Gap', true) },
+    ({ gap, labels, ...props }) => <Sparkline labels={labels && ['Mar 1', 'Mar 2', 'Mar 3', 'Mar 4', 'Mar 5', 'Mar 6', 'Mar 7']} values={[3, 4, gap ? null : 2, 0, 5, 6, 7]} {...props} />,
   ),
   'coverage-strip': sandbox(
     { label: needText('Label', 'North, 1 to 7 March'), missing: toggle('Missing days', true) },
@@ -264,8 +264,8 @@ export const sandboxes: Readonly<Record<string, Sandbox>> = {
     props => <StackedBarChart series={[{ key: 'closed', label: 'Closed' }, { key: 'open', label: 'Open' }]} data={[{ label: 'North', closed: 28, open: 9 }, { label: 'South', closed: 24, open: 7 }]} {...props} />,
   ),
   'stat-tile': sandbox(
-    { label: text('Label', 'Today'), value: range('Value', 0, 20, 5), context: text('Context', '2 overdue'), current: toggle('Current') },
-    ({ label = '', ...props }) => <StatTile label={label} href="#/sandbox/stat-tile" {...props} />,
+    { label: text('Label', 'Today'), value: range('Value', 0, 20, 5), change: text('Change', ''), context: text('Context', '2 overdue'), current: toggle('Current') },
+    ({ label = '', change, ...props }) => <StatTile label={label} href="#/sandbox/stat-tile" change={change && <Change direction="up">{change}</Change>} {...props} />,
   ),
   'task-row': sandbox(
     { title: text('Title', 'Buy milk'), meta: text('Meta', 'Today, 6:00 PM'), note: text('Note', ''), disabled },

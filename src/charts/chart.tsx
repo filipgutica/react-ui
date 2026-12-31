@@ -11,10 +11,6 @@ import type { ChartRow, ChartSeries } from './types.js'
 
 export const MAX_SERIES = 3
 
-/** Two decimals, or two digits for a value that would otherwise read as zero. */
-export const defaultFormat = (value: number): string =>
-  value.toLocaleString('en-US', value !== 0 && Math.abs(value) < 0.01 ? { maximumSignificantDigits: 2 } : { maximumFractionDigits: 2 })
-
 /** Validates the series count once, at the component boundary. None is allowed: a filter can leave none. */
 export const checkSeries = (series: readonly unknown[], component: string): void => {
   if (series.length > MAX_SERIES) {

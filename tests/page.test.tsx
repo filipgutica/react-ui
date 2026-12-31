@@ -1,9 +1,10 @@
 // @vitest-environment happy-dom
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { renderToString } from 'react-dom/server'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { AppHeader, BarList, Change, CoverageStrip, Sparkline, StatTile, StatusLine } from '@filipgutica/react-ui'
+import { AppHeader, BarList, Change, CoverageStrip, Sparkline, StatTile, StatTiles, StatusLine } from '@filipgutica/react-ui'
 
 afterEach(cleanup)
 
@@ -65,6 +66,89 @@ describe('Sparkline', () => {
     expect(container.querySelector('.fg-sparkline__bars')?.getAttribute('d')).toBe('M12.5 24v-20M62.5 24v0M87.5 24v-10')
     expect(container.textContent).toBe('')
     expect(screen.getByRole('img', { name: 'Daily, 1 of 4 without data' })).toBeTruthy()
+  })
+})
+
+describe('Sparkline with labels', () => {
+  const labels = ['Mar 1', 'Mar 2', 'Mar 3', 'Mar 4']
+  // Every box is 100px wide here, so a place in it is a share of the trend.
+  beforeEach(() => { vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 40)) })
+  afterEach(() => { vi.restoreAllMocks() })
+  const plot = (index = 0) => document.querySelectorAll('.fg-sparkline svg')[index]!
+  const point = (clientX: number, index = 0, pointerType = 'mouse') => fireEvent.pointerMove(plot(index), { clientX, clientY: 20, pointerType })
+  const readouts = () => [...document.querySelectorAll('.fg-sparkline__readout')].map(pill => pill.textContent)
+
+  it('reads the nearest value of a line and its date, and hides them when the pointer leaves', () => {
+    render(<Sparkline values={[4, 1200, null, 0]} labels={labels} label="Daily" />)
+    expect(readouts()).toEqual([])
+    for (const [x, text] of [[-5, '4 Mar 1'], [16, '4 Mar 1'], [17, '1,200 Mar 2'], [66, 'No data Mar 3'], [130, '0 Mar 4']] as const) {
+      point(x)
+      expect(readouts()).toEqual([text])
+      // A gap has nothing to mark.
+      expect(document.querySelectorAll('.fg-sparkline__dot')).toHaveLength(text.startsWith('No') ? 0 : 1)
+    }
+    fireEvent.pointerOut(plot(), { pointerType: 'mouse' })
+    expect(readouts()).toEqual([])
+  })
+
+  it('reads a bar by its own share of the width, in the caller\'s format, and draws it over the others', () => {
+    const { container } = render(<Sparkline kind="bar" values={[4, null, 0, 2]} labels={labels} formatValue={value => `$${value}`} label="Daily" />)
+    const bars = () => [...container.querySelectorAll('.fg-sparkline__bars')].map(path => [path.hasAttribute('data-dim'), path.getAttribute('d')])
+    const all = 'M12.5 24v-20M62.5 24v0M87.5 24v-10'
+    expect(bars()).toEqual([[false, all]])
+    point(76)
+    expect(readouts()).toEqual(['$2 Mar 4'])
+    expect(bars()).toEqual([[true, all], [false, 'M87.5 24v-10']])
+    point(30)
+    expect(readouts()).toEqual(['No data Mar 2'])
+    expect(bars()).toEqual([[true, all]])
+  })
+
+  it('shares the period with the trends of its tiles that have the same labels, and with no other', () => {
+    const tile = (values: number[], of: string[]) => <StatTile label="Closed" value={1} trend={<Sparkline values={values} labels={of} label="Daily" />} />
+    const { rerender } = render(<><StatTiles>{tile([1, 2, 3, 4], labels)}{tile([5, 6, 7, 8], [...labels])}{tile([9, 9, 9, 9], ['Mar 1', 'Mar 2', 'Mar 3', 'Mar 5'])}</StatTiles><StatTiles>{tile([1, 1, 1, 1], labels)}</StatTiles></>)
+    point(34)
+    expect(readouts()).toEqual(['2 Mar 2', '6 Mar 2'])
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(readouts()).toEqual([])
+    point(34)
+    // Another period has other days, so nothing stays read.
+    rerender(<StatTiles>{tile([1, 2], ['Apr 1', 'Apr 2'])}</StatTiles>)
+    expect(readouts()).toEqual([])
+  })
+
+  it('keeps what a finger chose until a press elsewhere', () => {
+    render(<><Sparkline values={[1, 2, 3, 4]} labels={labels} label="One" /><Sparkline values={[5, 6, 7, 8]} labels={labels} label="Two" /></>)
+    fireEvent.pointerDown(plot(), { clientX: 34, pointerType: 'touch' })
+    fireEvent.pointerUp(plot(), { pointerType: 'touch' })
+    fireEvent.pointerOut(plot(), { pointerType: 'touch' })
+    expect(readouts()).toEqual(['2 Mar 2'])
+    fireEvent.pointerDown(plot(1), { clientX: 0, pointerType: 'touch' })
+    expect(readouts()).toEqual(['5 Mar 1'])
+    fireEvent.pointerDown(document.body)
+    expect(readouts()).toEqual([])
+  })
+
+  it('stays out of the tile\'s name, adds no control, and needs no style on a server', () => {
+    const tile = <StatTile label="Closed" value={7} onClick={() => {}} trend={<Sparkline values={[1, 2, null, 4]} labels={labels} label="Daily" />} />
+    const server = renderToString(tile)
+    expect(server).not.toMatch(/style|script/)
+    render(tile)
+    const name = { name: /^Closed ?, 7 ?, Daily, 1 of 4 without data$/ }
+    expect(screen.getByRole('button', name)).toBeTruthy()
+    point(34)
+    expect(readouts()).toEqual(['2 Mar 2'])
+    expect(screen.getByRole('button', name).querySelector('button, a, [tabindex]')).toBeNull()
+  })
+
+  it('changes nothing without labels, or for a value that has none', () => {
+    const { container, rerender } = render(<Sparkline values={[1, 2]} label="Daily" />)
+    expect([...container.querySelector('.fg-sparkline')!.children].map(child => child.tagName)).toEqual(['svg', 'SPAN'])
+    point(50)
+    expect(readouts()).toEqual([])
+    rerender(<Sparkline values={[1, 2]} labels={['Mar 1']} label="Daily" />)
+    point(100)
+    expect(readouts()).toEqual([])
   })
 })
 

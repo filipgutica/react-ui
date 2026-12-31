@@ -3,7 +3,8 @@
 import { area, line } from 'd3-shape'
 import { useId } from 'react'
 
-import { ChartData, ChartHead, ChartLegend, checkSeries, defaultFormat, EmptyChart, isEmptyChart, quietPlace, seriesClass, SeriesMark, slotOf, useDataView, valueOf } from './chart.js'
+import { defaultFormat } from '../lib/format.js'
+import { ChartData, ChartHead, ChartLegend, checkSeries, EmptyChart, isEmptyChart, quietPlace, seriesClass, SeriesMark, slotOf, useDataView, valueOf } from './chart.js'
 import { ChartPlot } from './plot.js'
 import type { ChartBaseProps } from './types.js'
 
