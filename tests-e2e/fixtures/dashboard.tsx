@@ -1,6 +1,6 @@
 import './dashboard.css'
 
-import { Badge, Breadcrumbs, Button, Card, CardActions, CardBody, CardFooter, CardHeader, CardTitle, Progress, StatTile, StatTiles, Table, Tabs, TabsContent, TabsList, TabsTrigger } from '@filipgutica/react-ui'
+import { Badge, Breadcrumbs, Button, Card, CardActions, CardBody, CardFooter, CardHeader, CardTitle, Progress, StatCard, StatCards, Table, Tabs, TabsContent, TabsList, TabsTrigger } from '@filipgutica/react-ui'
 import { SiteNav } from '@filipgutica/react-ui/site'
 import { useState } from 'react'
 
@@ -33,11 +33,11 @@ export function Dashboard() {
           <h1>Workshop overview</h1>
           <p>Open requests across three workshops, 1 to 7 March</p>
         </header>
-        <StatTiles>
-          <StatTile label="Open requests" value={18} context="3 more than last week" href="#/requests" />
-          <StatTile label="Late" value={2} context="Show only late requests" current={filtered} onClick={() => setFiltered(!filtered)} />
-          <StatTile label="Closed" value={11} context="This week" />
-        </StatTiles>
+        <StatCards>
+          <StatCard label="Open requests" value={18} context="3 more than last week" href="#/requests" />
+          <StatCard label="Late" value={2} context="Show only late requests" current={filtered} onClick={() => setFiltered(!filtered)} />
+          <StatCard label="Closed" value={11} context="This week" />
+        </StatCards>
         <Tabs defaultValue="board">
           <TabsList label="Requests" size="sm">
             <TabsTrigger value="board">Board</TabsTrigger>

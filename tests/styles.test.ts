@@ -30,6 +30,16 @@ describe.each(['styles.css', 'charts.css', 'site.css'])('%s', (sheet) => {
     })
     expect([...unknown]).toEqual([])
   })
+
+  // The base draws every corner as a squircle, and corner-shape does not inherit, so a pill without its own is squared off.
+  it('draws a pill, a circle, and a fill inside one with round corners', () => {
+    const squared: string[] = []
+    parse(sheet).walkDecls('border-radius', ({ value, parent }) => {
+      const shape = value === 'inherit' ? 'inherit' : /--radius-(pill|circle)|50%/.test(value) ? 'round' : undefined
+      if (shape && !(parent as postcss.Rule).some(node => node.type === 'decl' && node.prop === 'corner-shape' && node.value === shape)) squared.push((parent as postcss.Rule).selector)
+    })
+    expect(squared).toEqual([])
+  })
 })
 
 it('the docs list each page class', () => {

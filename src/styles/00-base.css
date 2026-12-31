@@ -5,13 +5,13 @@
   :where([class^="fg-"], [class*=" fg-"])::after { box-sizing: border-box; }
   :where([class^="fg-"], [class*=" fg-"])[hidden] { display: none !important; }
   /* Only the parts that hold an icon, so a drawing in a card or a figure keeps its size. */
-  :where(.fg-button, .fg-quiet-action, .fg-overflow-menu__item, .fg-segmented__item, .fg-tabs__tab, .fg-chip__label, .fg-stat-tile__label,
+  :where(.fg-button, .fg-quiet-action, .fg-overflow-menu__item, .fg-segmented__item, .fg-tabs__tab, .fg-chip__label, .fg-stat-card__label,
   .fg-task-row__swipe-action, .fg-task-row__swipe-cue,
   .fg-alert, .fg-badge, .fg-checkbox__box, .fg-search) > svg { display: block; flex: none; width: 1rem; height: 1rem; }
 
   /* A native button starts from the page's type and no paint. */
   :where(.fg-button, .fg-quiet-action, .fg-chip, .fg-segmented__item, .fg-switch__control, .fg-toggle-button, .fg-radio-card,
-  .fg-tabs__tab, button.fg-task-row__body, .fg-task-row__swipe-action, .fg-stat-tile, .fg-overflow-menu__item) {
+  .fg-tabs__tab, button.fg-task-row__body, .fg-task-row__swipe-action, .fg-stat-card, .fg-overflow-menu__item) {
     appearance: none;
     margin: 0;
     border: 1px solid transparent;
@@ -28,7 +28,7 @@
   /* Package-owned type keeps controls the same in every app. */
   .fg-button, .fg-input, .fg-select, .fg-textarea, .fg-checkbox, .fg-field, .fg-radio-card, .fg-badge, .fg-alert, .fg-surface, .fg-card,
   .fg-dialog, .fg-toggle-button, .fg-switch, .fg-segmented, .fg-overflow-menu__content, .fg-tabs, .fg-score, .fg-figure,
-  .fg-task-list, .fg-quick-entry, .fg-chip-group, .fg-stat-tiles, .fg-stat-tile, .fg-undo-bar, .fg-breadcrumbs,
+  .fg-task-list, .fg-quick-entry, .fg-chip-group, .fg-stat-cards, .fg-stat-card, .fg-undo-bar, .fg-breadcrumbs,
   .fg-code-block, .fg-example {
     font-family: var(--font-ui);
     font-size: var(--text-md);
@@ -86,7 +86,7 @@
 
   /* One focus ring for every control but fields. */
   :is(.fg-button, .fg-quiet-action, .fg-chip, .fg-toggle-button, .fg-checkbox__input, .fg-breadcrumbs__link,
-  .fg-tabs__panel, .fg-stat-tile, .fg-figure__plate, .fg-table):focus-visible,
+  .fg-tabs__panel, .fg-stat-card, .fg-figure__plate, .fg-table):focus-visible,
   :is(.fg-radio-card, .fg-slider__thumb):has(:focus-visible),
   .fg-switch__control:focus-visible .fg-switch__track {
     outline: var(--focus-width) solid var(--color-focus);

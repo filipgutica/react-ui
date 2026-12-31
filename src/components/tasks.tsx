@@ -1,12 +1,10 @@
 'use client'
 
-import { cloneElement, useEffect, useId, useImperativeHandle, useRef, useState } from 'react'
-import type { ComponentProps, ElementType, HTMLAttributes, MouseEventHandler, ReactElement, ReactNode, Ref } from 'react'
+import { useEffect, useId, useImperativeHandle, useRef, useState } from 'react'
+import type { ComponentProps, MouseEventHandler, ReactNode, Ref } from 'react'
 
 import { cx } from '../lib/cx.js'
 import { CheckIcon } from '../lib/icons.js'
-import { PeriodReaderContext, usePeriodReader } from '../lib/read-period.js'
-import { Slot } from '../lib/slot.js'
 import { useControllable } from '../lib/use-controllable.js'
 import { Button } from './button.js'
 import { Checkbox } from './choice.js'
@@ -209,71 +207,6 @@ export function ChipGroup<T extends string = string>({
         </button>
       ))}
     </div>
-  )
-}
-
-/** A grid of tiles. Their trends that have the same `labels` read the same period together. */
-export function StatTiles({ className, ...props }: ComponentProps<'div'>) {
-  return <PeriodReaderContext value={usePeriodReader()}><div data-slot="stat-tiles" className={cx('fg-stat-tiles', className)} {...props} /></PeriodReaderContext>
-}
-
-export interface StatTileProps extends Omit<HTMLAttributes<HTMLElement>, 'onClick' | 'children'> {
-  label: string
-  value: ReactNode
-  unit?: string | undefined
-  /** A `Change`, before the context. */
-  change?: ReactNode | undefined
-  /** A line that says what the number means. */
-  context?: ReactNode | undefined
-  /** A `Sparkline`, at the foot of the tile. */
-  trend?: ReactNode | undefined
-  icon?: ReactNode | undefined
-  /** Draws a link to the records the tile counts. */
-  href?: string | undefined
-  /** Draws a button, such as a filter for the list below. With `asChild` it goes to the child. */
-  onClick?: MouseEventHandler<HTMLElement> | undefined
-  /** Marks the page a link opens, or the filter a button has on. */
-  current?: boolean | undefined
-  /** Draws the single childless child, such as a router link, as the tile. */
-  asChild?: boolean | undefined
-  children?: ReactElement | undefined
-  ref?: Ref<HTMLElement> | undefined
-}
-
-const isShown = (node: ReactNode): boolean => node !== undefined && node !== null && node !== false && node !== ''
-/** The name of a link or a button reads as one string, so its parts need a pause. */
-const Pause = () => <span className="fg-sr-only">, </span>
-
-export function StatTile({ className, label, value, unit, change, context, trend, icon, href, onClick, current, asChild = false, children, ...props }: StatTileProps) {
-  const isLink = asChild || href !== undefined
-  const isButton = !isLink && onClick !== undefined
-  const Term: ElementType = isLink || isButton ? 'span' : 'dt'
-  const Detail: ElementType = isLink || isButton ? 'span' : 'dd'
-  const pause = isLink || isButton ? <Pause /> : null
-  const content = (
-    <>
-      <Term className="fg-stat-tile__label">{label}{icon}</Term>
-      {pause}
-      <Detail className="fg-stat-tile__value">{value}{unit ? <>{' '}<span className="fg-stat-tile__unit">{unit}</span></> : null}</Detail>
-      {isShown(change) || isShown(context) ? <>{pause}<Detail className="fg-stat-tile__context">{change}{isShown(change) && isShown(context) ? ' ' : null}{isShown(context) ? <span>{context}</span> : null}</Detail></> : null}
-      {isShown(trend) ? <>{pause}<Detail className="fg-stat-tile__trend">{trend}</Detail></> : null}
-    </>
-  )
-  const Comp: ElementType = asChild ? Slot : href !== undefined ? 'a' : isButton ? 'button' : 'dl'
-  return (
-    <Comp
-      data-slot="stat-tile"
-      className={cx('fg-stat-tile', className)}
-      data-interactive={isLink || isButton ? '' : undefined}
-      href={href}
-      type={isButton ? 'button' : undefined}
-      onClick={onClick}
-      aria-current={isLink && current ? 'page' : undefined}
-      aria-pressed={isButton ? current : undefined}
-      {...props}
-    >
-      {asChild && children ? cloneElement(children, undefined, content) : content}
-    </Comp>
   )
 }
 

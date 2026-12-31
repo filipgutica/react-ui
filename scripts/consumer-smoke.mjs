@@ -30,7 +30,7 @@ try {
   }))
   write('index.html', '<!doctype html><title>Consumer</title><div id="root"></div><script type="module" src="/main.tsx"></script>')
   write('app.tsx', `import { useRef, type ComponentProps } from 'react'
-import { Button, ChipGroup, DataTable, OverflowMenu, Progress, QuickEntry, Slider, StatTile, Switch, Tabs, TabsContent, TabsList, TabsTrigger, TaskList, TaskRow, ToggleButton } from '@filipgutica/react-ui'
+import { Button, ChipGroup, DataTable, OverflowMenu, Progress, QuickEntry, Slider, StatCard, Switch, Tabs, TabsContent, TabsList, TabsTrigger, TaskList, TaskRow, ToggleButton } from '@filipgutica/react-ui'
 const editable = false as boolean
 // An app's own wrappers take the props of the part they wrap.
 const Views = ({ onValueChange, ...props }: ComponentProps<typeof Tabs>) => <Tabs activationMode="manual" {...props} onValueChange={(value: string) => onValueChange?.(value)} />
@@ -57,7 +57,7 @@ export const App = () => (
     <QuickEntry label="New task" onAdd={(text: string) => text}>
       <ChipGroup label="Due" value="none" items={[{ value: 'none', label: 'No date' }]} onValueChange={(value: 'none') => value} />
     </QuickEntry>
-    <StatTile label="Today" value={3} href="/today" />
+    <StatCard label="Today" value={3} href="/today" />
     <TaskList label="Tasks"><TaskRow title="Buy milk" onEdit={editable ? () => {} : undefined} /></TaskList>
     <DataTable label="Runs" data={[{ id: 'a', name: 'Build' }]} getRowId={run => run.id} columns={[{ id: 'name', header: 'Run', cell: run => run.name, sortValue: run => run.name }]} onSortChange={sort => sort?.direction} onRowOpen={run => run.name} />
     <Button asChild><a href="/">Home</a></Button>

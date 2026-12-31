@@ -9,7 +9,7 @@ export interface Route {
 const oldAnchors: Readonly<Record<string, string>> = {
   'tasks': '/examples/tasks',
   'task-actions': '/examples/task-actions',
-  'stat-tiles': '/components/stat-tile',
+  'stat-tiles': '/components/stat-card',
   'buttons': '/components/button',
   'fields': '/components/field',
   'choices': '/components/checkbox',
