@@ -137,3 +137,23 @@ it('keeps the mark of a measured zero inside a plot whose other bars are negativ
   const mark = container.querySelector('.fg-chart__zero')!
   expect(Number(mark.getAttribute('x')) + Number(mark.getAttribute('width'))).toBe(300)
 })
+
+it('fills a line on its own only while every line drawn stays at or above zero', () => {
+  sizePlots()
+  const fills = (prior: readonly [number, number]) => {
+    const { container, unmount } = render(<LineChart title="Closed" data={[{ label: 'W1', north: 8, south: prior[0] }, { label: 'W2', north: 9, south: prior[1] }]} series={[series[0], { ...series[1], quiet: true }]} />)
+    const count = container.querySelectorAll('.fg-chart__area').length
+    unmount()
+    return count
+  }
+  expect(fills([1, 2])).toBe(1)
+  expect(fills([-1, 2])).toBe(0)
+})
+
+it('gives a second quiet line its own dashes, on the plot and in the key', () => {
+  sizePlots()
+  const { container } = render(<LineChart title="Closed" data={[{ label: 'W1', north: 2, south: 3, shared: 4 }, { label: 'W2', north: 3, south: 4, shared: 5 }]} series={[series[0], { ...series[1], quiet: true }, { ...series[2], quiet: true }]} />)
+  const dashes = (selector: string) => [...container.querySelectorAll(selector)].map(item => item.getAttribute('data-dash')).filter(Boolean)
+  expect(dashes('.fg-chart__curve')).toEqual(['1', '2'])
+  expect(dashes('.fg-chart__dash')).toEqual(['1', '2'])
+})

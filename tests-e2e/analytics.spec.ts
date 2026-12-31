@@ -220,3 +220,17 @@ test('gets past the header, and keeps every page of it within reach', async ({ p
   await page.keyboard.press('Enter')
   await expect(page.locator('#main')).toBeFocused()
 })
+
+test('keeps the selected plain option visible in forced colours, and the bars of a narrow tile apart', async ({ page, browserName }) => {
+  const bars = page.locator('.fg-sparkline__bars')
+  await page.setViewportSize({ width: 320, height: 900 })
+  const width = (await bars.locator('xpath=..').boundingBox())!.width
+  const stroke = await bars.evaluate(path => Number.parseFloat(getComputedStyle(path).strokeWidth))
+  expect(stroke).toBeLessThan(width / 7)
+  test.skip(browserName !== 'chromium', 'Only Chromium emulates forced colors')
+  await page.emulateMedia({ forcedColors: 'active' })
+  const fill = (name: string) => page.getByRole('group', { name: 'Workshops' }).getByRole('button', { name }).evaluate(item => getComputedStyle(item, '::before').backgroundColor)
+  const highlight = await page.evaluate(() => { const probe = document.body.appendChild(document.createElement('i')); probe.style.background = 'Highlight'; const { backgroundColor } = getComputedStyle(probe); probe.remove(); return backgroundColor })
+  expect(await fill('Both')).toBe(highlight)
+  expect(await fill('South')).not.toBe(highlight)
+})

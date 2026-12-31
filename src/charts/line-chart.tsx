@@ -3,7 +3,7 @@
 import { area, line } from 'd3-shape'
 import { useId } from 'react'
 
-import { ChartData, ChartHead, ChartLegend, checkSeries, defaultFormat, EmptyChart, isEmptyChart, seriesClass, SeriesMark, slotOf, useDataView, valueOf } from './chart.js'
+import { ChartData, ChartHead, ChartLegend, checkSeries, defaultFormat, EmptyChart, isEmptyChart, quietPlace, seriesClass, SeriesMark, slotOf, useDataView, valueOf } from './chart.js'
 import { ChartPlot } from './plot.js'
 import type { ChartBaseProps } from './types.js'
 
@@ -37,7 +37,7 @@ export function LineChart<K extends string>({
   const lines = series.map((item, index) => ({ ...item, slot: slotOf(item, index), className: seriesClass(item, index), values: data.map((row) => valueOf(row, item.key)) }))
 
   const loud = lines.filter(({ quiet }) => !quiet)
-  const filled = loud.length === 1 && loud[0]?.values.every((item) => item === null || item >= 0) ? loud[0].key : null
+  const filled = loud.length === 1 && lines.every(({ values }) => values.every((item) => item === null || item >= 0)) ? loud[0]?.key : null
 
   return (
     <figure data-slot="line-chart" className="fg-chart" aria-labelledby={titleId}>
@@ -68,7 +68,7 @@ export function LineChart<K extends string>({
                       <path className="fg-chart__area" fill={`url(#${fade})`} d={area<number | null>().defined(defined).x((_, row) => at(row)).y0(y(0)).y1((item) => y(item ?? 0))(values) ?? undefined} />
                     </>
                   ) : null}
-                  <path className="fg-chart__curve" d={line<number | null>().defined(defined).x((_, row) => at(row)).y((item) => y(item ?? 0))(values) ?? undefined} />
+                  <path className="fg-chart__curve" data-dash={quietPlace(series, key)} d={line<number | null>().defined(defined).x((_, row) => at(row)).y((item) => y(item ?? 0))(values) ?? undefined} />
                   {values.map((item, row) =>
                     item !== null && (row === active || (row === latest && !quiet && loud.length > 1) || alone(row))
                       ? <SeriesMark key={row} slot={slot} className={className} x={at(row)} y={y(item)} r={row === active ? 4 : 3} />

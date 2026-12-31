@@ -32,6 +32,12 @@ export const slotOf = (item: { slot?: 1 | 2 | 3 | undefined }, index: number): n
 export const seriesClass = (item: { slot?: 1 | 2 | 3 | undefined; quiet?: boolean | undefined }, index: number): string =>
   item.quiet ? 'fg-chart__series-quiet' : `fg-chart__series-${slotOf(item, index)}`
 
+/** Which quiet series this is, so a second one has its own dashes. */
+export const quietPlace = <K extends string>(series: readonly ChartSeries<K>[], key: K): number | undefined => {
+  const place = series.filter(({ quiet }) => quiet).findIndex((item) => item.key === key)
+  return place < 0 ? undefined : place + 1
+}
+
 const MARKS = [
   (x: number, y: number, r: number) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`,
   (x: number, y: number, r: number) => `M${x - r} ${y - r}h${2 * r}v${2 * r}h${-2 * r}Z`,
@@ -145,7 +151,7 @@ export const ChartLegend = <K extends string>({ data, series, format, withValues
         return (
           <li key={item.key}>
             <svg className="fg-chart__swatch" viewBox="0 0 10 10" aria-hidden="true">
-              {item.quiet && lines ? <path className={`fg-chart__dash ${seriesClass(item, index)}`} d="M0 5H10" />
+              {item.quiet && lines ? <path className={`fg-chart__dash ${seriesClass(item, index)}`} data-dash={quietPlace(series, item.key)} d="M0 5H10" />
                 : <SeriesMark slot={slotOf(item, index)} className={seriesClass(item, index)} x={5} y={5} r={3.5} />}
             </svg>
             <span>{item.label}</span>

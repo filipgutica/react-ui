@@ -17,7 +17,7 @@ export function Analytics() {
       <AppHeader brand="Workshop desk" links={pages.map((label, index) => ({ label, href: `#/${label.toLowerCase()}`, current: index === 0 }))} />
       {/* The fixture page is a main already. */}
       <div id="main" className="analytics">
-        <SectionHeader level={1} title="Overview" meta="1 to 7 March" actions={<SegmentedControl label="Workshops" size="sm" value={shown} onValueChange={setShown} items={[{ value: 'both', label: 'Both' }, { value: 'south', label: 'South' }, { value: 'none', label: 'None' }]} />}>
+        <SectionHeader level={1} title="Overview" meta="1 to 7 March" actions={<SegmentedControl label="Workshops" size="sm" variant="plain" value={shown} onValueChange={setShown} items={[{ value: 'both', label: 'Both' }, { value: 'south', label: 'South' }, { value: 'none', label: 'None' }]} />}>
           <StatusLine tone="warning">One workshop sent no report on 3 March.</StatusLine>
         </SectionHeader>
         <StatTiles>
