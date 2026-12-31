@@ -62,7 +62,7 @@
   /* The read bar is drawn again over the others. */
   .fg-sparkline__bars[data-dim] { opacity: 0.4; }
   /* A finger reads along the trend, and still scrolls the page up and down. */
-  .fg-sparkline__plot { position: relative; display: block; min-width: 0; touch-action: pan-y; user-select: none; }
+  .fg-sparkline__plot { position: relative; display: block; min-width: 0; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
   /* The read bar comes and goes under the pointer, and a press on a part that goes is lost. */
   .fg-sparkline__plot > svg { pointer-events: none; }
   .fg-sparkline__dot { position: absolute; box-sizing: content-box; width: 8px; height: 8px; border: 2px solid var(--color-surface-raised); border-radius: 50%; corner-shape: round; background: var(--color-series-1) padding-box; transform: translate(-50%, -50%); pointer-events: none; }
