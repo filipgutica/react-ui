@@ -58,6 +58,38 @@
   /* The table takes the plot's place at its height, so the page below stays still. */
   .fg-chart__data { height: 14rem; overflow: auto; }
   .fg-chart__data caption { padding: 0 var(--space-2) var(--space-2); color: var(--color-muted); text-align: start; }
+  /* A flow: the names of its columns, then ribbons between bars, with each node's label over its bar. */
+  .fg-flow { min-width: 0; }
+  .fg-flow__columns { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--space-2); height: 24px; color: var(--color-muted); font-size: var(--text-xs); line-height: var(--leading-tight); }
+  .fg-flow__columns span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fg-flow__columns [data-align="center"] { text-align: center; }
+  .fg-flow__columns [data-align="end"] { text-align: end; }
+  .fg-flow__labels { pointer-events: none; }
+  .fg-flow__label { position: absolute; display: flex; gap: var(--space-1); min-width: 0; font-size: var(--text-xs); line-height: 16px; white-space: nowrap; /* A thin ribbon can pass behind it. */ text-shadow: 1px 0 1px var(--color-surface-raised), -1px 0 1px var(--color-surface-raised), 0 1px 1px var(--color-surface-raised), 0 -1px 1px var(--color-surface-raised); }
+  .fg-flow__label[data-align="center"] { justify-content: center; }
+  .fg-flow__label[data-align="end"] { justify-content: end; }
+  .fg-flow__label span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .fg-flow__label > :not(:first-child) { flex: none; }
+  .fg-flow__label b { font-weight: var(--weight-medium); font-variant-numeric: tabular-nums; }
+  .fg-flow__label i { color: var(--color-muted); font-style: normal; }
+  .fg-flow__labels[data-narrow] .fg-flow__label { flex-direction: column; justify-content: end; gap: 0; }
+  .fg-flow__labels[data-narrow] .fg-flow__label > * { max-width: 100%; }
+  .fg-flow__labels[data-narrow] .fg-flow__label[data-align="center"] { align-items: center; }
+  .fg-flow__labels[data-narrow] .fg-flow__label[data-align="end"] { align-items: end; }
+  .fg-chart .fg-flow__bar { fill: var(--series); }
+  .fg-chart .fg-flow__ribbon { fill-opacity: 0.28; }
+  .fg-chart .fg-flow__ribbon:where(:not([fill])) { fill: var(--series); }
+  /* A thin one is a line, which keeps its width on a steep stretch. */
+  .fg-chart .fg-flow__link[data-thin] .fg-flow__ribbon { fill: none; stroke-opacity: 0.6; }
+  .fg-chart .fg-flow__link[data-thin] .fg-flow__ribbon:where(:not([stroke])) { stroke: var(--series); }
+  .fg-chart .fg-flow__link[data-state="on"] .fg-flow__ribbon { fill-opacity: 0.55; }
+  .fg-chart .fg-flow__link[data-thin][data-state="on"] .fg-flow__ribbon { stroke-opacity: 1; }
+  .fg-chart .fg-flow__link[data-state="off"] .fg-flow__ribbon { fill-opacity: 0.1; stroke-opacity: 0.2; }
+  /* An outline, so what is read out does not depend on colour. */
+  .fg-chart :is(.fg-flow__link[data-active] .fg-flow__ribbon, .fg-flow__node[data-active] .fg-flow__bar) { stroke: var(--color-text); }
+  .fg-chart .fg-flow__hit { fill: transparent; stroke: transparent; pointer-events: all; }
+  .fg-chart rect.fg-flow__hit { stroke: none; }
+  .fg-flow__tooltip { overflow-wrap: anywhere; box-sizing: border-box; scroll-margin-block: var(--space-6); }
   .fg-chart__note, .fg-chart__empty { margin: 0; color: var(--color-muted); font-size: var(--text-sm); }
   @media (forced-colors: active) {
     .fg-chart .fg-chart__line .fg-chart__curve { stroke: CanvasText; }
@@ -67,7 +99,32 @@
     .fg-chart[data-slot="line-chart"] .fg-chart__mark { fill: CanvasText; }
     .fg-chart .fg-chart__line.fg-chart__series-quiet .fg-chart__curve { stroke: GrayText; }
     .fg-chart[data-slot="line-chart"] .fg-chart__mark.fg-chart__series-quiet { fill: GrayText; }
+    .fg-chart .fg-flow__bar { fill: CanvasText; }
+    .fg-chart .fg-flow__link:not([data-thin]) .fg-flow__ribbon { fill: GrayText; }
+    .fg-chart .fg-flow__link[data-thin] .fg-flow__ribbon { stroke: GrayText; }
+    .fg-chart .fg-flow__link[data-state="on"]:not([data-thin]) .fg-flow__ribbon { fill: Highlight; }
+    .fg-chart .fg-flow__link[data-state="on"][data-thin] .fg-flow__ribbon { stroke: Highlight; }
+    .fg-gauge__track { stroke: GrayText; }
+    .fg-gauge__fill { stroke: Highlight; }
+    .fg-gauge__past { stroke: CanvasText; }
     .fg-chart__toggle[aria-pressed="true"] { forced-color-adjust: none; border-color: Highlight; color: HighlightText; background: Highlight; }
   }
   @media (max-width: 800px) { .fg-chart__toggle { width: var(--control-touch); height: var(--control-touch); } }
+
+  /* A gauge: the name, the arc with the number in it, and the limit. It fills a narrow place and stops growing. */
+  .fg-gauge { display: grid; justify-items: center; min-width: 0; color: var(--color-text); font: var(--weight-regular) var(--text-sm) / var(--leading-tight) var(--font-ui); text-align: center; }
+  .fg-gauge > span { max-width: 100%; overflow-wrap: anywhere; }
+  .fg-gauge__label, .fg-gauge__range { color: var(--color-muted); }
+  .fg-gauge__plot { display: block; width: 100%; max-width: 9rem; margin-top: var(--space-2); overflow: visible; }
+  .fg-gauge :is(.fg-gauge__track, .fg-gauge__fill) { fill: none; stroke-width: 7; stroke-linecap: round; }
+  .fg-gauge .fg-gauge__track { stroke: var(--color-border-subtle); }
+  /* With no data the track is dotted, so it does not look like a zero. */
+  .fg-gauge .fg-gauge__track[data-empty] { stroke: var(--color-border); stroke-width: 2.5; stroke-dasharray: 0 5; }
+  .fg-gauge .fg-gauge__fill { stroke: var(--color-series-1); }
+  .fg-gauge .fg-gauge__past { stroke: var(--color-text); stroke-width: 2; stroke-linecap: round; }
+  .fg-gauge__value { margin-top: -1.5rem; font-size: var(--text-xl); line-height: 1.5625rem; font-weight: var(--weight-medium); font-variant-numeric: tabular-nums; }
+  /* A long number does not fit between the ends of the arc, so it goes under it. */
+  .fg-gauge__value[data-long] { margin-top: var(--space-1); font-size: var(--text-md); }
+  .fg-gauge__value[data-empty] { color: var(--color-muted); font-size: var(--text-sm); font-weight: var(--weight-regular); }
+  .fg-gauge__range { margin-top: var(--space-1); }
 }

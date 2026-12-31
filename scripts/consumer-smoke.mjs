@@ -129,7 +129,7 @@ createRoot(document.getElementById('root')!).render(<Table label="Runs"><tbody><
   // The check above passes for nothing unless a build with a DataTable shows the library.
   if (!usesTanStack(buildPage('main.tsx'))) throw new Error('The source maps do not show TanStack Table')
   const isClient = file => /^['"]use client['"]/.test(readFileSync(join(app, 'node_modules/@filipgutica/react-ui/dist', file), 'utf8'))
-  for (const file of ['components/tasks.js', 'components/data-table.js', 'components/app-header.js', 'charts/line-chart.js', 'charts/stacked-bar-chart.js', 'site/capture.js', 'site/site-nav.js']) if (!isClient(file)) throw new Error(`The build lost "use client" in ${file}`)
+  for (const file of ['components/tasks.js', 'components/data-table.js', 'components/app-header.js', 'charts/line-chart.js', 'charts/flow-diagram.js', 'charts/stacked-bar-chart.js', 'site/capture.js', 'site/site-nav.js']) if (!isClient(file)) throw new Error(`The build lost "use client" in ${file}`)
   // In a client module, a server component would get a reference in place of the boot script's text.
   for (const file of ['index.js', 'site/index.js', 'site/appearance-boot.js', 'site/projects.js']) if (isClient(file)) throw new Error(`${file} must work on a server`)
   // The theme entry is the only one that needs the design system, so the app above runs without it.

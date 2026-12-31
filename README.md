@@ -48,7 +48,7 @@ The [docs site](https://filipgutica.github.io/react-ui/) shows each component li
 
 ## Charts
 
-`@filipgutica/react-ui/charts` has `LineChart` and `StackedBarChart`, which use [D3](https://d3js.org) for their scales and shapes. It comes with the package, and an app without charts does not ship it.
+`@filipgutica/react-ui/charts` has `LineChart`, `StackedBarChart`, `FlowDiagram`, and `Gauge`. They use [D3](https://d3js.org) for scales and shapes. It comes with the package, and an app without charts does not ship it.
 
 ```tsx
 import '@filipgutica/react-ui/charts.css'

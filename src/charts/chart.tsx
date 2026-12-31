@@ -177,7 +177,7 @@ type ChartDataProps<K extends string> = {
   height?: number | undefined
 }
 
-const NoData = () => <span role="img" aria-label="no data">–</span>
+export const NoData = () => <span role="img" aria-label="no data">–</span>
 
 /** Every value as a table, in the plot's place. */
 export const ChartData = <K extends string>({ title, data, series, format, unit, categoryLabel, withTotal, height }: ChartDataProps<K>) => {

@@ -41,7 +41,8 @@ const SIDE = 12
 /** The first, middle, and last rows, which the category axis labels. */
 export const axisRows = (count: number): number[] => (count ? [...new Set([0, Math.floor((count - 1) / 2), count - 1])] : [])
 
-const useSize = () => {
+/** The size of the element that `ref` is on, once the browser has one. */
+export const useSize = () => {
   const ref = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
   useEffect(() => {
