@@ -22,6 +22,10 @@ export * from './components/stat-card.js'
 export * from './components/table.js'
 export * from './components/tabs.js'
 export * from './components/tasks.js'
+export * from './components/thread-record.js'
 export { useActiveSection } from './lib/use-active-section.js'
 export type { ActiveSectionOptions } from './lib/use-active-section.js'
+export type {
+  ThreadRecordAgent, ThreadRecordCouncil, ThreadRecordData, ThreadRecordEntry, ThreadRecordFinding, ThreadRecordKind, ThreadRecordRefs, ThreadRecordReview, ThreadRecordStatus,
+} from './lib/thread-record.js'
 export type { ControlSize, Tone } from './lib/types.js'
