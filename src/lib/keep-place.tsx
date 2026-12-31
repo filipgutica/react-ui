@@ -4,7 +4,7 @@ import type { ReactNode, RefObject } from 'react'
 export interface KeepPlaceProps {
   /** A new value is an update from outside. A change that the reader makes keeps the browser's own behaviour. */
   version: unknown
-  /** Holds the places: each element with a `data-place`, which names it on a line of its own, and can add other names that it had. */
+  /** Holds the places: each element with a `data-place`. Its first line is its name, and the others are names that it had before. */
   root: RefObject<HTMLElement | null>
   /** A part of the root that scrolls by itself. */
   pane?: RefObject<HTMLElement | null> | undefined
@@ -12,8 +12,10 @@ export interface KeepPlaceProps {
 }
 
 /** An element, how to find the one that takes its place, and how far it was from the top of what scrolls it. */
-interface Held { element: HTMLElement, names: readonly string[], control: number, top: number }
+interface Held { element: HTMLElement, name: string | undefined, control: number, top: number }
 interface Snapshot { focused: Held | undefined, inPane: Held | undefined, onPage: Held | undefined }
+
+interface Frame { top: number, bottom: number }
 
 const topOf = (element: Element): number => element.getBoundingClientRect().top
 const namesOf = (place: HTMLElement | null | undefined): string[] => place?.dataset.place?.split('\n') ?? []
@@ -27,16 +29,22 @@ const scrollerOf = (element: HTMLElement): Element => {
   return document.scrollingElement ?? document.documentElement
 }
 
+const frameOf = (scroller: Element): Frame => scroller === document.scrollingElement ? { top: 0, bottom: window.innerHeight } : scroller.getBoundingClientRect()
+const isIn = (frame: Frame, element: Element): boolean => {
+  const { top, bottom } = element.getBoundingClientRect()
+  return bottom > frame.top && top < frame.bottom
+}
+
 const hold = (element: HTMLElement | undefined, from = 0): Held | undefined => {
   if (!element) return undefined
   const place = element.closest<HTMLElement>('[data-place]')
-  return { element, names: namesOf(place), control: place ? controlsOf(place).indexOf(element) : 0, top: topOf(element) - from }
+  return { element, name: namesOf(place)[0], control: place ? controlsOf(place).indexOf(element) : 0, top: topOf(element) - from }
 }
 
 /** The held element, or the one in the same place when an update replaced it. */
-const find = (root: HTMLElement, { element, names, control }: Held): HTMLElement | undefined => {
+const find = (root: HTMLElement, { element, name, control }: Held): HTMLElement | undefined => {
   if (element.isConnected) return element
-  const place = placesIn(root).find(candidate => namesOf(candidate).some(name => names.includes(name)))
+  const place = name === undefined ? undefined : placesIn(root).find(candidate => namesOf(candidate).includes(name))
   return place && (controlsOf(place)[control] ?? place)
 }
 
@@ -51,16 +59,15 @@ export class KeepPlace extends Component<KeepPlaceProps> {
     const root = this.props.root.current
     if (previous.version === this.props.version || !root) return null
     const pane = this.props.pane?.current
-    const scroller = scrollerOf(root)
-    const edge = scroller === document.scrollingElement ? 0 : topOf(scroller)
-    const inView = (element: Element, from: number) => element.getBoundingClientRect().bottom > from && topOf(element) < window.innerHeight
+    const view = frameOf(scrollerOf(root))
+    const list = pane && frameOf(pane)
     const active = document.activeElement
     const focused = active instanceof HTMLElement && root.contains(active) && active.closest('[data-place]') ? active : undefined
-    const shown = focused && inView(focused, edge) ? focused : undefined
+    const shown = focused && isIn(view, focused) && !(list && pane.contains(focused) && !isIn(list, focused)) ? focused : undefined
     // Each scrolls on its own, so a row in the pane says nothing about where the page is.
     const inPane = pane && pane.contains(shown ?? null)
-    const row = inPane ? shown : pane && pane.scrollTop > 0 ? placesIn(pane).find(place => inView(place, topOf(pane))) : undefined
-    const first = () => topOf(root) < edge ? placesIn(root).find(place => !pane?.contains(place) && inView(place, edge)) : undefined
+    const row = inPane ? shown : list && pane.scrollTop > 0 ? placesIn(pane).find(place => isIn(list, place)) : undefined
+    const first = () => topOf(root) < view.top ? placesIn(root).find(place => !pane?.contains(place) && isIn(view, place)) : undefined
     return { focused: hold(focused), inPane: pane && row ? hold(row, topOf(pane)) : undefined, onPage: hold(inPane ? pane : shown ?? first()) }
   }
 

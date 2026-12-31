@@ -6,7 +6,7 @@ import type { ComponentProps, KeyboardEvent, ReactNode, RefObject } from 'react'
 import { cx } from '../lib/cx.js'
 import { ChevronIcon } from '../lib/icons.js'
 import { KeepPlace } from '../lib/keep-place.js'
-import { readThread } from '../lib/thread-record.js'
+import { readThread, versionsOf } from '../lib/thread-record.js'
 import type { Thread, ThreadGroup, ThreadItem, ThreadLink, ThreadRecordAgent, ThreadRecordCouncil, ThreadRecordData, ThreadRecordReview } from '../lib/thread-record.js'
 import { Button } from './button.js'
 import { Badge, StatusLine } from './display.js'
@@ -139,7 +139,10 @@ const factsOf = ({ entry: { at, agent, refs, kind }, unknown, ...item }: ThreadI
   ].filter(fact => fact !== false)
 }
 
-function Facts({ facts, go }: { facts: readonly Fact[], go: Go }) {
+/** What a control in the summary stands for, so that the focus follows it to the version that replaces it. */
+const placeOf = (area: string, item: ThreadItem): string => versionsOf(item).map(key => `${area} ${key}`).join('\n')
+
+function Facts({ facts, of, go }: { facts: readonly Fact[], of: ThreadItem, go: Go }) {
   return (
     <dl className="fg-thread-record__facts">
       {facts.map(({ term, text, at, items }) => (
@@ -149,7 +152,7 @@ function Facts({ facts, go }: { facts: readonly Fact[], go: Go }) {
             {/* A goal has no place in the timeline to go to. */}
             {items?.map(item => item.group === ''
               ? <span key={item.key}>{item.entry.title}</span>
-              : <button key={item.key} type="button" className="fg-thread-record__jump" onClick={() => go(item)}>{item.entry.title}</button>)}
+              : <button key={item.key} type="button" className="fg-thread-record__jump" data-place={`${of.key} ${term} ${item.key}`} onClick={() => go(item)}>{item.entry.title}</button>)}
             {at === undefined ? null : <Time at={at} full />}
             {text}
           </dd>
@@ -217,7 +220,7 @@ const outcomeOf = ({ entry: { kind, status, detail, agent, council } }: ThreadIt
 interface View {
   go: Go
   expanded: ReadonlySet<string>
-  /** Agents whose work shows, by the key of their first version, so that a revision keeps it open. */
+  /** Agents whose work shows. A revision shows it too. */
   inside: ReadonlySet<string>
   toggle: Go
   /** Keeps a row, and what holds it, from folding away. */
@@ -239,7 +242,7 @@ function Row({ item, ...view }: { item: ThreadItem } & View) {
   const outcome = superseded ? [] : outcomeOf(item)
   const open = view.expanded.has(key)
   // The work under an agent opens with it. What went wrong there never waits for that.
-  const nested = view.inside.has(item.origin.key) || children.some(troubled)
+  const nested = children.length > 0 && (versionsOf(item).some(version => view.inside.has(version)) || children.some(troubled))
   return (
     <li className="fg-thread-record__item" data-superseded={superseded ? '' : undefined}>
       <div className="fg-thread-record__head" data-place={key} onFocus={() => view.reveal(item)}>
@@ -262,13 +265,13 @@ function Row({ item, ...view }: { item: ThreadItem } & View) {
                 {entry.review ? <Findings {...entry.review} /> : null}
                 {entry.council ? <Votes votes={entry.council.votes} full /> : null}
                 {entry.council?.dissent === undefined ? null : <p>Dissent: {entry.council.dissent}</p>}
-                <Facts facts={factsOf(item)} go={view.go} />
+                <Facts facts={factsOf(item)} of={item} go={view.go} />
               </div>
             )
           : null}
       </div>
       {children.length > 0 && !nested ? <p className="fg-thread-record__outcome">{children.length === 1 ? '1 item' : `${children.length} items`} inside</p> : null}
-      {children.length > 0 && nested ? <Work items={children} label={`Work under ${entry.title}`} {...view} /> : null}
+      {nested ? <Work items={children} label={`Work under ${entry.title}`} {...view} /> : null}
     </li>
   )
 }
@@ -321,7 +324,7 @@ function Detail({ group: { prompt, items }, ...view }: { group: ThreadGroup } & 
     <>
       {prompt?.entry.detail === undefined ? null : <p className="fg-thread-record__detail">{prompt.entry.detail}</p>}
       {prompt?.link ? <p><Out link={prompt.link} /></p> : null}
-      {facts.length > 0 ? <Facts facts={facts} go={view.go} /> : null}
+      {prompt && facts.length > 0 ? <Facts facts={facts} of={prompt} go={view.go} /> : null}
       {prompt ? null : <p className="fg-thread-record__quiet">The record links this work to no prompt.</p>}
       {items.length > 0 ? <Work items={items} label="Work" {...view} /> : <p className="fg-thread-record__quiet">No work is recorded for this prompt.</p>}
     </>
@@ -354,7 +357,7 @@ function Plan({ steps, go }: { steps: readonly ThreadItem[], go: Go }) {
   const [focused, setFocused] = useState<string>()
   const folds = steps.length > shortPlan
   const around = Math.min(Math.max(0, (open === -1 ? steps.length : open) - 1), steps.length - shortPlan)
-  const held = steps.findIndex(({ origin }) => origin.key === focused)
+  const held = focused === undefined ? -1 : steps.findIndex(step => versionsOf(step).includes(focused))
   const start = whole || !folds ? 0 : held === -1 ? around : Math.min(Math.max(around, held - shortPlan + 1), held)
   const shown = whole ? steps : steps.slice(start, start + shortPlan)
   return (
@@ -376,7 +379,7 @@ function Plan({ steps, go }: { steps: readonly ThreadItem[], go: Go }) {
           const [glyph, word] = stateOf(step)
           const { title, detail, status } = step.entry
           return (
-            <li key={step.key} data-glyph={glyph} data-place={`step ${step.origin.key}`} onFocus={() => setFocused(step.origin.key)}>
+            <li key={step.key} data-glyph={glyph} data-place={placeOf('step', step)} onFocus={() => setFocused(step.key)}>
               <button type="button" className="fg-thread-record__step" aria-current={glyph === 'running' ? 'step' : undefined} onClick={() => go(step)}>
                 <StateGlyph glyph={glyph} word={word} number={start + index + 1} />{' '}
                 <span className="fg-thread-record__name">{title}</span>{' '}
@@ -401,7 +404,7 @@ function SummaryList({ label, items, most = few, go }: { label: string, items: r
       <ul role="list" aria-labelledby={id}>
         {items.slice(0, most).map((item) => {
           const [glyph, word] = stateOf(item)
-          return <li key={item.key} data-place={`summary ${item.origin.key}`}><button type="button" className="fg-thread-record__jump" onClick={() => go(item)}><StateGlyph glyph={glyph} word={word} />{' '}<span>{item.entry.title}</span></button></li>
+          return <li key={item.key} data-place={placeOf('summary', item)}><button type="button" className="fg-thread-record__jump" onClick={() => go(item)}><StateGlyph glyph={glyph} word={word} />{' '}<span>{item.entry.title}</span></button></li>
         })}
       </ul>
     </div>
@@ -520,7 +523,7 @@ function History({ record, freshness = 'saved', label, headingLevel = 2, graph, 
   const reveal = (item: ThreadItem) => {
     if (!unfolded.has(item.key)) fold([item.key], true)
     const holders: string[] = []
-    for (let holder = item.within; holder; holder = holder.within) holders.push(holder.origin.key)
+    for (let holder = item.within; holder; holder = holder.within) holders.push(holder.key)
     if (holders.some(key => !inside.has(key))) setInside(now => new Set([...now, ...holders]))
   }
   const go = (item: ThreadItem) => {
@@ -531,7 +534,7 @@ function History({ record, freshness = 'saved', label, headingLevel = 2, graph, 
     if (item.entry.kind !== 'prompt') {
       reveal(item)
       setExpanded(now => new Set(now).add(item.key))
-      setInside(now => new Set(now).add(item.origin.key))
+      if (!item.superseded) setInside(now => new Set(now).add(item.key))
     }
     setMove({ key: item.key, to: 'entry' })
   }
@@ -547,8 +550,8 @@ function History({ record, freshness = 'saved', label, headingLevel = 2, graph, 
     if (item.superseded) return
     setInside((now) => {
       const next = new Set(now)
-      if (expanded.has(item.key)) next.delete(item.origin.key)
-      else next.add(item.origin.key)
+      if (expanded.has(item.key)) for (const version of versionsOf(item)) next.delete(version)
+      else next.add(item.key)
       return next
     })
   }

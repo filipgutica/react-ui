@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { cleanText, readThread, safeLink } from '../src/lib/thread-record.js'
+import { cleanText, readThread, safeLink, versionsOf } from '../src/lib/thread-record.js'
 import type { ThreadItem, ThreadRecordData, ThreadRecordEntry } from '../src/lib/thread-record.js'
 
 const at = (minute: number, day = 15) => new Date(Date.UTC(2026, 9, day, 9, minute)).toISOString()
@@ -149,13 +149,13 @@ describe('readThread', () => {
     expect(items[0]!.unknown).toEqual({ revises: 's\uFFFD', prompt: 'm\uFFFD', agent: 'a\uFFFD', parent: 'p\uFFFD', forkOf: 'f\uFFFD' })
   })
 
-  it('keeps work under an agent that was revised, and ties each version to the first', () => {
+  it('keeps work under an agent that was revised, and knows its earlier versions', () => {
     const { groups } = readThread(record([
       entry('p', 'prompt'), entry('lead', 'agent', { refs: { messageId: 'p', subagentId: 'dev' } }), entry('child', 'note', { refs: { messageId: 'p', parentId: 'dev' } }),
       entry('lead-2', 'agent', { supersedes: 'lead', refs: { messageId: 'p', subagentId: 'dev' } }), entry('lead-3', 'agent', { supersedes: 'lead-2', refs: { messageId: 'p', subagentId: 'dev' } }),
     ]))
     expect(shape(groups[0]!.items)).toEqual(['lead', 'lead-2', ['lead-3', ['child']]])
-    expect(new Set(groups[0]!.items.map(({ origin }) => origin.index))).toEqual(new Set([1]))
+    expect(versionsOf(groups[0]!.items[2]!)).toEqual(groups[0]!.items.map(({ key }) => key).reverse())
   })
 
   it('gives entries that share an id their own keys', () => {

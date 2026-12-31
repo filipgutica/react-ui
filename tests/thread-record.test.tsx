@@ -136,6 +136,29 @@ describe('ThreadRecord', () => {
     expect(document.activeElement).toBe(row)
   })
 
+  it('keeps the focus on the same link when its row and the agent around it are both revised', async () => {
+    const agent = (id: string, refs: ThreadRecordEntry['refs'], rest: Partial<ThreadRecordEntry> = {}) => entry(id, 'agent', { ...rest, refs: { messageId: 'p', ...refs } })
+    const first = [entry('p', 'prompt'), entry('source', 'note', { refs: { messageId: 'p' } }), agent('lead', { subagentId: 'dev' }), agent('helper', { subagentId: 'test', parentId: 'dev', forkOf: 'source' })]
+    const { rerender } = render(<ThreadRecord record={record(first)} />)
+    await open(/^lead Agent/)
+    await open(/^helper Agent/)
+    button(/^source$/).focus()
+    rerender(<ThreadRecord record={record([...first, agent('lead again', { subagentId: 'dev' }, { supersedes: 'lead' }), agent('helper again', { subagentId: 'test', parentId: 'dev' }, { supersedes: 'helper' })])} />)
+    expect(button(/^helper again$/)).toBeTruthy()
+    expect(document.activeElement).toBe(button(/^source$/))
+  })
+
+  it('leaves the work under an agent closed when a link leads to its old version', async () => {
+    const agent = (id: string, refs: ThreadRecordEntry['refs'], rest: Partial<ThreadRecordEntry> = {}) => entry(id, 'agent', { ...rest, refs: { messageId: 'p', ...refs } })
+    render(<ThreadRecord record={record([
+      entry('p', 'prompt'), agent('lead', { subagentId: 'dev' }), agent('lead again', { subagentId: 'dev' }, { supersedes: 'lead' }), agent('helper', { parentId: 'dev' }), entry('try', 'note', { refs: { messageId: 'p', forkOf: 'lead' } }),
+    ])} />)
+    await open(/^try/)
+    await open(/^lead$/)
+    expect(document.activeElement).toBe(button(/^Revised lead Agent/))
+    expect(screen.queryByRole('button', { name: /^helper/ })).toBeNull()
+  })
+
   it('keeps the focus on a plan step and a summary line while the plan moves on', () => {
     const step = (index: number, status: ThreadRecordEntry['status'], rest: Partial<ThreadRecordEntry> = {}) => entry(`s${index}`, 'plan-change', { title: `Step ${index}`, status, ...rest })
     const first = [entry('p', 'prompt'), ...Array.from({ length: 14 }, (_, index) => step(index + 1, index < 3 ? 'done' : index === 3 ? 'running' : 'queued')), entry('job', 'agent', { status: 'running' })]
@@ -148,6 +171,13 @@ describe('ThreadRecord', () => {
     // Once the focus leaves, the plan goes back to the current step.
     act(() => button(/^Show all 14 steps/).focus())
     expect(plan().getAllByRole('button')[0]!.textContent).toContain('Step 9')
+
+    // Two entries revise one step. The focus stays with the one that had it.
+    const two = [...first, step(1, 'done', { id: 'other', title: 'Other', supersedes: 's4' }), step(1, 'running', { id: 'mine', title: 'Mine', supersedes: 's4' })]
+    rerender(<ThreadRecord record={record(two)} />)
+    plan().getByRole('button', { name: /Mine$/ }).focus()
+    rerender(<ThreadRecord record={record([...two, step(1, 'done', { id: 'mine again', title: 'Mine again', supersedes: 'mine' })])} />)
+    expect(document.activeElement).toBe(plan().getByRole('button', { name: /Mine again$/ }))
 
     rerender(<ThreadRecord record={record(first)} />)
     within(screen.getByRole('list', { name: 'Now' })).getByRole('button').focus()

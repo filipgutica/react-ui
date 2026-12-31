@@ -119,6 +119,20 @@ for (const focused of [true, false]) {
   })
 }
 
+test('a focused prompt that the list hides does not move the list', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'The prompts scroll by themselves only in the wide layout.')
+  // The window has room for the prompt, so only the short list hides it.
+  await page.setViewportSize({ width: 1240, height: 4000 })
+  await page.goto('/?example=thread-record-long')
+  await prompt(page, /^Prompt 400/).evaluate((element: HTMLElement) => element.focus({ preventScroll: true }))
+  const list = prompts(page).locator('..')
+  await list.evaluate((element) => { element.style.maxHeight = '400px'; element.scrollTop = 110 })
+  await page.getByRole('button', { name: 'Update' }).evaluate((element: HTMLElement) => element.click())
+  await expect(prompt(page, /^A prompt that arrived late/)).toHaveCount(1)
+  expect(await list.evaluate(element => element.scrollTop)).toBe(110)
+  await expect(prompt(page, /^Prompt 400/)).toBeFocused()
+})
+
 test('the layout follows the panel and not the window, and keeps what is open', async ({ page, isMobile }) => {
   test.skip(isMobile, 'It needs a wide window.')
   await page.setViewportSize({ width: 1240, height: 860 })

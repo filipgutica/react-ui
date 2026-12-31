@@ -77,8 +77,8 @@ export interface ThreadItem {
   key: string
   /** Its place in the record. */
   index: number
-  /** The first version of what it revises, or itself. The same for every version. */
-  origin: { key: string, index: number }
+  /** The place of its first version. */
+  first: number
   entry: ThreadRecordEntry
   /** The key of its group. A goal has none. */
   group: string
@@ -197,6 +197,13 @@ const nest = (items: readonly ThreadItem[], parentOf: ReadonlyMap<ThreadItem, Th
 const agentsOf = (items: readonly ThreadItem[], raw: ReadonlyMap<ThreadItem, ThreadRecordEntry>): Map<string, ThreadItem> =>
   new Map(items.filter(({ entry, superseded }) => entry.kind === 'agent' && !superseded).map(item => [raw.get(item)!.refs?.subagentId ?? raw.get(item)!.id, item]))
 
+/** Its own key, and then those of the versions before it, newest first. */
+export const versionsOf = (item: ThreadItem): string[] => {
+  const keys: string[] = []
+  for (let version: ThreadItem | undefined = item; version; version = version.revises) keys.push(version.key)
+  return keys
+}
+
 /** Reads a record into prompts with their work. References that lead nowhere stay empty: nothing here guesses one. */
 export const readThread = ({ entries }: ThreadRecordData): Thread => {
   // References are compared as they were written. Only the text to show is cleaned.
@@ -208,7 +215,7 @@ export const readThread = ({ entries }: ThreadRecordData): Thread => {
     // The first character keeps an id apart from a place in the record, and from the group without a prompt.
     const key = repeated ? `#${index}` : `=${entry.id}`
     const item: ThreadItem = {
-      key, index, origin: { key, index }, entry: clean(entry) as ThreadRecordEntry, group: '', children: [], superseded: false, revisedBy: [], forks: [], unknown: {}, link, linkRefused: entry.refs?.url !== undefined && !link,
+      key, index, first: index, entry: clean(entry) as ThreadRecordEntry, group: '', children: [], superseded: false, revisedBy: [], forks: [], unknown: {}, link, linkRefused: entry.refs?.url !== undefined && !link,
     }
     raw.set(item, entry)
     if (!repeated) byId.set(entry.id, item)
@@ -221,7 +228,7 @@ export const readThread = ({ entries }: ThreadRecordData): Thread => {
     // Only an earlier entry can be replaced, so a chain of revisions always ends.
     if (revises && revises.index < item.index) {
       item.revises = revises
-      item.origin = revises.origin
+      item.first = revises.first
       revises.superseded = true
       revises.revisedBy.push(item)
     } else item.unknown.revises = item.entry.supersedes
@@ -279,7 +286,7 @@ export const readThread = ({ entries }: ThreadRecordData): Thread => {
       goal: goal ?? prompts.findLast(({ superseded }) => !superseded),
       earlierGoals: goals.filter(item => item !== goal),
       now: having('running'), next: having('queued'), problems: having('blocked', 'failed'), done: outcomes.length > 0 ? outcomes : finished,
-      steps: current.filter(({ entry }) => entry.kind === 'plan-change' && entry.status && entry.status !== 'cancelled').sort((a, b) => a.origin.index - b.origin.index),
+      steps: current.filter(({ entry }) => entry.kind === 'plan-change' && entry.status && entry.status !== 'cancelled').sort((a, b) => a.first - b.first),
     },
   }
 }
