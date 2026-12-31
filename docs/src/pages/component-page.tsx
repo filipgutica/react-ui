@@ -42,6 +42,10 @@ export function ComponentPage({ doc }: { doc: ComponentDoc }) {
         detail={`import { ${parts[0]![0]} } from '${doc.from}'`}
         action={<Button asChild><a href={`#/sandbox/${doc.slug}`}>Open sandbox</a></Button>}
       />
+      {doc.when && <>
+        <Section id="when-to-use" title="When to use"><ul>{doc.when.use.map(rule => <li key={rule}>{rule}</li>)}</ul></Section>
+        <Section id="when-not-to-use" title="When not to use"><ul>{doc.when.avoid.map(rule => <li key={rule}>{rule}</li>)}</ul></Section>
+      </>}
       <Section id="usage" title="Usage"><ul>{doc.usage.map(rule => <li key={rule}>{rule}</li>)}</ul></Section>
       <Section id="example" title="Example" intro={doc.example}>
         <Example language="tsx" code={sources[`../demos/${doc.slug}.tsx`]!.trim()}><Demo /></Example>

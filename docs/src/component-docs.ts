@@ -12,6 +12,8 @@ export interface ComponentDoc {
   /** The entry it comes from. */
   from: '@filipgutica/react-ui' | '@filipgutica/react-ui/charts' | '@filipgutica/react-ui/site'
   summary: string
+  /** The cases it fits, and the ones that need another component, when a reader could pick wrong. */
+  when?: { use: readonly string[], avoid: readonly string[] }
   usage: readonly string[]
   /** What the demo shows. */
   example: string
@@ -849,7 +851,18 @@ export const componentGroups: readonly ComponentGroup[] = [
         slug: 'stat-card',
         title: 'Stat card',
         summary: 'A headline count, how it moved, and its shape over time.',
-        usage: ['Use a few at the top of an overview, inside StatCards.', 'Set href to open the records, or onClick to filter the list below.', 'Set change to a Change with the percentage change, and say in context what it is against, such as vs prior 7d. When the prior value is zero, give the plain difference.', 'Keep context to one short line. Longer detail belongs in what the card opens.', 'Pass sparkline for the figure by day. With labels, a pointer or a finger reads each day, on every card in the StatCards with the same labels.', 'A keyboard and a screen reader cannot read those values. Put a chart or a table with the same numbers on the page.', 'Say what is good or bad in words too, not only with colour.'],
+        when: {
+          use: [
+            'The row of headline numbers at the top of a dashboard, such as spend, tokens, latency, and error rate.',
+            'One number, how it changed against the period before, and a small chart under it.',
+            'A card that opens the detail. Pass href or onClick, and the whole card is the target.',
+          ],
+          avoid: [
+            'A chart that needs axes and a full tooltip. Put a LineChart in a card of its own.',
+            'Many numbers to compare. A DataTable reads better than a wall of cards.',
+          ],
+        },
+        usage: ['Put the cards inside StatCards.', 'Set change to a Change with the percentage change, and say in context what it is against, such as vs prior 7d. When the prior value is zero, give the plain difference.', 'Keep context to one short line. Longer detail belongs in what the card opens.', 'Pass sparkline for the figure by day. With labels, a pointer or a finger reads each day, on every card in the StatCards with the same labels.', 'A keyboard and a screen reader cannot read those values. Put a chart or a table with the same numbers on the page.', 'Say what is good or bad in words too, not only with colour.'],
         example: 'Point at a day to read it on both cards. The second has two days with no data, and a measured zero. The third is a link.',
         parts: {
           StatCards: [],
