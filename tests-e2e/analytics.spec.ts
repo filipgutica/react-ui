@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test'
 
 const figure = (page: Page, name: string) => page.getByRole('figure', { name })
 /** The drawing of a chart, which takes focus. */
-const plot = (page: Page, name: string) => figure(page, name).locator('.recharts-surface').first()
+const plot = (page: Page, name: string) => figure(page, name).locator('.fg-chart__surface').first()
 
 test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -18,11 +18,13 @@ test.afterEach(async ({ page }) => {
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`fits every width and is accessible in ${colorScheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
-    for (const summary of await page.getByText('View data', { exact: true }).all()) await summary.click()
     for (const width of [1280, 390, 320]) {
+      for (const shown of [false, true]) {
+      for (const toggle of await page.getByRole('button', { name: 'View data' }).all()) if ((await toggle.getAttribute('aria-pressed') === 'true') !== shown) await toggle.click()
       await page.setViewportSize({ width, height: 900 })
       expect((await new AxeBuilder({ page }).analyze()).violations.map(({ id, nodes }) => [id, nodes.map(node => node.target)]), `${width}px`).toEqual([])
       expect(await page.evaluate(() => document.documentElement.scrollWidth), `${width}px`).toBeLessThanOrEqual(width)
+      }
     }
   })
 }
@@ -43,35 +45,162 @@ test('reads each period with the arrow keys, says when one has no data, and goes
 
 test('moves down and up the rows of horizontal bars as its description says, and names what is missing', async ({ page }) => {
   const chart = figure(page, 'Requests by workshop')
-  await expect(chart.locator('desc')).toContainText('left arrow key to move down the rows and the right arrow key to move up')
-  await expect(chart.locator('.recharts-cartesian-axis-tick-label', { hasText: 'partial' })).toHaveText(['6 partial'])
-  await expect(chart.locator('.recharts-cartesian-axis-tick-label', { hasText: 'No data' })).toHaveCount(1)
+  await expect(plot(page, 'Requests by workshop')).toHaveAccessibleDescription(/Use the up and down arrow keys/)
+  await expect(chart.locator('.fg-chart__ends span', { hasText: 'partial' })).toHaveText(['6 partial'])
+  await expect(chart.locator('.fg-chart__ends span', { hasText: 'No data' })).toHaveCount(1)
+  const middle = async (selector: string) => { const box = (await chart.locator(selector).first().boundingBox())!; return box.y + box.height / 2 }
+  expect(Math.abs(await middle('.fg-chart__bar rect') - await middle('.fg-chart__scale span'))).toBeLessThanOrEqual(1)
   const status = chart.getByRole('status')
   await plot(page, 'Requests by workshop').focus()
   await expect(status).toHaveText('North: Closed 28, Open 9')
-  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('ArrowDown')
   await expect(status).toHaveText('Tools: Closed 6, Open no data')
-  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('ArrowDown')
   await expect(status).toHaveText('Annex: Closed no data, Open no data')
-  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('ArrowUp')
   await expect(status).toHaveText('Tools: Closed 6, Open no data')
 })
 
 test('breaks a line at a gap, keeps a filtered line in its colour, and says when nothing is left', async ({ page }) => {
   const chart = figure(page, 'Closed each day')
-  const line = chart.locator('.recharts-line-curve')
+  const line = chart.locator('.fg-chart__curve')
   // Two runs, so the path moves twice.
   expect((await line.first().getAttribute('d'))!.match(/M/g)).toHaveLength(2)
   const green = await line.nth(1).evaluate(element => getComputedStyle(element).stroke)
-  await page.getByRole('button', { name: 'South' }).click()
+  await page.getByRole('group', { name: 'Workshops' }).getByRole('button', { name: 'South' }).click()
   await expect(line).toHaveCount(1)
   await expect(line).toHaveCSS('stroke', green)
-  await page.getByRole('button', { name: 'None' }).click()
+  await page.getByRole('group', { name: 'Workshops' }).getByRole('button', { name: 'None' }).click()
   await expect(chart).toHaveText('Closed each dayNo data to show.')
 })
 
-test('names a lone period once under the axis', async ({ page }) => {
-  await expect(figure(page, 'Requests each week').locator('.recharts-cartesian-axis-tick-label', { hasText: 'Week' })).toHaveText(['Week 9'])
+test('filters a chart from a bar list, with a target a finger can hit, and text on the edge of the page', async ({ page }) => {
+  const list = page.getByRole('list', { name: 'By workshop' })
+  const south = list.getByRole('button', { name: 'South 20' })
+  await south.focus()
+  await page.keyboard.press('Enter')
+  await expect(south).toHaveAttribute('aria-pressed', 'true')
+  await expect(south).toBeFocused()
+  await expect(south).toHaveCSS('outline-style', 'solid')
+  await expect(figure(page, 'Closed each day').locator('.fg-chart__curve')).toHaveCount(1)
+  await expect(list.getByRole('button', { name: 'Annex No data' }).locator('.fg-bar-list__bar')).toHaveCount(0)
+  for (const row of await list.getByRole('button').all()) expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(24)
+  const [text, strip] = [(await south.locator('.fg-bar-list__label').boundingBox())!, (await page.locator('.fg-coverage-strip').boundingBox())!]
+  expect(Math.abs(text.x - strip.x)).toBeLessThanOrEqual(0.5)
+  // In forced colours the selected row still shows where focus is.
+  await page.emulateMedia({ forcedColors: 'active' })
+  await expect(south).toHaveCSS('outline-style', 'solid')
+  await south.evaluate((row: HTMLElement) => row.blur())
+  await expect(south).toHaveCSS('outline-style', 'none')
+})
+
+test('swaps the plot for its data in the same place, and explains itself on a press', async ({ page }) => {
+  const chart = figure(page, 'Closed each day')
+  const height = (await chart.boundingBox())!.height
+  const toggle = chart.getByRole('button', { name: 'View data' })
+  await toggle.focus()
+  await page.keyboard.press('Enter')
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  await expect(chart.getByRole('row', { name: '4 March 0 5' })).toBeVisible()
+  await expect(chart.locator('.fg-chart__surface')).toHaveCount(0)
+  // In forced colours the button still shows that it is on.
+  await page.emulateMedia({ forcedColors: 'active' })
+  const highlight = await page.evaluate(() => {
+    const probe = document.body.appendChild(Object.assign(document.createElement('i'), { style: 'color: Highlight' }))
+    const { color } = getComputedStyle(probe)
+    probe.remove()
+    return color
+  })
+  await expect(toggle).toHaveCSS('background-color', highlight)
+  await page.emulateMedia({ forcedColors: 'none' })
+  expect(Math.abs((await chart.boundingBox())!.height - height)).toBeLessThanOrEqual(1)
+  await page.keyboard.press('Enter')
+  await expect(plot(page, 'Closed each day')).toBeVisible()
+  const about = chart.getByRole('button', { name: 'About Closed each day' })
+  await about.click()
+  await expect(page.getByRole('dialog', { name: 'About Closed each day' })).toHaveText('A request counts on the day its last item came back.')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(about).toBeFocused()
+})
+
+test('marks the latest value of each line, and a value no line reaches, each series with its own shape', async ({ page }) => {
+  const marks = figure(page, 'Closed each day').locator('.fg-chart__surface .fg-chart__mark')
+  await expect(marks).toHaveCount(2)
+  const [round, square] = await marks.evaluateAll(paths => paths.map(path => path.getAttribute('d')!))
+  expect(round).toMatch(/a3 3/)
+  expect(square).toMatch(/h6v6h-6Z$/)
+  const lines = figure(page, 'Closed vs prior 7 days').locator('.fg-chart__curve')
+  // The quiet line is drawn first, so the one it is compared with stays on top, and it is still visible on the card.
+  await expect(lines).toHaveCount(2)
+  await expect(lines.first().locator('xpath=ancestor-or-self::*[contains(@class, "fg-chart__series-quiet")]')).not.toHaveCount(0)
+  const accent = await figure(page, 'Closed each day').locator('.fg-chart__curve').first().evaluate(line => getComputedStyle(line).stroke)
+  await expect(lines.nth(1)).toHaveCSS('stroke', accent)
+  await expect(lines.first()).not.toHaveCSS('stroke', accent)
+})
+
+test('draws a measured zero on the baseline and nothing for a gap, and matches bars to their key in forced colours', async ({ page }) => {
+  const chart = figure(page, 'Requests each week')
+  await expect(chart.locator('.fg-chart__bar rect')).toHaveCount(3)
+  const [zero, base] = [(await chart.locator('.fg-chart__zero').boundingBox())!, (await chart.locator('.fg-chart__grid').first().boundingBox())!]
+  expect(zero.height).toBeGreaterThanOrEqual(2)
+  expect(Math.abs(zero.y + zero.height - base.y)).toBeLessThanOrEqual(1.5)
+  await page.emulateMedia({ forcedColors: 'active' })
+  const fills = (selector: string) => chart.locator(selector).evaluateAll(marks => marks.map(mark => getComputedStyle(mark).fill))
+  const [closed, open] = await fills('.fg-chart__legend .fg-chart__mark')
+  expect(closed).not.toBe(open)
+  expect(await fills('.fg-chart__bar rect:first-child')).toEqual([closed, open])
+})
+
+test('keeps its height when the data of horizontal bars takes the plot\'s place', async ({ page }) => {
+  const chart = figure(page, 'Requests by workshop')
+  const height = (await chart.boundingBox())!.height
+  await chart.getByRole('button', { name: 'View data' }).click()
+  await expect(chart.getByRole('table')).toBeVisible()
+  expect(Math.abs((await chart.boundingBox())!.height - height)).toBeLessThanOrEqual(1)
+})
+
+test('scrolls to the row that the arrow keys reach, and cuts long period labels short', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 240 })
+  const chart = figure(page, 'Requests by workshop')
+  await plot(page, 'Requests by workshop').focus()
+  await chart.locator('.fg-chart__scale').evaluate(rows => window.scrollBy({ top: rows.getBoundingClientRect().top - 200, behavior: 'instant' }))
+  await expect(chart.locator('.fg-chart__scale span').last()).not.toBeInViewport()
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('ArrowDown')
+  await expect(chart.locator('.fg-chart__scale span').last()).toBeInViewport({ ratio: 1 })
+  await expect(chart.locator('.fg-chart__tooltip')).toBeInViewport({ ratio: 1 })
+  const periods = figure(page, 'Closed each day').locator('.fg-chart__periods')
+  const widths = await periods.evaluate((axis) => {
+    for (const label of axis.children) label.textContent = 'A period with a very long name indeed, longer than half of any plot on this page'
+    return [axis.clientWidth, ...[...axis.children].map(label => label.getBoundingClientRect().width)]
+  })
+  for (const width of widths.slice(1)) expect(width).toBeLessThan(widths[0]! / 2)
+})
+
+test('reads the row under the pointer, inside the plot, and keeps the period labels apart', async ({ page }) => {
+  for (const width of [1280, 320]) {
+    await page.setViewportSize({ width, height: 900 })
+    const chart = figure(page, 'Closed each day')
+    const surface = plot(page, 'Closed each day')
+    await surface.scrollIntoViewIfNeeded()
+    const box = (await surface.boundingBox())!
+    for (const [at, label] of [[1, '1 March'], [box.width / 2, '4 March'], [box.width - 1, '7 March']] as const) {
+      await page.mouse.move(box.x + at, box.y + box.height / 2)
+      await expect(chart.getByRole('status')).toContainText(`${label}:`)
+      const tip = (await chart.locator('.fg-chart__tooltip').boundingBox())!
+      expect(tip.x).toBeGreaterThanOrEqual(box.x - 1)
+      expect(tip.x + tip.width).toBeLessThanOrEqual(box.x + box.width + 1)
+    }
+    await page.mouse.move(0, 0)
+    await expect(chart.getByRole('status')).toBeEmpty()
+    const labels = await chart.locator('.fg-chart__periods span').evaluateAll(spans => spans.filter(span => getComputedStyle(span).visibility === 'visible').map(span => span.getBoundingClientRect()).map(({ left, right }) => [left, right] as const))
+    expect(labels.length).toBeGreaterThanOrEqual(2)
+    labels.forEach(([left, right], index) => {
+      expect(left).toBeGreaterThanOrEqual(index ? labels[index - 1]![1] : box.x - 1)
+      expect(right).toBeLessThanOrEqual(box.x + box.width + 1)
+    })
+  }
 })
 
 test('gets past the header, and keeps every page of it within reach', async ({ page }) => {

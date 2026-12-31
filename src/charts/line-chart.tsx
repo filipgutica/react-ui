@@ -1,33 +1,25 @@
 'use client'
 
+import { line } from 'd3-shape'
 import { useId } from 'react'
-import { Line, LineChart as RechartsLineChart, Tooltip, XAxis, YAxis } from 'recharts'
 
-import {
-  ChartData,
-  ChartLegend,
-  ChartTitle,
-  checkSeries,
-  EmptyChart,
-  endTicks,
-  isEmptyChart,
-  defaultFormat,
-  niceMax,
-  TICK,
-  seriesClass,
-  useChartTooltip,
-} from './chart.js'
+import { ChartData, ChartHead, ChartLegend, checkSeries, defaultFormat, EmptyChart, isEmptyChart, seriesClass, SeriesMark, slotOf, useDataView, valueOf } from './chart.js'
+import { ChartPlot } from './plot.js'
 import type { ChartBaseProps } from './types.js'
 
 export type LineChartProps<K extends string> = ChartBaseProps<K>
 
 /**
- * A trend over a few periods, one line per series. Colours and dashes come from the series' position; the
- * legend shows each series' latest value; "View data" holds every value as a table. No animation.
+ * A trend over a few periods, one thin line per series. A mark shows each line's latest value, and a value between two
+ * gaps, which a line cannot draw. The key names two or more series with their latest values. "View data" swaps the plot
+ * for a table of every value. No animation.
  */
 export function LineChart<K extends string>({
   title,
   headingLevel,
+  value,
+  context,
+  info,
   data,
   series,
   formatValue = defaultFormat,
@@ -37,49 +29,44 @@ export function LineChart<K extends string>({
 }: LineChartProps<K>) {
   checkSeries(series, 'LineChart')
   const titleId = useId()
-  const tooltip = useChartTooltip(formatValue)
+  const view = useDataView()
   if (isEmptyChart(data, series)) return <EmptyChart slot="line-chart" titleId={titleId} title={title} headingLevel={headingLevel} />
-  const values = data.flatMap((row) => series.map((item): unknown => row[item.key]).filter((value): value is number => typeof value === 'number'))
-  const top = niceMax(Math.max(0, ...values))
-  const first = data[0]?.label
-  const last = data.at(-1)?.label
+  const lines = series.map((item, index) => ({ ...item, slot: slotOf(item, index), className: seriesClass(item, index), values: data.map((row) => valueOf(row, item.key)) }))
 
   return (
     <figure data-slot="line-chart" className="fg-chart" aria-labelledby={titleId}>
-      <ChartTitle id={titleId} level={headingLevel}>
-        {title}
-      </ChartTitle>
-      <div className="fg-chart__plot">
-        <RechartsLineChart
-          responsive
-          style={{ width: '100%', height: '100%' }}
-          data={[...data]}
+      <ChartHead id={titleId} title={title} level={headingLevel} info={info} value={value} context={context} data={view.toggle} />
+      {view.shown ? (
+        <ChartData title={title} data={data} series={series} format={formatValue} unit={unit} categoryLabel={categoryLabel} withTotal={false} />
+      ) : (
+        <ChartPlot
+          data={data}
+          series={series}
           title={title}
-          desc={`Line chart, ${series.map((item) => item.label).join(', ')}, ${first ?? ''} to ${last ?? ''}. Use the left and right arrow keys to move between ${categoryLabel.toLowerCase()}s, or open View data.`}
-          margin={{ top: 8, right: 12, bottom: 0, left: 0 }}
+          description={`Line chart, ${series.map((item) => item.label).join(', ')}, ${data[0]?.label ?? ''} to ${data.at(-1)?.label ?? ''}. Use the left and right arrow keys to move between ${categoryLabel.toLowerCase()}s, or turn on View data.`}
+          format={formatValue}
+          values={lines.flatMap(({ values }) => values).filter((item) => item !== null)}
+          category="point"
         >
-          <XAxis dataKey="label" tick={TICK} ticks={endTicks(data)} interval={0} tickLine={false} tickMargin={8} padding={{ left: 12, right: 12 }} />
-          <YAxis domain={[0, top]} tick={TICK} ticks={[0, top]} tickFormatter={formatValue} tickLine={false} axisLine={false} width="auto" />
-          <Tooltip isAnimationActive={false} filterNull={false} cursor={{ strokeWidth: 1 }} content={tooltip.content} />
-          {series.map((item, index) => (
-            <Line
-              key={item.key}
-              className={`fg-chart__line ${seriesClass(item, index)}`}
-              dataKey={item.key}
-              name={item.label}
-              type="linear"
-              connectNulls={false}
-              isAnimationActive={false}
-              dot={{ r: 3, className: `fg-chart__dot ${seriesClass(item, index)}` }}
-              activeDot={{ r: 4, className: `fg-chart__dot ${seriesClass(item, index)}` }}
-            />
-          ))}
-        </RechartsLineChart>
-      </div>
-      {tooltip.region}
-      <ChartLegend data={data} series={series} format={formatValue} withValues shape="line" />
+          {({ at, value: y, active }) =>
+            // Quiet lines come first, so they sit below the ones they are compared with.
+            [...lines.filter(({ quiet }) => quiet), ...lines.filter(({ quiet }) => !quiet)].map(({ key, slot, className, quiet, values }) => {
+              const latest = values.findLastIndex((item) => item !== null)
+              const alone = (row: number) => (values[row - 1] ?? null) === null && (values[row + 1] ?? null) === null
+              return (
+                <g key={key} className={`fg-chart__line ${className}`}>
+                  <path className="fg-chart__curve" d={line<number | null>().defined((item) => item !== null).x((_, row) => at(row)).y((item) => y(item ?? 0))(values) ?? undefined} />
+                  {values.map((item, row) =>
+                    item !== null && (row === active || (row === latest && !quiet) || alone(row))
+                      ? <SeriesMark key={row} slot={slot} className={className} x={at(row)} y={y(item)} r={row === active ? 4 : 3} />
+                      : null)}
+                </g>
+              )
+            })}
+        </ChartPlot>
+      )}
+      {series.length > 1 ? <ChartLegend data={data} series={series} format={formatValue} withValues /> : null}
       {note ? <p className="fg-chart__note">{note}</p> : null}
-      <ChartData title={title} data={data} series={series} format={formatValue} unit={unit} categoryLabel={categoryLabel} withTotal={false} />
     </figure>
   )
 }

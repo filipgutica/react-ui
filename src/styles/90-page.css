@@ -46,12 +46,33 @@
   .fg-sparkline__point { stroke: var(--color-muted); stroke-width: 5; }
   .fg-sparkline__label { color: var(--color-muted); font: var(--weight-regular) var(--text-xs) / var(--leading) var(--font-ui); }
 
+  .fg-coverage-strip { display: block; width: 100%; min-width: 0; height: 1rem; fill: var(--color-muted); }
+  .fg-coverage-strip [data-missing] { fill: var(--color-warning); }
+
+  /* The rows reach past the list, so their text lines up with the content around it. */
+  .fg-bar-list { display: grid; gap: 2px; min-width: 0; margin: 0 calc(-1 * var(--space-2)); padding: 0; color: var(--color-text); font: var(--weight-regular) var(--text-sm) / var(--leading) var(--font-ui); list-style: none; }
+  .fg-bar-list__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; align-items: center; gap: var(--space-1) var(--space-2); box-sizing: border-box; width: 100%; min-height: var(--row); margin: 0; padding: var(--space-1) var(--space-2); border: 0; border-radius: var(--radius-field); color: inherit; background: transparent; font: inherit; text-align: start; }
+  button.fg-bar-list__row { cursor: pointer; transition: background-color var(--duration-fast) var(--ease-out); }
+  .fg-bar-list__label { min-width: 0; overflow-wrap: anywhere; }
+  .fg-bar-list__value { font-weight: var(--weight-medium); font-variant-numeric: tabular-nums; }
+  .fg-bar-list__track { grid-column: 1 / -1; display: block; width: 100%; height: 3px; border-radius: var(--radius-pill); background: var(--color-border-subtle); }
+  .fg-bar-list__bar { fill: var(--color-accent); }
+  @media (hover: hover) { button.fg-bar-list__row:hover:not([aria-pressed="true"]) { background: var(--color-row-hover); } }
+  .fg-bar-list__row[aria-pressed="true"] { color: var(--color-nav-current-text); background: var(--color-nav-current); box-shadow: var(--shadow-nav-current); }
+
   @media (max-width: 640px) {
     .fg-app-header__inner { flex-wrap: wrap; gap: 0 var(--space-4); padding: var(--space-2) var(--app-gutter, var(--space-4)); }
     .fg-app-header__links { max-width: 100%; }
     }
   @media (forced-colors: active) {
     .fg-app-header__links a[aria-current] { border: 2px solid Highlight; padding-inline: calc(var(--space-3) - 2px); }
+    .fg-coverage-strip { fill: CanvasText; }
+    .fg-coverage-strip [data-missing] { fill: CanvasText; }
+    .fg-bar-list__track { forced-color-adjust: none; background: GrayText; }
+    .fg-bar-list__bar { fill: Highlight; }
+    .fg-bar-list__row[aria-pressed="true"] { forced-color-adjust: none; color: HighlightText; background: Highlight; }
+    .fg-bar-list__row[aria-pressed="true"]:focus-visible { outline-color: HighlightText; }
+    .fg-bar-list__row[aria-pressed="true"] .fg-bar-list__bar { fill: HighlightText; }
     .fg-sparkline__base { stroke: GrayText; }
     .fg-sparkline__line, .fg-sparkline__point { stroke: CanvasText; }
   }

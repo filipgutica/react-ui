@@ -102,6 +102,13 @@
     .fg-sheet .fg-dialog__footer { flex-direction: column; }
   }
 
+  .fg-info-tip { display: inline-flex; vertical-align: middle; }
+  .fg-info-tip__trigger { width: 1.5rem; height: 1.5rem; }
+  .fg-info-tip__positioner { z-index: 3; }
+  .fg-info-tip__content { display: grid; gap: var(--space-2); box-sizing: border-box; width: max-content; max-width: min(20rem, calc(100vw - 1rem)); padding: var(--space-3); border: 1px solid transparent; border-radius: var(--radius-panel); outline: none; color: var(--color-text); background: var(--color-surface-raised); box-shadow: var(--shadow-dialog); font: var(--weight-regular) var(--text-sm) / var(--leading) var(--font-ui); text-align: start; white-space: normal; }
+  .fg-info-tip__content > p { margin: 0; }
+  @media (max-width: 800px) { .fg-info-tip__trigger { width: var(--control-touch); height: var(--control-touch); margin: calc((1.5rem - var(--control-touch)) / 2); } }
+
   .fg-overflow-menu { display: inline-flex; }
   .fg-overflow-menu__trigger { width: var(--control-sm); height: var(--control-sm); }
   .fg-overflow-menu__positioner { z-index: 3; }

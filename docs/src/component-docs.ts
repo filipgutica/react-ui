@@ -72,8 +72,11 @@ const dialogParts = (name: 'Dialog' | 'Sheet') => ({
 const chartProps = [
   need('title', 'string', 'The heading. It names the figure.'),
   prop('headingLevel', '2 | 3', 'The level of the heading.', '2'),
+  prop('value', 'ReactNode', 'The one figure that the chart is about, large under the title.'),
+  prop('context', 'ReactNode', 'A muted line under value, such as its change.'),
+  prop('info', 'ReactNode', 'A definition or a method note, behind an information icon beside the title.'),
   need('data', 'readonly { label: string, [key]: number | null }[]', 'One row for each period or item, each with its own label. null, or a missing key, is a gap. 0 is a value.'),
-  need('series', 'readonly { key: string, label: string, slot?: 1 | 2 | 3 }[]', 'Up to three. slot sets the colour and the line, and is the position by default. Set it when a filter can hide another series.'),
+  need('series', 'readonly { key: string, label: string, slot?: 1 | 2 | 3, quiet?: boolean }[]', 'Up to three. slot sets the colour and the mark, and is the position by default. Set it when a filter can hide another series. quiet draws a series in grey, for a period to compare with.'),
   prop('formatValue', '(value: number) => string', 'Writes a value on the axis, in the key, in the tooltip, and in View data. The default keeps two decimals.', 'defaultFormat'),
   prop('unit', 'string', 'What the values count, for the caption of View data.'),
   prop('note', 'ReactNode', 'A sentence under the key, such as why a value is missing.'),
@@ -117,6 +120,24 @@ export const componentGroups: readonly ComponentGroup[] = [
         },
         more: { example: 'buttons', title: 'Variants and sizes', description: 'Every variant and size, with the busy, disabled, and icon-only forms.' },
         terms: 'link cta icon loading',
+      }),
+      core({
+        slug: 'info-tip',
+        title: 'Info tip',
+        summary: 'A definition or a method note behind an information icon.',
+        usage: [
+          'Put it beside the title or the label that it explains.',
+          'It opens on a press, so it works by touch and keyboard. Escape or a press outside closes it.',
+          'Keep it to a sentence or two. Put a warning, an error, or a step the reader needs on the page.',
+        ],
+        example: 'Press the icon to read how the figure is counted.',
+        parts: {
+          InfoTip: [
+            need('label', 'string', "The button's accessible name, such as About requests closed."),
+            need('children', 'ReactNode', 'The explanation.'),
+          ],
+        },
+        terms: 'help tooltip popover definition hint explain',
       }),
       core({
         slug: 'overflow-menu',
@@ -847,20 +868,62 @@ export const componentGroups: readonly ComponentGroup[] = [
         },
         terms: 'trend chart graph dashboard',
       }),
+      core({
+        slug: 'coverage-strip',
+        title: 'Coverage strip',
+        summary: 'Which periods sent their data, one bar for each.',
+        usage: [
+          'Pass true when the data came, false when it is missing, and null when none was due.',
+          'Say what a full bar, a short bar, and a blank mean once, near the strips.',
+          'It names no period. List the missing ones as text, or open them from the row.',
+        ],
+        example: 'One day before the first report, and two missing days.',
+        parts: {
+          CoverageStrip: [
+            need('values', 'readonly (boolean | null)[]', 'One value for each period, oldest first. false is missing. null was not due.'),
+            need('label', 'string', 'What the strip covers. A screen reader hears it with the counts.'),
+          ],
+        },
+        terms: 'uptime status health gaps missing days dashboard',
+      }),
+      core({
+        slug: 'bar-list',
+        title: 'Bar list',
+        summary: 'Named amounts on one scale, which can filter what is beside them.',
+        usage: [
+          'Use it for a breakdown, such as requests by workshop. For parts of each row, use a horizontal stacked bar chart.',
+          'Set onValueChange to make each row a filter, and give total a row that clears it.',
+          'Pass null for an item with no data, so it does not read as zero.',
+        ],
+        example: 'Select a workshop. One has no data, and one has a measured zero.',
+        parts: {
+          BarList: [
+            need('label', 'string', 'Names the list.'),
+            need('items', 'readonly BarListItem<T>[]', 'The rows: value, label, and amount. A null amount is no data. 0 is a value.'),
+            prop('total', 'BarListItem<T>', 'A first row for the whole. It has no bar.'),
+            prop('formatValue', '(amount: number) => string', 'Writes each amount.', 'String'),
+            prop('emptyLabel', 'string', 'What a row without data says.', "'No data'"),
+            prop('value', 'T', 'The row that is on.'),
+            prop('onValueChange', '(value: T) => void', 'Makes each row a button, and gets its value.'),
+          ],
+        },
+        terms: 'breakdown ranking filter bars leaderboard dashboard',
+      }),
       chart({
         slug: 'line-chart',
         title: 'Line chart',
         summary: 'A trend over a few periods, with up to three lines.',
         usage: [
-          'Install recharts and react-is, and load charts.css after styles.css.',
+          'Load charts.css after styles.css.',
           'Pass null for a period with no data. The line breaks there, and View data shows a dash.',
           'The plot takes focus. The left and right arrow keys move between periods, a screen reader hears the values, and Escape closes the tooltip.',
-          'The key shows the latest value of each line, and its period when that is not the last one.',
-          'Render it on the client under a strict policy, because a server writes its sizes as style attributes.',
+          'A mark shows the latest value of each line. With two or more lines, a key names them with those values.',
+          'View data swaps the plot for a table of every value. Put the chart on a card.',
+          'Without JavaScript, the page shows the table.',
         ],
         example: 'One gap in week 7, and a measured zero in week 8.',
         parts: { LineChart: [...chartProps, prop('categoryLabel', 'string', 'Names the first column of View data.', "'Period'")] },
-        terms: 'graph trend recharts dashboard analytics',
+        terms: 'graph trend d3 dashboard analytics',
       }),
       chart({
         slug: 'stacked-bar-chart',
@@ -869,7 +932,7 @@ export const componentGroups: readonly ComponentGroup[] = [
         usage: [
           'Use vertical bars for periods. Use horizontal bars for items, which show their totals.',
           'View data adds a Total column. A total that lacks a part says partial, and a row with no values says no data.',
-          'It takes focus as a line chart does. With horizontal bars, the left arrow key moves down the rows and the right one moves up. It needs recharts, react-is, and charts.css too.',
+          'It takes focus as a line chart does. With horizontal bars, the up and down arrow keys move between rows. It needs charts.css too.',
         ],
         example: 'Open and closed requests, with a total for each workshop.',
         parts: {
@@ -879,7 +942,7 @@ export const componentGroups: readonly ComponentGroup[] = [
             prop('categoryLabel', 'string', 'Names the first column of View data. The default is Period, or Item when the bars are horizontal.', "orientation === 'vertical' ? 'Period' : 'Item'"),
           ],
         },
-        terms: 'graph bars columns recharts dashboard analytics',
+        terms: 'graph bars columns d3 dashboard analytics',
       }),
       core({
         slug: 'task-row',

@@ -1,16 +1,18 @@
 import type { ReactNode } from 'react'
 
-// The public types. They import nothing from Recharts, whose own types fail in an app with `exactOptionalPropertyTypes` that checks its libraries.
+// The public types. They import nothing from D3, so an app needs none of its types.
 
 /**
- * One plotted series. Its slot sets its colour and line style: 1 accent solid, 2 success dashed, 3 warning
- * dotted. The slot defaults to the series' position; fix it when a filter can hide other series, so each
- * series keeps its look.
+ * One plotted series. Its slot sets its colour and the shape of its mark: `--color-series-1` and a dot, `-2` and a
+ * square, `-3` and a diamond. The slot defaults to the series' position; fix it when a filter can hide other series,
+ * so each series keeps its look.
  */
 export interface ChartSeries<K extends string> {
   key: K
   label: string
   slot?: 1 | 2 | 3 | undefined
+  /** Draws it in grey, for what the reader compares with, such as the period before. A quiet line goes under the others. */
+  quiet?: boolean | undefined
 }
 
 /** One point on the category axis, such as a week, with a value per series. `null` or a missing key is a gap; 0 is a value. */
@@ -20,6 +22,12 @@ export interface ChartBaseProps<K extends string> {
   title: string
   /** Heading level of the title. */
   headingLevel?: 2 | 3 | undefined
+  /** The one figure the chart is about, large under the title, such as a total. */
+  value?: ReactNode | undefined
+  /** One muted line under `value`, such as "+26 vs prior 7 days". */
+  context?: ReactNode | undefined
+  /** A definition or a method note, behind an information icon beside the title. */
+  info?: ReactNode | undefined
   data: readonly ChartRow<NoInfer<K>>[]
   /** Up to three series. With none, or with no rows, the chart shows its title and "No data to show." */
   series: readonly ChartSeries<K>[]

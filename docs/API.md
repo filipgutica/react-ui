@@ -150,6 +150,9 @@ Keep it mounted and set `open`. It announces `message`, calls `onOpenChange(fals
 | `AppHeader` | `brand`, `brandHref = '/'`, `links: { label, href, current? }[]`, `navLabel = 'Primary'`, `mainId = 'main'`. See [AppHeader](#appheader). |
 | `SectionHeader` | `title`, `level = 2`: `1` or `2`, `id`, `actions`, `meta`, and `children` between the title and `meta`, such as a `StatusLine`. `id` goes on the heading. |
 | `Sparkline` | `values: (number \| null)[]`, `label`. See [Sparkline](#sparkline). |
+| `CoverageStrip` | `values: (boolean \| null)[]`, `label`. See [CoverageStrip](#coveragestrip). |
+| `InfoTip` | `label`, and the explanation as `children`. A definition or a method note behind an information icon, which opens on a press. It needs JavaScript, and a page without it shows no button. |
+| `BarList<T>` | `label`, `items: { value, label, amount: number \| null }[]`, `total`, `formatValue(amount)`, `emptyLabel = 'No data'`, `value`, `onValueChange(value)`. See [BarList](#barlist). |
 | `Surface` | `padding = 'default'`: `none`, `compact`, `default`. `asChild`. A plain panel, drawn as a `<section>`. For a title, actions, or a footer, use `Card`. |
 | `Card` | Parts: `Card`, `CardHeader`, `CardTitle` (an `h3`; `asChild` for another level), `CardActions`, `CardBody`, `CardFooter`. Actions that do not fit beside the title wrap under it. |
 | `Tabs` | Parts: `Tabs` (`value`, `defaultValue`, `onValueChange`, `activationMode`, `orientation`), `TabsList` (`label`, `size`, `loop`), `TabsTrigger` (`value`), `TabsContent` (`value`, `forceMount`). Each takes `asChild`. The arrow keys pass disabled tabs and follow the page's direction. A list that does not fit scrolls sideways, fades the edges that hide tabs, and keeps the selected tab in view. |
@@ -177,6 +180,24 @@ The header of a small app, with six pages at most. It starts with a skip link, s
 - `null` is a gap that keeps its place, and `0` is a value. A value with a gap on both sides is a dot. The scale includes zero.
 - `label` is the period, such as "Daily, 1 to 7 March". It shows under the line. A screen reader hears it with the number of gaps.
 - It shows no values, so put a chart or a table with them on the page.
+
+### CoverageStrip
+
+- `true` is a period whose data came, `false` is a missing one, and `null` is one when none was due, such as a day before a source started.
+- A missing period is a short bar as well as a warning colour. Say what the bars mean once, near the strips.
+- A screen reader hears `label` with the count, such as "North, 1 to 7 March, 5 of 7 recorded". List the missing periods as text on the page.
+
+### BarList
+
+```tsx
+<BarList label="By workshop" total={{ value: 'all', label: 'All workshops', amount: 34 }} value={shown} onValueChange={setShown}
+  items={[{ value: 'north', label: 'North', amount: 28 }, { value: 'tools', label: 'Tools', amount: 6 }, { value: 'annex', label: 'Annex', amount: null }]} />
+```
+
+- Amounts are zero or more. The bars share one scale from zero, and keep the order of `items`. `null` says `emptyLabel` and has no bar. `0` shows its value and an empty bar.
+- With `onValueChange` each row is a button that filters what is beside it. The one in `value` is on. Without it the rows are plain text.
+- `total` is a first row without a bar, for the whole or to clear the filter.
+- The rows reach 8px past the list on both sides, so put it where there is that much room.
 
 ### Table
 
@@ -265,7 +286,7 @@ As with `Table`, the box reaches 8px past its place on both sides.
 
 ## Charts
 
-`@filipgutica/react-ui/charts` draws with [Recharts](https://recharts.github.io). Install `recharts` and `react-is`, and import `charts.css` after `styles.css`. An app without charts needs none of them.
+`@filipgutica/react-ui/charts` uses [D3](https://d3js.org) for its scales and shapes, and React draws. Import `charts.css` after `styles.css`. An app without charts ships neither.
 
 ```tsx
 import '@filipgutica/react-ui/charts.css'
@@ -281,15 +302,17 @@ import { LineChart } from '@filipgutica/react-ui/charts'
 
 | Component | Props |
 | --- | --- |
-| `LineChart<K>` | `title`, `headingLevel`: `2` or `3`, `data: { label, [key]: number \| null }[]`, `series: { key, label, slot? }[]`, `formatValue(value)`, `unit`, `note`, `categoryLabel = 'Period'` |
+| `LineChart<K>` | `title`, `headingLevel`: `2` or `3`, `value`, `context`, `info`, `data: { label, [key]: number \| null }[]`, `series: { key, label, slot?, quiet? }[]`, `formatValue(value)`, `unit`, `note`, `categoryLabel = 'Period'` |
 | `StackedBarChart<K>` | The same, and `orientation = 'vertical'`: `vertical` for a column per period, `horizontal` for a row per item with its total. Then `categoryLabel` is `Item` by default. |
 
-- `null` or a missing value is a gap, and `0` is a value. View data shows a gap as a dash named "no data". A bar's total that lacks a part says "partial", and one with no parts says "No data".
+- `null` or a missing value is a gap, and `0` is a value. View data shows a gap as a dash named "no data". A bar's total that lacks a part says "partial", and one with no parts says "No data". A bar with nothing but zeros keeps a thin mark on the baseline. A part of zero in a taller bar has no mark, and the readout and View data give its value.
 - Up to three series. More throws. With no series, such as after a filter, or no rows, the chart keeps its title and says "No data to show."
-- A series' `slot` sets its look: 1 is the accent colour and a solid line, 2 is success and dashed, 3 is warning and dotted. It defaults to the series' position. Set it when a filter can hide other series, so each keeps its look.
-- The legend of a line chart shows each series' latest value, and its period when that is not the last one.
-- The plot takes Tab focus. The left and right arrow keys move between periods. With horizontal bars, left moves down the rows and right moves up. A screen reader hears each value, or "no data", and Escape hides them. View data has every value in a table.
-- Nothing animates. A server writes `style` attributes for a chart, so render it on the client under a strict policy.
+- A series' `slot` sets its colour and its mark: 1 is `--color-series-1` and a dot, 2 is `--color-series-2` and a square, 3 is `--color-series-3` and a diamond. It defaults to the series' position. Set it when a filter can hide other series, so each keeps its look. `quiet` draws a series in grey, such as the period before. A quiet line also sits under the others, without a mark at its end. A quiet bar keeps its place in the stack.
+- Lines have a mark only at the latest value, and at a value with a gap on both sides. With two or more series, the key names them with their latest values, and the period of one that is not the last.
+- `value` is the chart's one figure, large under the title, and `context` is a muted line under it, such as the change. `info` goes behind an [`InfoTip`](#components) beside the title.
+- Put a chart on a card. The gap between stacked bars takes the colour of `--color-surface-raised`.
+- The plot takes Tab focus. The left and right arrow keys move between periods. With horizontal bars, the up and down arrow keys move between rows. A screen reader hears each value, or "no data", and Escape hides them. The View data button swaps the plot for a table of every value, at the same height. Without JavaScript, the page shows the table.
+- Nothing animates.
 
 ## VS Code themes
 
