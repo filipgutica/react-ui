@@ -77,6 +77,8 @@ export interface ThreadItem {
   key: string
   /** Its place in the record. */
   index: number
+  /** The first version of what it revises, or itself. The same for every version. */
+  origin: { key: string, index: number }
   entry: ThreadRecordEntry
   /** The key of its group. A goal has none. */
   group: string
@@ -111,16 +113,17 @@ export interface Thread {
     now: ThreadItem[]
     next: ThreadItem[]
     problems: ThreadItem[]
-    /** Newest first. Results and evidence, or any finished work while there are none. */
+    /** Newest first. Results that nothing replaced and finished evidence, or any finished work while there are none. A result can have no status. */
     done: ThreadItem[]
     /** The plan's steps that have a status and were not cancelled. A revised step keeps the place of its first version. */
     steps: ThreadItem[]
   }
 }
 
-const unsafe = /[\p{Cc}\p{Cs}\p{Bidi_Control}\u200B\uFEFF]/gu
+// The joiners and the variation marks stay, because emoji and several scripts need them.
+const unsafe = /(?!\u200C|\u200D|[\uFE00-\uFE0F])[\p{Cc}\p{Cs}\p{Bidi_Control}\p{Default_Ignorable_Code_Point}\uFFF9-\uFFFB]/gu
 
-/** Puts a visible mark in place of each character that hides text or changes its order. React escapes the rest. */
+/** Puts a visible mark in place of each character that is invisible or changes the order of text. React escapes the rest. */
 export const cleanText = (value: string): string => value.replaceAll(/[\t\n\v\f\r\u0085\u2028\u2029]+/g, ' ').replaceAll(unsafe, '\uFFFD')
 
 const clean = (value: unknown): unknown => {
@@ -202,10 +205,10 @@ export const readThread = ({ entries }: ThreadRecordData): Thread => {
   const items = entries.map((entry, index): ThreadItem => {
     const link = safeLink(entry.refs?.url)
     const repeated = byId.has(entry.id)
+    // The first character keeps an id apart from a place in the record, and from the group without a prompt.
+    const key = repeated ? `#${index}` : `=${entry.id}`
     const item: ThreadItem = {
-      // An id cannot hold a #.
-      key: repeated ? `${entry.id}#${index}` : entry.id,
-      index, entry: clean(entry) as ThreadRecordEntry, group: '', children: [], superseded: false, revisedBy: [], forks: [], unknown: {}, link, linkRefused: entry.refs?.url !== undefined && !link,
+      key, index, origin: { key, index }, entry: clean(entry) as ThreadRecordEntry, group: '', children: [], superseded: false, revisedBy: [], forks: [], unknown: {}, link, linkRefused: entry.refs?.url !== undefined && !link,
     }
     raw.set(item, entry)
     if (!repeated) byId.set(entry.id, item)
@@ -218,6 +221,7 @@ export const readThread = ({ entries }: ThreadRecordData): Thread => {
     // Only an earlier entry can be replaced, so a chain of revisions always ends.
     if (revises && revises.index < item.index) {
       item.revises = revises
+      item.origin = revises.origin
       revises.superseded = true
       revises.revisedBy.push(item)
     } else item.unknown.revises = item.entry.supersedes
@@ -231,8 +235,7 @@ export const readThread = ({ entries }: ThreadRecordData): Thread => {
   const time = (item: ThreadItem) => Date.parse(item.entry.at) || 0
   const prompts = items.filter(({ entry }) => entry.kind === 'prompt').sort((a, b) => time(a) - time(b))
   const groups = prompts.map((prompt): ThreadGroup => ({ key: prompt.key, prompt, items: [], all: [] }))
-  // A # keeps this key apart from every id.
-  const unassigned: ThreadGroup = { key: '#unassigned', items: [], all: [] }
+  const unassigned: ThreadGroup = { key: 'unassigned', items: [], all: [] }
   const byMessage = new Map(groups.map(group => [raw.get(group.prompt!)!.refs?.messageId ?? raw.get(group.prompt!)!.id, group]))
   for (const group of groups) group.prompt!.group = group.key
   for (const item of items) {
@@ -269,19 +272,14 @@ export const readThread = ({ entries }: ThreadRecordData): Thread => {
   const current = items.filter(({ superseded, entry }) => !superseded && entry.kind !== 'goal')
   const having = (...statuses: ThreadRecordStatus[]) => current.filter(({ entry }) => entry.status && statuses.includes(entry.status))
   const finished = having('done').reverse()
-  const outcomes = finished.filter(({ entry }) => entry.kind === 'result' || entry.kind === 'delivery')
-  const origin = (item: ThreadItem): number => {
-    let first = item
-    while (first.revises) first = first.revises
-    return first.index
-  }
+  const outcomes = current.filter(({ entry: { kind, status } }) => (kind === 'result' && status === undefined) || ((kind === 'result' || kind === 'delivery') && status === 'done')).reverse()
   return {
     groups,
     overview: {
       goal: goal ?? prompts.findLast(({ superseded }) => !superseded),
       earlierGoals: goals.filter(item => item !== goal),
       now: having('running'), next: having('queued'), problems: having('blocked', 'failed'), done: outcomes.length > 0 ? outcomes : finished,
-      steps: current.filter(({ entry }) => entry.kind === 'plan-change' && entry.status && entry.status !== 'cancelled').sort((a, b) => origin(a) - origin(b)),
+      steps: current.filter(({ entry }) => entry.kind === 'plan-change' && entry.status && entry.status !== 'cancelled').sort((a, b) => a.origin.index - b.origin.index),
     },
   }
 }

@@ -58,8 +58,9 @@ const plural = (count: number, noun: string): string => `${count.toLocaleString(
 function Time({ at, after, full = false }: { at: string, after?: string | undefined, full?: boolean }) {
   const date = new Date(at)
   if (Number.isNaN(date.getTime())) return null
-  const text = full ? `${moment.format(date)} UTC` : after?.slice(0, 10) === at.slice(0, 10) ? clock.format(date) : `${day.format(date)}, ${clock.format(date)}`
-  return <time dateTime={at} title={full ? undefined : `${moment.format(date)} UTC`}>{text}</time>
+  const iso = date.toISOString()
+  const text = full ? `${moment.format(date)} UTC` : after?.slice(0, 10) === iso.slice(0, 10) ? clock.format(date) : `${day.format(date)}, ${clock.format(date)}`
+  return <time dateTime={iso} title={full ? undefined : `${moment.format(date)} UTC`}>{text}</time>
 }
 
 const duration = ({ startedAt, endedAt }: ThreadRecordAgent): string => {
@@ -116,8 +117,7 @@ interface Fact { term: string, text?: string | undefined, at?: string | undefine
 /** What an entry says about itself, and the entries it names. Only what the record holds. */
 const factsOf = ({ entry: { at, agent, refs, kind }, unknown, ...item }: ThreadItem): Fact[] => {
   const named = (term: string, items: readonly (ThreadItem | undefined)[], id?: string): Fact | false => {
-    // A goal has no place in the timeline to go to.
-    const known = items.flatMap(target => target && target.group !== '' ? [target] : [])
+    const known = items.filter(target => target !== undefined)
     return known.length > 0 ? { term, items: known } : id !== undefined && { term, text: `${id}, not in this record` }
   }
   const text = (term: string, value: string | undefined): Fact | false => value !== undefined && { term, text: value }
@@ -146,7 +146,10 @@ function Facts({ facts, go }: { facts: readonly Fact[], go: Go }) {
         <div key={term}>
           <dt>{term}</dt>
           <dd>
-            {items?.map(item => <button key={item.key} type="button" className="fg-thread-record__jump" onClick={() => go(item)}>{item.entry.title}</button>)}
+            {/* A goal has no place in the timeline to go to. */}
+            {items?.map(item => item.group === ''
+              ? <span key={item.key}>{item.entry.title}</span>
+              : <button key={item.key} type="button" className="fg-thread-record__jump" onClick={() => go(item)}>{item.entry.title}</button>)}
             {at === undefined ? null : <Time at={at} full />}
             {text}
           </dd>
@@ -214,7 +217,11 @@ const outcomeOf = ({ entry: { kind, status, detail, agent, council } }: ThreadIt
 interface View {
   go: Go
   expanded: ReadonlySet<string>
+  /** Agents whose work shows, by the key of their first version, so that a revision keeps it open. */
+  inside: ReadonlySet<string>
   toggle: Go
+  /** Keeps a row, and what holds it, from folding away. */
+  reveal: Go
   /** Replaced entries that show, though their neighbours are replaced too. */
   unfolded: ReadonlySet<string>
   fold: (keys: readonly string[], open: boolean) => void
@@ -232,10 +239,10 @@ function Row({ item, ...view }: { item: ThreadItem } & View) {
   const outcome = superseded ? [] : outcomeOf(item)
   const open = view.expanded.has(key)
   // The work under an agent opens with it. What went wrong there never waits for that.
-  const nested = open || children.some(troubled)
+  const nested = view.inside.has(item.origin.key) || children.some(troubled)
   return (
     <li className="fg-thread-record__item" data-superseded={superseded ? '' : undefined}>
-      <div className="fg-thread-record__head">
+      <div className="fg-thread-record__head" data-place={key} onFocus={() => view.reveal(item)}>
         <button type="button" className="fg-thread-record__row" aria-expanded={open} aria-controls={open ? id : undefined} data-moved={view.moved === key ? '' : undefined} onClick={() => view.toggle(item)}>
           <StateGlyph glyph={glyph} word={word} />{' '}
           <span className="fg-thread-record__name">{entry.title}</span>{' '}
@@ -291,7 +298,7 @@ function Work({ items, label, ...view }: { items: readonly ThreadItem[], label: 
         const open = run.some(({ key }) => view.unfolded.has(key))
         return [
           (
-            <li key={`#${run[0]!.key}`} className="fg-thread-record__item">
+            <li key={`fold ${run[0]!.key}`} className="fg-thread-record__item" data-place={run.map(({ key }) => `fold ${key}`).join('\n')}>
               <button type="button" className="fg-thread-record__row" aria-expanded={open} onClick={() => view.fold(run.map(({ key }) => key), !open)}>
                 <StateGlyph glyph="revised" word={undefined} />{' '}
                 <span className="fg-thread-record__name fg-thread-record__quiet">{run.length} earlier versions</span>
@@ -340,12 +347,15 @@ function PromptText({ group, after }: { group: ThreadGroup, after: string | unde
   )
 }
 
-/** The plan as numbered steps on one line. A press goes to the step's own place in the history. */
+/** The plan as numbered steps on one line. A press goes to the step's own place in the history. The step with the focus never folds away. */
 function Plan({ steps, go }: { steps: readonly ThreadItem[], go: Go }) {
   const [whole, setWhole] = useState(false)
   const open = steps.findIndex(({ entry }) => entry.status !== 'done')
+  const [focused, setFocused] = useState<string>()
   const folds = steps.length > shortPlan
-  const start = whole || !folds ? 0 : Math.min(Math.max(0, (open === -1 ? steps.length : open) - 1), steps.length - shortPlan)
+  const around = Math.min(Math.max(0, (open === -1 ? steps.length : open) - 1), steps.length - shortPlan)
+  const held = steps.findIndex(({ origin }) => origin.key === focused)
+  const start = whole || !folds ? 0 : held === -1 ? around : Math.min(Math.max(around, held - shortPlan + 1), held)
   const shown = whole ? steps : steps.slice(start, start + shortPlan)
   return (
     <div className="fg-thread-record__plan">
@@ -353,12 +363,20 @@ function Plan({ steps, go }: { steps: readonly ThreadItem[], go: Go }) {
         {folds && steps.length <= markedSteps ? <span className="fg-thread-record__track" aria-hidden="true">{steps.map(step => <span key={step.key} data-glyph={stateOf(step)[0]} />)}</span> : null}
         <span>{steps.filter(({ entry }) => entry.status === 'done').length} of {plural(steps.length, 'step')} done</span>
       </p>
-      <ol role="list" aria-label="Plan" className="fg-thread-record__steps">
+      <ol
+        role="list"
+        aria-label="Plan"
+        className="fg-thread-record__steps"
+        onBlur={({ currentTarget, target, relatedTarget }) => {
+          // A window that goes to the back leaves its focus where it was.
+          if (!currentTarget.contains(relatedTarget) && document.activeElement !== target) setFocused(undefined)
+        }}
+      >
         {shown.map((step, index) => {
           const [glyph, word] = stateOf(step)
           const { title, detail, status } = step.entry
           return (
-            <li key={step.key} data-glyph={glyph}>
+            <li key={step.key} data-glyph={glyph} data-place={`step ${step.origin.key}`} onFocus={() => setFocused(step.origin.key)}>
               <button type="button" className="fg-thread-record__step" aria-current={glyph === 'running' ? 'step' : undefined} onClick={() => go(step)}>
                 <StateGlyph glyph={glyph} word={word} number={start + index + 1} />{' '}
                 <span className="fg-thread-record__name">{title}</span>{' '}
@@ -383,7 +401,7 @@ function SummaryList({ label, items, most = few, go }: { label: string, items: r
       <ul role="list" aria-labelledby={id}>
         {items.slice(0, most).map((item) => {
           const [glyph, word] = stateOf(item)
-          return <li key={item.key}><button type="button" className="fg-thread-record__jump" onClick={() => go(item)}><StateGlyph glyph={glyph} word={word} />{' '}<span>{item.entry.title}</span></button></li>
+          return <li key={item.key} data-place={`summary ${item.origin.key}`}><button type="button" className="fg-thread-record__jump" onClick={() => go(item)}><StateGlyph glyph={glyph} word={word} />{' '}<span>{item.entry.title}</span></button></li>
         })}
       </ul>
     </div>
@@ -395,6 +413,7 @@ function Summary({ overview: { goal, now, next, problems, done, steps }, fallbac
   const Title = `h${level}` as const
   // The plan already shows its own steps.
   const beside = (items: readonly ThreadItem[]) => items.filter(({ entry }) => entry.kind !== 'plan-change')
+  const finished = steps.length > 0 ? beside(done) : done
   return (
     <header className="fg-thread-record__summary">
       <Title className="fg-thread-record__goal">{goal?.entry.title ?? fallback}</Title>
@@ -407,7 +426,7 @@ function Summary({ overview: { goal, now, next, problems, done, steps }, fallbac
           {/* The plan marks the current step, so one line is enough for who works on it. */}
           <SummaryList label="Now" items={beside(now)} most={steps.some(({ entry }) => entry.status === 'running') ? 1 : few} go={go} />
           <SummaryList label="Next" items={beside(next)} go={go} />
-          <SummaryList label="Done" items={steps.length > 0 ? beside(done) : done} go={go} />
+          <SummaryList label={finished.every(({ entry }) => entry.status === 'done') ? 'Done' : 'Results'} items={finished} go={go} />
         </div>
       </div>
     </header>
@@ -456,6 +475,7 @@ function History({ record, freshness = 'saved', label, headingLevel = 2, graph, 
   // Only the narrow layout can show several prompts, or none.
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(selected === undefined ? [] : [selected]))
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set())
+  const [inside, setInside] = useState<ReadonlySet<string>>(() => new Set())
   const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(() => new Set())
   const [from, setFrom] = useState(() => groups[Math.max(0, groups.length - page)]?.key)
   const [move, setMove] = useState<{ key: string, to: 'entry' | 'prompt' }>()
@@ -498,10 +518,10 @@ function History({ record, freshness = 'saved', label, headingLevel = 2, graph, 
   })
   // Opens what holds the row, so that no later update folds it away.
   const reveal = (item: ThreadItem) => {
-    fold([item.key], true)
+    if (!unfolded.has(item.key)) fold([item.key], true)
     const holders: string[] = []
-    for (let holder = item.within; holder; holder = holder.within) holders.push(holder.key)
-    if (holders.length > 0) setExpanded(now => new Set([...now, ...holders]))
+    for (let holder = item.within; holder; holder = holder.within) holders.push(holder.origin.key)
+    if (holders.some(key => !inside.has(key))) setInside(now => new Set([...now, ...holders]))
   }
   const go = (item: ThreadItem) => {
     const at = groups.findIndex(({ key }) => key === item.group)
@@ -511,6 +531,7 @@ function History({ record, freshness = 'saved', label, headingLevel = 2, graph, 
     if (item.entry.kind !== 'prompt') {
       reveal(item)
       setExpanded(now => new Set(now).add(item.key))
+      setInside(now => new Set(now).add(item.origin.key))
     }
     setMove({ key: item.key, to: 'entry' })
   }
@@ -520,6 +541,14 @@ function History({ record, freshness = 'saved', label, headingLevel = 2, graph, 
     setExpanded((now) => {
       const next = new Set(now)
       if (!next.delete(item.key)) next.add(item.key)
+      return next
+    })
+    // A replaced version holds no work, so it leaves the work under the current one alone.
+    if (item.superseded) return
+    setInside((now) => {
+      const next = new Set(now)
+      if (expanded.has(item.key)) next.delete(item.origin.key)
+      else next.add(item.origin.key)
       return next
     })
   }
@@ -551,7 +580,7 @@ function History({ record, freshness = 'saved', label, headingLevel = 2, graph, 
   }
 
   const Heading = headingLevel === 2 ? 'h3' : 'h4'
-  const view: View = { go, expanded, toggle, unfolded, fold, moved: move?.to === 'entry' ? move.key : undefined }
+  const view: View = { go, expanded, inside, toggle, reveal, unfolded, fold, moved: move?.to === 'entry' ? move.key : undefined }
 
   const prompts = (
     <div ref={list} className="fg-thread-record__prompts fg-scroll-slim">
@@ -566,11 +595,12 @@ function History({ record, freshness = 'saved', label, headingLevel = 2, graph, 
           const moved = move?.key === key && (move.to === 'prompt' || !wide) ? '' : undefined
           return (
             <li key={key} className="fg-thread-record__stop" data-fork={prompt?.entry.refs?.forkOf === undefined ? undefined : ''} data-status={prompt?.superseded ? 'revised' : undefined} data-current={(wide ? key === selected : isOpen) ? '' : undefined}>
+              {/* Its place is the button, because a narrow layout has the work in the same item. */}
               {wide
-                ? <button type="button" className="fg-thread-record__prompt" aria-current={key === selected || undefined} tabIndex={key === selected ? 0 : -1} data-moved={moved} onClick={() => choose(key)}>{text}</button>
+                ? <button type="button" className="fg-thread-record__prompt" data-place={`prompt ${key}`} aria-current={key === selected || undefined} tabIndex={key === selected ? 0 : -1} data-moved={moved} onClick={() => choose(key)}>{text}</button>
                 : (
                     <>
-                      <Heading className="fg-thread-record__heading"><button type="button" className="fg-thread-record__prompt" aria-expanded={isOpen} aria-controls={isOpen ? panel : undefined} data-moved={moved} onClick={() => choose(key)}>{text}</button></Heading>
+                      <Heading className="fg-thread-record__heading"><button type="button" className="fg-thread-record__prompt" data-place={`prompt ${key}`} aria-expanded={isOpen} aria-controls={isOpen ? panel : undefined} data-moved={moved} onClick={() => choose(key)}>{text}</button></Heading>
                       {isOpen ? <div id={panel} className="fg-thread-record__panel"><Detail group={group} {...view} /></div> : null}
                     </>
                   )}
@@ -583,7 +613,7 @@ function History({ record, freshness = 'saved', label, headingLevel = 2, graph, 
 
   return (
     <section data-slot="thread-record" aria-label={label} className={cx('fg-thread-record', className)} {...props}>
-      <KeepPlace version={record} root={root} rows=".fg-thread-record__row, .fg-thread-record__prompt">
+      <KeepPlace version={record} root={root} pane={wide ? list : undefined}>
         <div ref={root} className="fg-thread-record__frame" data-wide={wide ? '' : undefined}>
           <Summary overview={overview} fallback={label ?? ''} level={headingLevel} go={go} />
           <div className="fg-thread-record__source">

@@ -74,7 +74,7 @@ const builder = { role: 'Developer', model: 'Opus 5.6', startedAt: `${day}14:12:
 /** What arrives next in the same thread, one update at a time. */
 export const loanUpdates: readonly (readonly ThreadRecordEntry[])[] = [
   [{
-    id: 'number-done', kind: 'agent', at: `${day}14:32:00.000Z`, title: 'Check phone numbers', detail: 'Two test numbers were refused, as they should be.', status: 'done', supersedes: 'number', refs: { messageId: 'text', parentId: 'dev-2', subagentId: 'tester-2' },
+    id: 'number-done', kind: 'agent', at: `${next}08:50:00.000Z`, title: 'Check phone numbers', detail: 'Two test numbers were refused, as they should be.', status: 'done', supersedes: 'number', refs: { messageId: 'text', parentId: 'dev-2', subagentId: 'tester-2' },
     agent: { role: 'Tester', model: 'Haiku 5.5', startedAt: `${day}14:20:00.000Z`, endedAt: `${day}14:32:00.000Z` },
   }],
   [{ id: 'text-stuck', kind: 'agent', at: `${next}09:10:00.000Z`, title: 'Build the text message', detail: 'The message service needs an account.', status: 'blocked', supersedes: 'build-text', agent: builder, refs: { messageId: 'text', subagentId: 'dev-2' } }],

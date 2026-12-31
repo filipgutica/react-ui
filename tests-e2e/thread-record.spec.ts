@@ -99,6 +99,26 @@ test('an update holds the row at the top of the window when nothing has focus', 
   expect(Math.abs((await row.boundingBox())!.y - before)).toBeLessThanOrEqual(1)
 })
 
+for (const focused of [true, false]) {
+  test(`an update moves neither the prompts nor the page beside them ${focused ? 'with' : 'without'} the focus there`, async ({ page, isMobile }) => {
+    test.skip(isMobile, 'The prompts scroll by themselves only in the wide layout.')
+    await page.setViewportSize({ width: 1240, height: 860 })
+    await page.goto('/?example=thread-record-long')
+    const last = prompt(page, /^Prompt 400/)
+    const work = page.getByRole('button', { name: /^Work 8040/ })
+    await work.evaluate(element => element.scrollIntoView({ block: 'center' }))
+    await prompts(page).evaluate(element => element.scrollIntoView({ block: 'nearest' }))
+    if (focused) await last.evaluate((element: HTMLElement) => element.focus({ preventScroll: true }))
+    const rows = async () => [(await last.boundingBox())!.y, (await work.boundingBox())!.y]
+    const before = await rows()
+    await page.getByRole('button', { name: 'Update' }).evaluate((element: HTMLElement) => element.click())
+    await expect(prompt(page, /^A prompt that arrived late/)).toHaveCount(1)
+    const after = await rows()
+    for (const index of [0, 1]) expect(Math.abs(after[index]! - before[index]!), `row ${index}`).toBeLessThanOrEqual(1)
+    if (focused) await expect(last).toBeFocused()
+  })
+}
+
 test('the layout follows the panel and not the window, and keeps what is open', async ({ page, isMobile }) => {
   test.skip(isMobile, 'It needs a wide window.')
   await page.setViewportSize({ width: 1240, height: 860 })

@@ -91,7 +91,7 @@
   .fg-thread-record__body { display: grid; grid-template-columns: minmax(12rem, 1fr) minmax(0, 2.25fr); align-items: start; gap: var(--space-6); min-width: 0; padding-top: var(--space-4); border-top: 1px solid var(--color-border-subtle); }
   .fg-thread-record__chosen { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); min-width: 0; }
   .fg-thread-record__prompts { min-width: 0; }
-  .fg-thread-record__body > .fg-thread-record__prompts { position: relative; max-height: 80dvh; overflow-y: auto; overscroll-behavior: contain; }
+  .fg-thread-record__body > .fg-thread-record__prompts { position: relative; max-height: 80dvh; overflow-y: auto; overscroll-behavior: contain; overflow-anchor: none; }
   .fg-thread-record__heading { margin: 0; font: inherit; letter-spacing: normal; }
   /* The prompts sit on a line of their own. A dot marks each, and an open one is filled. */
   .fg-thread-record__stop { padding-inline-start: var(--space-6); }

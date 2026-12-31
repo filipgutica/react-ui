@@ -308,15 +308,16 @@ const [record, setRecord] = useState<ThreadRecordData>(saved)
 | The record says | The component shows |
 | --- | --- |
 | `refs.messageId` is a prompt's own `refs.messageId`, or its `id` | The entry under that prompt. Any other entry is under Unassigned work. |
-| `refs.parentId` is the `refs.subagentId` of an agent | The entry inside that agent's row. The row starts open when something in it failed or is blocked. |
-| `supersedes`, or `refs.forkOf`, is the `id` of an entry | A button that goes there, on both entries. An id that the record does not have is plain text. |
+| `refs.parentId` is the `refs.subagentId` of an agent | The entry inside that agent's row, and inside the newest version when the agent is revised. The row starts open when something in it failed or is blocked. |
+| `supersedes`, or `refs.forkOf`, is the `id` of an entry | A button that goes there, on both entries. A goal, and an id that the record does not have, are plain text. |
 | An entry is superseded | It stays in its place, struck through, and counts in no summary. Two or more in a row share one line. |
 | A `goal` | The heading, from the newest goal that nothing replaced. Without a goal, the newest such prompt is the heading. |
+| A `result`, or a `delivery` that is `done` | A line in the summary, newest first. The list is called Results when one of them has no `status`, and Done otherwise. |
 | `plan-change` entries with a `status` | The numbered plan. A revised step keeps its first place, and a cancelled one is only in the history. |
 
 - **Freshness.** You decide it, because the component subscribes to nothing. `stale` and `partial` add a warning.
-- **Updates.** Pass a new record with the same `environmentId` and `threadId`. The open prompt and rows, the focus, and the reader's place on the page stay. Another thread starts afresh.
-- **Safety.** Text is never markup, and a character that hides or reorders text shows as `�`. A link needs `http`, `https`, or a `t3-thread://v2/` address, with no credentials, query, or fragment. Any other address is left out, and the row says so. This does not remove a secret from the text.
+- **Updates.** Pass a new record with the same `environmentId` and `threadId`. The open prompt and rows and the reader's place on the page stay. The focus stays too, and moves to the new version when a revision replaces the control that had it. Another thread starts afresh.
+- **Safety.** Text is never markup, and a character that is invisible or reorders text shows as `�`. A link needs `http`, `https`, or a `t3-thread://v2/` address, with no credentials, query, or fragment. Any other address is left out, and the row says so. This does not remove a secret from the text.
 - **Size.** From 640px of its own width, the prompts and the chosen one's work sit side by side. The newest 50 prompts show first, with a button for earlier ones.
 - **Times** are in UTC.
 

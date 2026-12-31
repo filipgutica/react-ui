@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import { renderToString } from 'react-dom/server'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -31,6 +31,7 @@ describe('ThreadRecord', () => {
     expect(within(screen.getByRole('list', { name: 'Votes' })).getAllByRole('listitem').map(item => item.textContent)).toEqual(['Screen order  2 votes', 'Schema order  1 vote'])
     for (const text of ['Match the table on screen.', 'Round 1, changes requested, 1 finding', 'Round 2, approved', 'Developer · Sol · 4 min']) expect(screen.getByText(text)).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Open example.org' }).getAttribute('href')).toBe('https://example.org/reports/export')
+    expect(screen.getByRole('link', { name: 'Open example.org' }).getAttribute('rel')).toBe('noopener noreferrer')
 
     await open(/^Review the CSV/)
     expect(screen.getByRole('list', { name: 'Findings' }).textContent).toBe('Hidden field left a delimiterShould · Accepted · Filter before joining columns.')
@@ -51,8 +52,8 @@ describe('ThreadRecord', () => {
       entry('s', 'result', { title: 'Script', refs: { messageId: 'p', url: 'javascript:alert(1)' } }),
     ])} />)
     expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('<img src=x onerror=alert(1)>')
-    await open(/^Report/)
-    await open(/^Script/)
+    await open(/^Report Result/)
+    await open(/^Script Result/)
     expect(container.querySelectorAll('img, a, script')).toHaveLength(0)
     expect(screen.getAllByText('Hidden, because its address is not safe to open')).toHaveLength(2)
     expect(container.innerHTML).not.toMatch(/hunter2|javascript:/)
@@ -113,6 +114,60 @@ describe('ThreadRecord', () => {
     expect(screen.getByText('Out of disk space')).toBeTruthy()
   })
 
+  it('keeps the work under an agent open, and the focus in it, when the agent is revised', async () => {
+    const agent = (id: string, refs: ThreadRecordEntry['refs'], rest: Partial<ThreadRecordEntry> = {}) => entry(id, 'agent', { status: 'running', ...rest, refs: { messageId: 'p', ...refs } })
+    const first = [entry('p', 'prompt'), agent('lead', { subagentId: 'dev' }), agent('helper', { subagentId: 'test', parentId: 'dev' }, { detail: 'Half way' }), agent('other', { subagentId: 'x' })]
+    const { rerender } = render(<ThreadRecord record={record(first)} />)
+    await open(/^Running lead Agent/)
+    await open(/^Running helper Agent/)
+    const second = [...first, agent('lead again', { subagentId: 'dev' }, { status: 'done', supersedes: 'lead' })]
+    rerender(<ThreadRecord record={record(second)} />)
+    expect(within(screen.getByRole('list', { name: 'Work under lead again' })).getByText('Half way')).toBeTruthy()
+    expect(document.activeElement).toBe(button(/^Running helper Agent/))
+    // The old version has nothing inside now, so closing it leaves the work alone.
+    await open(/^Revised lead Agent/)
+    expect(screen.getByText('Half way')).toBeTruthy()
+
+    // A row that only has the focus must not fold away with its neighbour either.
+    button(/^Running other Agent/).focus()
+    const row = document.activeElement
+    rerender(<ThreadRecord record={record([...second, agent('lead third', { subagentId: 'dev' }, { supersedes: 'lead again' }), agent('other again', { subagentId: 'x' }, { supersedes: 'other' })])} />)
+    expect(row?.isConnected).toBe(true)
+    expect(document.activeElement).toBe(row)
+  })
+
+  it('keeps the focus on a plan step and a summary line while the plan moves on', () => {
+    const step = (index: number, status: ThreadRecordEntry['status'], rest: Partial<ThreadRecordEntry> = {}) => entry(`s${index}`, 'plan-change', { title: `Step ${index}`, status, ...rest })
+    const first = [entry('p', 'prompt'), ...Array.from({ length: 14 }, (_, index) => step(index + 1, index < 3 ? 'done' : index === 3 ? 'running' : 'queued')), entry('job', 'agent', { status: 'running' })]
+    const { rerender } = render(<ThreadRecord record={record(first)} />)
+    const plan = () => within(screen.getByRole('list', { name: 'Plan' }))
+    plan().getByRole('button', { name: /Step 4$/ }).focus()
+    const moved = [...first, ...[4, 5, 6, 7, 8, 9].map(index => step(index, 'done', { id: `s${index}-done`, supersedes: `s${index}` })), entry('job-done', 'agent', { title: 'job', status: 'done', supersedes: 'job' })]
+    rerender(<ThreadRecord record={record(moved)} />)
+    expect(document.activeElement).toBe(plan().getByRole('button', { name: /^Done Step 4$/ }))
+    // Once the focus leaves, the plan goes back to the current step.
+    act(() => button(/^Show all 14 steps/).focus())
+    expect(plan().getAllByRole('button')[0]!.textContent).toContain('Step 9')
+
+    rerender(<ThreadRecord record={record(first)} />)
+    within(screen.getByRole('list', { name: 'Now' })).getByRole('button').focus()
+    rerender(<ThreadRecord record={record(moved)} />)
+    expect(document.activeElement).toBe(within(screen.getByRole('list', { name: 'Done' })).getByRole('button'))
+  })
+
+  it('shows a result that has no status, without calling it done', () => {
+    render(<ThreadRecord record={record([entry('p', 'prompt'), entry('Two of three pages load', 'result', { refs: { messageId: 'p' } })])} />)
+    expect(within(screen.getByRole('list', { name: 'Results' })).getByRole('button').textContent).toContain('Two of three pages load')
+    expect(screen.queryByRole('list', { name: 'Done' })).toBeNull()
+  })
+
+  it('names a goal that work branched from, which has no place to go to', async () => {
+    render(<ThreadRecord record={record([entry('Send reminders', 'goal'), entry('p', 'prompt'), entry('try', 'decision', { refs: { messageId: 'p', forkOf: 'Send reminders' } })])} />)
+    await open(/^try/)
+    expect(screen.getByText('Fork of').nextElementSibling?.textContent).toBe('Send reminders')
+    expect(screen.queryByRole('button', { name: 'Send reminders' })).toBeNull()
+  })
+
   it('goes to a revision, a plan step, and a folded version, and puts focus there', async () => {
     render(<ThreadRecord record={record([
       entry('old', 'prompt'), entry('new', 'prompt', { at: at(5), supersedes: 'old' }),
@@ -170,6 +225,10 @@ describe('ThreadRecord', () => {
   it('shows what it can of a record with bad dates or no entries', () => {
     render(<ThreadRecord record={{ ...record([entry('p', 'prompt', { at: 'soon' }), entry('a', 'agent', { refs: { messageId: 'p' }, agent: { role: 'Tester', startedAt: 'x', endedAt: at(1) } })]), updatedAt: 'never' }} />)
     expect(screen.getByText('Tester')).toBeTruthy()
+    cleanup()
+    // A browser reads this as a date, and nothing of the rest reaches the page.
+    const { container } = render(<ThreadRecord record={{ ...record([]), updatedAt: '2026-10-15 09:00:00Z (\u202Eevil)' }} />)
+    expect(container.querySelector('time')?.dateTime).toBe('2026-10-15T09:00:00.000Z')
     cleanup()
     render(<ThreadRecord record={record([])} freshness="partial" />)
     expect(screen.getByText('Nothing is recorded yet.')).toBeTruthy()

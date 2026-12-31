@@ -22,7 +22,7 @@ describe('safeLink', () => {
 
   it.each([
     'javascript:alert(1)', 'java\nscript:alert(1)', ' https://example.org/', 'https://exam\tple.org/', 'https://example.org/a\nb', 'data:text/html,hi', 'file:///etc/passwd',
-    'https://user:pass@example.org/', 'https://user@example.org/', 'https://example.org/?token=1', 'https://example.org/#top', 'https://example.org\\@evil.example/', '//example.org/a', '/local',
+    'https://user:pass@example.org/', 'https://user@example.org/', 'https://example.org/?token=1', 'https://example.org/#top', 'https://example.org\\@evil.example/', 'https://example.org\\evil', 'https://example.org/a\\b', 'https://example.org/?', 'https://example.org/#', 'https://example.org/ok%E2%81%A0', '//example.org/a', '/local',
     'https://example.org/%0d%0aSet-Cookie', 'https://example.org/%E2%80%AEgnp.exe', 'https://example.org/%', 'https://example.org/%00', `https://example.org/${'a'.repeat(2048)}`,
     't3-thread://v1/env/thread', 't3-thread://v2/env', 't3-thread://v2/env/thread/more', 't3-thread://v2/../thread', 't3-thread://v2/env/%2e%2e%2fother', 't3-thread://v2/env/thread?x=1', 'T3-thread://v2/env/thread',
     '', null, 7, {},
@@ -34,8 +34,10 @@ describe('safeLink', () => {
 describe('cleanText', () => {
   it('shows a mark for characters that hide or reorder text, and keeps the rest', () => {
     expect(cleanText('safe\u202Egnp.exe \u2066x\u2069 a\u200Bb\uFEFF \u0007\uD800')).toBe('safe\uFFFDgnp.exe \uFFFDx\uFFFD a\uFFFDb\uFFFD \uFFFD\uFFFD')
+    // Each of these is invisible: a tag, a word joiner, a soft hyphen, a filler, and a variation mark that no emoji uses.
+    expect(cleanText('a\u{E0068}b\u2060c\u00ADd\u3164e\u{E0101}')).toBe('a\uFFFDb\uFFFDc\uFFFDd\uFFFDe\uFFFD')
     expect(cleanText('one\ttwo\r\nthree\u2028four')).toBe('one two three four')
-    expect(cleanText('<b>Zoë</b> שלום 👩‍💻')).toBe('<b>Zoë</b> שלום 👩‍💻')
+    expect(cleanText('<b>Zoë</b> שלום 👩‍💻 ❤️ می‌خواهم')).toBe('<b>Zoë</b> שלום 👩‍💻 ❤️ می‌خواهم')
   })
 })
 
@@ -110,9 +112,9 @@ describe('readThread', () => {
     expect({ goal: goal?.entry.id, now: ids(now), next: ids(next), problems: ids(problems), done: ids(done), steps: ids(steps) }).toEqual({
       goal: 'goal-2', now: [], next: ['plan-2'], problems: ['failed', 'blocked'], done: ['done-run', 'plan-1'], steps: ['plan-1', 'plan-2'],
     })
-    // A result says what was achieved, so it stands for the steps that led to it. One without a status is not known to be done.
+    // A result says what was achieved, so it stands for the steps that led to it. One without a status is still a result.
     const results = [entry('first', 'result', { status: 'done' }), entry('open', 'result'), entry('second', 'delivery', { status: 'done' })]
-    expect(ids(readThread(record([...entries, ...results])).overview.done)).toEqual(['second', 'first'])
+    expect(ids(readThread(record([...entries, ...results])).overview.done)).toEqual(['second', 'open', 'first'])
   })
 
   it('keeps a revised step in its place, and leaves out a cancelled one', () => {
@@ -142,8 +144,25 @@ describe('readThread', () => {
     expect([review!.entry.review, review!.link?.href, review!.linkRefused]).toEqual([{ round: 1, verdict: 'x\uFFFD', findings: [{ title: 'y\uFFFD', resolution: 'z\uFFFD' }] }, 'https://example.org/a', false])
   })
 
+  it('cleans the names that it does not know', () => {
+    const [{ items }] = readThread(record([entry('n', 'note', { supersedes: 's\u202E', refs: { messageId: 'm\u202E', subagentId: 'a\u202E', parentId: 'p\u202E', forkOf: 'f\u202E' } })])).groups as [ReturnType<typeof readThread>['groups'][0]]
+    expect(items[0]!.unknown).toEqual({ revises: 's\uFFFD', prompt: 'm\uFFFD', agent: 'a\uFFFD', parent: 'p\uFFFD', forkOf: 'f\uFFFD' })
+  })
+
+  it('keeps work under an agent that was revised, and ties each version to the first', () => {
+    const { groups } = readThread(record([
+      entry('p', 'prompt'), entry('lead', 'agent', { refs: { messageId: 'p', subagentId: 'dev' } }), entry('child', 'note', { refs: { messageId: 'p', parentId: 'dev' } }),
+      entry('lead-2', 'agent', { supersedes: 'lead', refs: { messageId: 'p', subagentId: 'dev' } }), entry('lead-3', 'agent', { supersedes: 'lead-2', refs: { messageId: 'p', subagentId: 'dev' } }),
+    ]))
+    expect(shape(groups[0]!.items)).toEqual(['lead', 'lead-2', ['lead-3', ['child']]])
+    expect(new Set(groups[0]!.items.map(({ origin }) => origin.index))).toEqual(new Set([1]))
+  })
+
   it('gives entries that share an id their own keys', () => {
     const { groups } = readThread(record([entry('p', 'prompt'), entry('p', 'prompt'), entry('p', 'note')]))
     expect(new Set(groups.flatMap(({ prompt, items }) => [...prompt ? [prompt.key] : [], ...items.map(({ key }) => key)])).size).toBe(3)
+    // Whatever an id says, it is never the key of another entry or of the unassigned work.
+    const hostile = readThread(record([entry('#unassigned', 'prompt'), entry('unassigned', 'prompt'), entry('a', 'prompt'), entry('a', 'prompt'), entry('a#3', 'prompt'), entry('#3', 'prompt'), entry('n', 'note')])).groups
+    expect(new Set(hostile.map(({ key }) => key)).size).toBe(7)
   })
 })

@@ -18,7 +18,7 @@ const long: ThreadRecordData = { schema: 1, environmentId: 'demo', threadId: 'lo
 export function ThreadRecordPage({ longest = false }: { longest?: boolean }) {
   const [wide, setWide] = useState(false)
   const [updates, setUpdates] = useState(0)
-  if (longest) return <ThreadRecord record={{ ...long, entries: updates ? [...longEntries.slice(0, -1), { id: 'last', kind: 'result', at: at(20_000), title: 'The last result', status: 'done', refs: { messageId: 'p399' } }] : longEntries }} graph={<Button onClick={() => setUpdates(1)}>Update</Button>} />
+  if (longest) return <ThreadRecord record={{ ...long, entries: updates ? [...longEntries.slice(0, -1), { id: 'between', kind: 'prompt', at: at(3805), title: 'A prompt that arrived late' }, { id: 'now', kind: 'note', at: at(20_000), title: 'A line that makes the summary taller', status: 'running', refs: { messageId: 'p399' } }, { id: 'last', kind: 'result', at: at(20_000), title: 'The last result', status: 'done', refs: { messageId: 'p399' } }] : longEntries }} graph={<Button onClick={() => setUpdates(1)}>Update</Button>} />
   return (
     <main style={{ width: wide ? 760 : 360, maxWidth: '100%' }}>
       <Button size="sm" onClick={() => setWide(!wide)}>Resize the panel</Button>
